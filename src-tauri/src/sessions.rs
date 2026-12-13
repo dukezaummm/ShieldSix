@@ -24,6 +24,10 @@ struct Cache {
     /// The larp.exe the launcher started for this run (by hash). Kept when the log is parsed again.
     #[serde(default)]
     build: Option<BuildIdentity>,
+    /// The real time played (seconds, game opened to game closed), recorded when the run is saved.
+    /// Kept when the log is parsed again; None in older sessions and imported logs.
+    #[serde(default)]
+    played_s: Option<f64>,
     session: Session,
 }
 
@@ -115,36 +119,43 @@ pub fn load_in(root: &Path, id: &str) -> Result<Session, String> {
     if let Some(c) = &cached {
         if c.parser_version == perf::PARSER_VERSION {
             let mut s = c.session.clone();
-            finish_summary(&mut s.summary, id, c.label.as_deref(), c.build.as_ref());
+            finish_summary(&mut s.summary, id, c.label.as_deref(), c.build.as_ref(), c.played_s);
             return Ok(s);
         }
     }
     let bytes = std::fs::read(dir.join(LOG)).map_err(|e| format!("nao consegui ler o play.log da sessao: {e}"))?;
     let text = String::from_utf8_lossy(&bytes);
     let mut s = perf::analyze(&text, local_offset(), read_unlocker(&dir).as_ref());
-    let (label, build) = cached.map(|c| (c.label, c.build)).unwrap_or_default();
-    let cache = Cache { parser_version: perf::PARSER_VERSION, log_sha256: sha_bytes(&bytes), label: label.clone(), build: build.clone(), session: s.clone() };
+    let (label, build, played_s) = cached.map(|c| (c.label, c.build, c.played_s)).unwrap_or_default();
+    let cache = Cache { parser_version: perf::PARSER_VERSION, log_sha256: sha_bytes(&bytes), label: label.clone(), build: build.clone(), played_s, session: s.clone() };
     if let Ok(t) = serde_json::to_string(&cache) {
         let _ = crate::prefs::write_atomic(&cache_path, t.as_bytes());
     }
-    finish_summary(&mut s.summary, id, label.as_deref(), build.as_ref());
+    finish_summary(&mut s.summary, id, label.as_deref(), build.as_ref(), played_s);
     Ok(s)
 }
 
-/// Records the larp.exe of a run in its session's cache (written once, when the run is saved).
-fn record_build(root: &Path, id: &str, build: &BuildIdentity) -> Result<(), String> {
+/// Records the larp.exe and the real time played of a run in its session's cache (written once,
+/// when the run is saved).
+fn record_run(root: &Path, id: &str, build: Option<&BuildIdentity>, played_s: Option<f64>) -> Result<(), String> {
     let cache_path = dir_of(root, id)?.join(SUMMARY);
     let mut cache: Cache = std::fs::read_to_string(&cache_path)
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .ok_or("o resumo da sessao nao pode ser gravado")?;
-    cache.build = Some(build.clone());
+    if let Some(b) = build {
+        cache.build = Some(b.clone());
+    }
+    if let Some(p) = played_s {
+        cache.played_s = Some(p);
+    }
     let t = serde_json::to_string(&cache).map_err(|e| e.to_string())?;
     crate::prefs::write_atomic(&cache_path, t.as_bytes())
 }
 
-fn finish_summary(m: &mut SessionSummary, id: &str, label: Option<&str>, build: Option<&BuildIdentity>) {
+fn finish_summary(m: &mut SessionSummary, id: &str, label: Option<&str>, build: Option<&BuildIdentity>, played_s: Option<f64>) {
     m.exe_build = build.cloned();
+    m.played_s = played_s;
     m.id = id.to_string();
     m.label = label.map(str::to_string).unwrap_or_else(|| default_label(id));
     if m.started_at.is_empty() {
@@ -301,7 +312,8 @@ fn collect_logs(dir: &Path, depth: u32, out: &mut Vec<PathBuf>) {
 /// After a run: copies the LARP's logs\play.log (when written by this run)
 /// and the unlocker's files (when touched by it) into a new session. `build`: the larp.exe as it was
 /// when the run started (by hash), kept with the session.
-pub fn save_run(root: &Path, larp: &Larp, started: DateTime<Utc>, label: Option<&str>, build: Option<&BuildIdentity>) -> Result<Option<String>, String> {
+/// `played_s`: the real time played (game opened to game closed), kept in the session's cache.
+pub fn save_run(root: &Path, larp: &Larp, started: DateTime<Utc>, label: Option<&str>, build: Option<&BuildIdentity>, played_s: Option<f64>) -> Result<Option<String>, String> {
     let log = larp.play_log();
     let fresh = |p: &Path| {
         std::fs::metadata(p)
@@ -334,8 +346,8 @@ pub fn save_run(root: &Path, larp: &Larp, started: DateTime<Utc>, label: Option<
         let _ = std::fs::remove_dir_all(&dir);
         return Ok(None);
     }
-    if let Some(b) = build {
-        record_build(root, &id, b)?;
+    if build.is_some() || played_s.is_some() {
+        record_run(root, &id, build, played_s.filter(|p| p.is_finite() && *p > 0.0).map(|p| p.round()))?;
     }
     Ok(Some(id))
 }
@@ -421,17 +433,17 @@ mod tests {
         std::fs::create_dir_all(larp.logs()).unwrap();
         std::fs::write(larp.play_log(), "2026-12-09T10:00:00.000000Z  INFO x: hello\n").unwrap();
         let future = Utc::now() + chrono::Duration::hours(1);
-        assert_eq!(save_run(&root, &larp, future, None, None).unwrap(), None);
+        assert_eq!(save_run(&root, &larp, future, None, None, None).unwrap(), None);
         let past = Utc::now() - chrono::Duration::minutes(1);
         // A run that never left the menu: no world frames, nothing is kept.
-        assert_eq!(save_run(&root, &larp, past, Some("menu"), None).unwrap(), None);
+        assert_eq!(save_run(&root, &larp, past, Some("menu"), None, None).unwrap(), None);
         assert!(std::fs::read_dir(&root).map(|d| d.count()).unwrap_or(0) == 0);
         assert_eq!(tail_log(&larp, 5).unwrap(), "2026-12-09T10:00:00.000000Z  INFO x: hello");
         // A missing play.log (before the first game) is an empty log, never an error.
         std::fs::remove_file(larp.play_log()).unwrap();
         assert_eq!(tail_log(&larp, 5).unwrap(), "");
         std::fs::write(larp.play_log(), include_str!("../tests/fixtures/a3-1-filtered.log")).unwrap();
-        let id = save_run(&root, &larp, past, Some("teste-ryzen-1-8threads"), None).unwrap().unwrap();
+        let id = save_run(&root, &larp, past, Some("teste-ryzen-1-8threads"), None, None).unwrap().unwrap();
         assert!(id.ends_with("-teste-ryzen-1-8threads"));
         let _ = std::fs::remove_dir_all(&root);
         let _ = std::fs::remove_dir_all(&larp_root);
@@ -448,7 +460,7 @@ mod tests {
         let past = Utc::now() - chrono::Duration::minutes(1);
         let b = classify(Some(&"cd".repeat(32)), &[], known(), Some("LarpCity v1.3.0 - Windows NVIDIA"));
         assert_eq!(b.kind, BuildKind::Unknown);
-        let id = save_run(&root, &larp, past, Some("custom"), Some(&b)).unwrap().unwrap();
+        let id = save_run(&root, &larp, past, Some("custom"), Some(&b), None).unwrap().unwrap();
         let m = load_in(&root, &id).unwrap().summary;
         assert_eq!(m.exe_build.as_ref(), Some(&b));
         assert_eq!(m.exe_build.as_ref().and_then(|x| x.short.as_deref()), Some("CDCDCDCD"));
@@ -473,6 +485,40 @@ mod tests {
     }
 
     #[test]
+    fn played_time_is_kept_and_old_sessions_fall_back() {
+        let root = temp_root("played");
+        let larp_root = temp_root("played-larp");
+        let larp = Larp::new(&larp_root);
+        std::fs::create_dir_all(larp.logs()).unwrap();
+        std::fs::write(larp.play_log(), include_str!("../tests/fixtures/a3-1-filtered.log")).unwrap();
+        let past = Utc::now() - chrono::Duration::minutes(1);
+        // 47 min 12.4 s of real play, without a build identity: recorded, rounded to the second
+        let id = save_run(&root, &larp, past, Some("tempo"), None, Some(2832.4)).unwrap().unwrap();
+        let m = load_in(&root, &id).unwrap().summary;
+        assert_eq!(m.played_s, Some(2832.0));
+        assert!(m.duration_s > 0.0);
+        // survives a rename and a parser change (the log parsed again)
+        rename_in(&root, &id, "outra").unwrap();
+        let p = root.join(&id).join(SUMMARY);
+        let mut v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap();
+        v["parser_version"] = serde_json::json!(0);
+        std::fs::write(&p, v.to_string()).unwrap();
+        assert_eq!(list_in(&root)[0].played_s, Some(2832.0));
+        // an old cache without the field: None (the screens fall back to the measured duration)
+        let mut v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap();
+        v.as_object_mut().unwrap().remove("played_s");
+        v["session"]["summary"].as_object_mut().unwrap().remove("played_s");
+        std::fs::write(&p, v.to_string()).unwrap();
+        assert_eq!(load_in(&root, &id).unwrap().summary.played_s, None);
+        // a zero or broken time is never recorded
+        std::fs::write(larp.play_log(), include_str!("../tests/fixtures/a3-1-filtered.log")).unwrap();
+        let id2 = save_run(&root, &larp, past, Some("zero"), None, Some(0.0)).unwrap().unwrap();
+        assert_eq!(load_in(&root, &id2).unwrap().summary.played_s, None);
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&larp_root);
+    }
+
+    #[test]
     fn v2_cache_without_settings_is_parsed_again_keeping_label_and_build() {
         use crate::build_id::{classify, known};
         let root = temp_root("settings");
@@ -482,7 +528,7 @@ mod tests {
         std::fs::write(larp.play_log(), include_str!("../tests/fixtures/a3-1-filtered.log")).unwrap();
         let past = Utc::now() - chrono::Duration::minutes(1);
         let b = classify(Some(&"ab".repeat(32)), &[], known(), None);
-        let id = save_run(&root, &larp, past, Some("v2"), Some(&b)).unwrap().unwrap();
+        let id = save_run(&root, &larp, past, Some("v2"), Some(&b), None).unwrap().unwrap();
         rename_in(&root, &id, "rotulo").unwrap();
         // Make it an old (v2) cache: no settings fields in the summary.
         let p = root.join(&id).join(SUMMARY);

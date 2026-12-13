@@ -30,6 +30,48 @@ pub struct GameExit {
     pub session_id: Option<String>,
     /// The game never started (the script failed before larp.exe ran): why, in Portuguese.
     pub error: Option<String>,
+    /// larp.exe ran but closed within [`EARLY_EXIT`] without ever showing its window.
+    pub early: Option<EarlyExit>,
+}
+
+/// A run that closed right at the start (larp.exe seen, no window ever, under [`EARLY_EXIT`]).
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct EarlyExit {
+    pub secs: u64,
+    /// The saved game folder's problem now ([`crate::onboard::verify`] code), when it has one.
+    pub problem: Option<String>,
+    /// With problem "files_missing": the files that are missing ("appdata0.rpf, ...").
+    pub missing: Option<String>,
+    /// The crash report's known cause ([`crate::crash::hint_for`]), when there is one.
+    pub hint: Option<String>,
+    /// The last error line of logs\play.log of this run (user folders scrubbed).
+    pub detail: Option<String>,
+    /// The whole message, in Portuguese, as written to the launcher's log.
+    pub message: String,
+}
+
+/// A game that ends this soon after the start, never having shown a window, "closed on opening".
+pub const EARLY_EXIT: Duration = Duration::from_secs(20);
+
+/// Whether a run counts as closed on opening.
+pub fn is_early_exit(saw_game: bool, saw_window: bool, ran: Duration) -> bool {
+    saw_game && !saw_window && ran < EARLY_EXIT
+}
+
+/// The message for a run closed on opening, most concrete reason first.
+pub fn early_message(secs: u64, problem: Option<&str>, missing: Option<&str>, hint: Option<&str>, detail: Option<&str>) -> String {
+    let why = if let Some(p) = problem {
+        crate::onboard::problem_text(p, missing)
+    } else if hint == Some("pagefile") {
+        "o arquivo de paginação do Windows é pequeno demais (veja PC Setup).".to_string()
+    } else if hint == Some("d3d12_runtime") {
+        "o Windows recusou o Direct3D 12 (uma DLL de outra versão na pasta do jogo).".to_string()
+    } else if let Some(d) = detail {
+        format!("último erro registrado: {d}")
+    } else {
+        "sem motivo registrado. Confira a pasta do jogo em Sobre e o registro na aba Log.".to_string()
+    };
+    format!("O jogo fechou ao abrir ({secs} s, sem chegar a mostrar a janela): {why}")
 }
 
 /// Set while one `play` is between its checks and the game counting as running: a second click
@@ -84,23 +126,23 @@ pub fn start_failure(code: Option<i32>, lines: &[String]) -> String {
     let all = lines.join("\n");
     let low = all.to_lowercase();
     let why = if low.contains("game-dir.txt") {
-        "a pasta do jogo nao esta configurada (falta o game-dir.txt). Configure em Sobre > Jogo.".to_string()
+        "a pasta do jogo não está configurada. Configure em Sobre > Jogo.".to_string()
     } else if low.contains("no game at") {
-        "a pasta do jogo salva no game-dir.txt nao tem o jogo. Escolha a pasta de novo em Sobre > Jogo.".to_string()
+        "a pasta do jogo salva não tem o jogo. Escolha a pasta de novo em Sobre > Jogo.".to_string()
     } else if crate::kit::policy_blocked(&all) {
         crate::kit::POLICY_BLOCKED.to_string()
     } else {
         match code {
-            Some(c) if c != 0 => format!("o script de inicio terminou com erro (codigo {c})."),
-            _ => "o script de inicio terminou sem abrir o larp.exe.".to_string(),
+            Some(c) if c != 0 => format!("o script de início terminou com erro (código {c})."),
+            _ => "o script de início terminou sem abrir o jogo.".to_string(),
         }
     };
     // the script's own words, last few lines, for whoever reads the Log
     let tail: Vec<&str> = lines.iter().rev().take(6).rev().map(String::as_str).collect();
     if tail.is_empty() {
-        format!("O jogo nao abriu: {why}")
+        format!("O jogo não abriu: {why}")
     } else {
-        format!("O jogo nao abriu: {why}\nDetalhe: {}", tail.join(" | "))
+        format!("O jogo não abriu: {why}\nDetalhe: {}", tail.join(" | "))
     }
 }
 
@@ -246,6 +288,10 @@ pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: 
     if crate::saves_import::importing() {
         return Err("A cópia de saves de outra instalação está rodando: espere terminar para jogar.".into());
     }
+    // The saved game folder, with the same deep check as the wizard and Sobre: an exe that only
+    // exists (an unreadable copy, a placeholder) would start a game that never opens.
+    // Err starts with "[game_dir:<code>]" for the screen to offer "Escolher a pasta do jogo".
+    crate::onboard::ready_to_play(larp)?;
     // The kit's lock, held until the game counts as running, so no kit action starts in between.
     // A background vault sync (it only reads the LARP folder) does not stop the game.
     let _held = match crate::kit::hold() {
@@ -283,6 +329,20 @@ pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: 
     // the log, never a reason not to start.
     for line in crate::saves::before_play(larp).into_iter().chain(crate::memcheck::on_play()) {
         let _ = app.emit("kit-output", GuardLine { action: "play", line });
+    }
+    // "Ray tracing" (rt.rs): the rows follow the choice and the upscaler's mode as settings.ini has it
+    // now, F10 changes included; under the lock held above. A failure is a line, never a reason not to start.
+    if mode == PlayMode::Normal {
+        match crate::rt::reconcile(&crate::options::Ctx::real(larp.clone()), &crate::prefs::load().rt_mode) {
+            Ok(0) => {}
+            Ok(n) => {
+                crate::kit::invalidate_status();
+                let _ = app.emit("kit-output", GuardLine { action: "play", line: format!("Ray tracing ajustado antes de abrir ({n} opções do jogo).") });
+            }
+            Err(e) => {
+                let _ = app.emit("kit-output", GuardLine { action: "play", line: format!("Ray tracing não ajustado: {e}") });
+            }
+        }
     }
     // The larp.exe of this run by hash (kept by size and time: no 18 MB read on a normal start).
     let build = crate::build_id::identify(larp);
@@ -328,15 +388,22 @@ fn watch(app: AppHandle, larp: Larp, mut child: std::process::Child, mut st: Gam
     // a game alive without its window for a while: one quiet report (never killed here)
     let mut win = crate::crash::WindowWatch::new();
     let mut last_win = Instant::now();
+    // the game showed a window at least once (asked every loop until it did: a close on opening
+    // is told apart from a game that ran)
+    let mut presented = false;
     let mut window_check = |pid: Option<u32>| {
         let Some(pid) = pid else { return };
+        if !presented && crate::crash::has_window(pid) {
+            presented = true;
+        }
         if last_win.elapsed() < Duration::from_secs(5) {
             return;
         }
         last_win = Instant::now();
         if win.poll(crate::crash::has_window(pid), Instant::now(), crate::crash::HEADLESS_AFTER) && sys::pid_alive(pid) {
             if let Some(b) = crate::crash::after_run(&larp, started, None, true) {
-                let _ = app.emit("game-crash", b);
+                let _ = app.emit("game-crash", b.clone());
+                crate::report::spawn_on_crash(app.clone(), larp.clone(), b);
             }
         }
     };
@@ -375,6 +442,7 @@ fn watch(app: AppHandle, larp: Larp, mut child: std::process::Child, mut st: Gam
             std::thread::sleep(Duration::from_millis(500));
         }
     }
+    let ended = Utc::now();
     // The shell is gone and no larp.exe of ours was ever seen (nor one running now): the start
     // failed. Give the reader threads a moment for the last lines, then say why.
     let error = if st.pid.is_none() && sys::pids_of(larp::GAME_EXE).is_empty() {
@@ -388,19 +456,36 @@ fn watch(app: AppHandle, larp: Larp, mut child: std::process::Child, mut st: Gam
     } else {
         None
     };
-    let session_id = sessions::save_run(&sessions::root(), &larp, started, st.mode.and_then(|m| m.label()), Some(&build)).unwrap_or(None);
+    // larp.exe ran but closed within seconds without a window: "closed on opening", with the likely
+    // reason (the folder's problem now, the crash record's known cause, play.log's last error)
+    let ran = (Utc::now() - started).to_std().unwrap_or_default();
+    let early = if error.is_none() && is_early_exit(st.pid.is_some(), presented, ran) {
+        let secs = ran.as_secs();
+        let check = crate::onboard::status(Some(&larp)).saved_check;
+        let problem = check.as_ref().and_then(|c| c.problem.clone());
+        let missing = check.as_ref().and_then(|c| c.missing.clone());
+        let (detail, hint) = crate::crash::early_reason(&larp, started);
+        let hint = hint.map(str::to_string);
+        let message = early_message(secs, problem.as_deref(), missing.as_deref(), hint.as_deref(), detail.as_deref());
+        let _ = app.emit("kit-output", GuardLine { action: "play", line: message.clone() });
+        Some(EarlyExit { secs, problem, missing, hint, detail, message })
+    } else {
+        None
+    };
+    // the real time played: from opening the game to the game closing (the session's "Tempo jogado")
+    let played_s = (ended - started).to_std().ok().map(|d| d.as_secs_f64());
+    let session_id = sessions::save_run(&sessions::root(), &larp, started, st.mode.and_then(|m| m.label()), Some(&build), played_s).unwrap_or(None);
     set(&app, None);
     // what LARP left when the run ended badly (crashes.log, exit code): a report, a quiet card on Inicio
     let crash = if error.is_none() { crate::crash::after_run(&larp, started, code, false) } else { None };
-    let _ = app.emit("game-exit", GameExit { code, session_id, error });
+    let _ = app.emit("game-exit", GameExit { code, session_id, error, early });
     if let Some(b) = crash {
-        let _ = app.emit("game-crash", b);
+        let _ = app.emit("game-crash", b.clone());
+        // the report goes to the team on its own (on by default, About turns it off)
+        crate::report::spawn_on_crash(app.clone(), larp.clone(), b);
     }
-    if let Some(w) = app.get_webview_window("main") {
-        if w.is_minimized().unwrap_or(false) {
-            let _ = w.unminimize();
-        }
-    }
+    // back to the front when out of sight: minimized (by hand or by "Minimizar ao jogar") or in the tray
+    crate::tray::on_game_exit(&app);
     // the saves backup Jogar left for later (too big or slow before the start)
     if let Some(line) = crate::saves::after_exit(&larp) {
         let _ = app.emit("kit-output", GuardLine { action: "play", line });
@@ -526,17 +611,34 @@ mod tests {
     }
 
     #[test]
+    fn early_exit_only_without_a_window_and_soon() {
+        let s = Duration::from_secs;
+        assert!(is_early_exit(true, false, s(5)));
+        assert!(!is_early_exit(true, true, s(5)), "it showed its window: it ran");
+        assert!(!is_early_exit(true, false, s(25)), "too long to be a close on opening");
+        assert!(!is_early_exit(false, false, s(5)), "larp.exe never seen: start_failure says it");
+        let m = early_message(3, Some("exe_unreadable"), None, Some("pagefile"), Some("x"));
+        assert!(m.starts_with("O jogo fechou ao abrir (3 s") && m.contains("consegue abrir"), "{m}");
+        assert!(early_message(3, None, None, Some("pagefile"), None).contains("paginação"));
+        assert!(early_message(3, None, None, None, Some("panicked at boom")).contains("panicked at boom"));
+        assert!(early_message(3, None, None, None, None).contains("Sobre"));
+        assert!(!m.contains('\u{2014}'));
+        assert_eq!(crate::crash::last_error_line("ok\n[x] Error: d3d fail\nbye\n").as_deref(), Some("[x] Error: d3d fail"));
+        assert_eq!(crate::crash::last_error_line("tudo certo\n"), None);
+    }
+
+    #[test]
     fn failed_start_explained_in_portuguese() {
         let l = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         let m = start_failure(Some(1), &l(&["no game-dir.txt: run configure.cmd first", "At C:\\L\\bin\\launch.ps1:15 char:5"]));
-        assert!(m.starts_with("O jogo nao abriu: a pasta do jogo nao esta configurada"), "{m}");
+        assert!(m.starts_with("O jogo não abriu: a pasta do jogo não está configurada"), "{m}");
         assert!(m.contains("Detalhe: no game-dir.txt"));
         let m = start_failure(Some(1), &l(&["no game at D:\\Jogos: run configure.cmd again"]));
-        assert!(m.contains("nao tem o jogo"), "{m}");
+        assert!(m.contains("não tem o jogo"), "{m}");
         let m = start_failure(Some(1), &l(&["File C:\\L\\bin\\launch.ps1 cannot be loaded because running scripts is disabled on this system. about_Execution_Policies"]));
         assert!(m.contains("politica de execucao"), "{m}");
-        assert_eq!(start_failure(Some(3), &[]), "O jogo nao abriu: o script de inicio terminou com erro (codigo 3).");
-        assert!(start_failure(Some(0), &[]).contains("sem abrir o larp.exe"));
+        assert_eq!(start_failure(Some(3), &[]), "O jogo não abriu: o script de início terminou com erro (código 3).");
+        assert!(start_failure(Some(0), &[]).contains("sem abrir o jogo"));
         // only the last 6 lines go into the detail
         let many: Vec<String> = (0..20).map(|i| format!("linha {i}")).collect();
         let m = start_failure(Some(1), &many);

@@ -40,6 +40,8 @@ pub struct HwFacts {
     /// Instruction sets the build needs that this processor lacks.
     pub cpu_lacks: Vec<String>,
     pub ram_gb: f64,
+    /// DirectX Raytracing tier of the card ("1.0", "1.1", "1.2"); None when not read or not supported.
+    pub dxr: Option<String>,
 }
 
 /// One technology: "ok" (works here), "no" (this card cannot: `code` says why) or "need" (works
@@ -72,6 +74,8 @@ pub struct MySetup {
     /// Less RAM than the PC Setup page asks for (16 GB).
     pub ram_low: bool,
     pub techs: Vec<Tech>,
+    /// DirectX Raytracing tier ("1.1"), shown beside the card memory on the assistant's card screen.
+    pub dxr: Option<String>,
 }
 
 /// An NVIDIA card known to have no DP4a (older than Pascal), by device id when there is one, else
@@ -212,6 +216,7 @@ pub fn judge(f: &HwFacts) -> MySetup {
         cpu_lacks: f.cpu_lacks.clone(),
         ram_gb: f.ram_gb,
         ram_low: f.ram_gb > 0.0 && f.ram_gb * 1024.0 < pcsetup::LOW_RAM_MB as f64,
+        dxr: f.dxr.clone(),
         // the build does not start on a processor without x86-64-v3: nothing runs, whatever the card
         techs: if f.cpu_lacks.is_empty() {
             vec![intel_layer("xess_sr"), intel_layer("xess_fg"), intel_layer("xell"), dlss_sr, dlss_fg]
@@ -263,9 +268,51 @@ pub struct HwRec {
     /// settings.ini crowd_density and traffic_density for a processor under [`WORLD_MIN_THREADS`]
     /// (the build's world density rows, stage U); None leaves the game's own 100%.
     pub world_density: Option<&'static str>,
+    /// Picture rows that cost nothing (or give frames back), each only where it applies: settings.ini
+    /// `upscaler_sharpening` with an upscaler, `global_illumination_quality` (never low nor ultra),
+    /// `rt_local_shadows` (low, never above) and `mirror_quality` (medium under [`MIRROR_MEDIUM_UNDER_MB`]).
+    /// The screen proposes a row only when the file holds a value these rules leave out.
+    pub picture: Vec<PicRec>,
     /// Why, as codes for the wording: rtx, nvidia, amd, intel, igpu, fg_vram, series_x, series_x_rebar,
     /// series_s_vram, series_s_ram, cpu, no_card.
     pub why: Vec<&'static str>,
+}
+
+/// One picture row of [`HwRec::picture`]: the option, the value to propose and the values already
+/// fine (the screen proposes the row only when the current value is none of them; `None` in `keep`
+/// stands for a row not set or at `default`, the game's own).
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct PicRec {
+    pub id: &'static str,
+    pub value: &'static str,
+    pub keep: Vec<Option<&'static str>>,
+}
+
+/// Upscaler sharpening proposed with any upscaler: light enough to give back what the upscaled picture
+/// loses without the halo of the higher steps.
+pub const SHARPENING_REC: &str = "0.3";
+/// Card memory under which mirrors are proposed at medium (high and ultra draw the mirror's view in
+/// full and take memory a 6 to 8 GB card misses elsewhere).
+pub const MIRROR_MEDIUM_UNDER_MB: u64 = 10 * 1024;
+
+/// The picture rows for this PC (see [`HwRec::picture`]). Pure.
+fn picture_rows(has_upscaler: bool, vram: u64, integrated: bool) -> Vec<PicRec> {
+    let mut out = Vec::new();
+    if has_upscaler {
+        // the player's own pick stays, off included (turned off on purpose); the screen compares numbers
+        // by value, so 1.0 or 0.30 count as 1 and 0.3
+        out.push(PicRec { id: "settings:upscaler_sharpening", value: SHARPENING_REC, keep: vec![Some("off"), Some("0"), Some("0.1"), Some("0.2"), Some("0.3"), Some("0.4"), Some("0.5"), Some("0.6"), Some("0.7"), Some("0.8"), Some("0.9"), Some("1")] });
+    }
+    // global illumination: low breaks the lighting, ultra costs a lot for little; medium on small cards
+    let gi = if integrated || (vram > 0 && vram < 8 * 1024) { "medium" } else { "high" };
+    out.push(PicRec { id: "settings:global_illumination_quality", value: gi, keep: vec![None, Some("medium"), Some("high")] });
+    // ray-traced shadows of local lights: the game's own or low (the higher steps cost frames indoors)
+    out.push(PicRec { id: "settings:rt_local_shadows", value: "low", keep: vec![None, Some("low")] });
+    if integrated || (vram > 0 && vram < MIRROR_MEDIUM_UNDER_MB) {
+        // the game's own step is not known to cost more than medium: only high and ultra set by hand are lowered
+        out.push(PicRec { id: "settings:mirror_quality", value: "medium", keep: vec![None, Some("low"), Some("medium")] });
+    }
+    out
 }
 
 /// Logical processors under which crowd and traffic are lowered to [`WORLD_DENSITY_LOW`]: the game was
@@ -355,17 +402,28 @@ pub fn recommend(f: &HwFacts, rebar: Option<bool>) -> HwRec {
         why.push("cpu_threads");
         WORLD_DENSITY_LOW
     });
-    HwRec { profiles: profiles.clone(), upscaler: first.map(|p| p.1), frame_gen: first.and_then(|p| p.2), quality, console, stream_budget, heap_mb, rebar, world_density, why }
+    let picture = if nothing { Vec::new() } else { picture_rows(first.is_some(), vram, f.integrated) };
+    HwRec { profiles: profiles.clone(), upscaler: first.map(|p| p.1), frame_gen: first.and_then(|p| p.2), quality, console, stream_budget, heap_mb, rebar, world_density, picture, why }
 }
 
 /// Resizable BAR as Windows shows it to D3D12: GPU upload heaps on the card (Windows 11 24H2 and
 /// a driver that has them). Only a yes is told: without the feature it cannot be known, never "off".
 #[cfg(windows)]
 pub fn rebar_seen(vendor_id: Option<u32>) -> Option<bool> {
+    use windows::Win32::Graphics::Direct3D12::{D3D12_FEATURE_D3D12_OPTIONS16, D3D12_FEATURE_DATA_D3D12_OPTIONS16};
+    let dev = card_device(vendor_id?)?;
+    let mut o = D3D12_FEATURE_DATA_D3D12_OPTIONS16::default();
+    // SAFETY: the struct and its size, as the feature asks.
+    unsafe { dev.CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS16, &mut o as *mut _ as *mut _, std::mem::size_of::<D3D12_FEATURE_DATA_D3D12_OPTIONS16>() as u32) }.ok()?;
+    o.GPUUploadHeapSupported.as_bool().then_some(true)
+}
+
+/// A D3D12 device on the card of this maker with the most memory of its own.
+#[cfg(windows)]
+fn card_device(vid: u32) -> Option<windows::Win32::Graphics::Direct3D12::ID3D12Device> {
     use windows::Win32::Graphics::Direct3D::D3D_FEATURE_LEVEL_11_0;
-    use windows::Win32::Graphics::Direct3D12::{D3D12CreateDevice, ID3D12Device, D3D12_FEATURE_D3D12_OPTIONS16, D3D12_FEATURE_DATA_D3D12_OPTIONS16};
+    use windows::Win32::Graphics::Direct3D12::{D3D12CreateDevice, ID3D12Device};
     use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1};
-    let vid = vendor_id?;
     // SAFETY: plain COM factory creation; DXGI does not need CoInitialize.
     let factory = unsafe { CreateDXGIFactory1::<IDXGIFactory1>() }.ok()?;
     let mut best: Option<(u64, windows::Win32::Graphics::Dxgi::IDXGIAdapter1)> = None;
@@ -382,11 +440,33 @@ pub fn rebar_seen(vendor_id: Option<u32>) -> Option<bool> {
     let mut dev: Option<ID3D12Device> = None;
     // SAFETY: a device on a live adapter, released when `dev` drops.
     unsafe { D3D12CreateDevice(&adapter, D3D_FEATURE_LEVEL_11_0, &mut dev) }.ok()?;
-    let dev = dev?;
-    let mut o = D3D12_FEATURE_DATA_D3D12_OPTIONS16::default();
+    dev
+}
+
+/// D3D12_RAYTRACING_TIER as the screen writes it: 10 "1.0", 11 "1.1", 12 "1.2"; 0 (none) None.
+pub fn dxr_text(tier: i32) -> Option<String> {
+    match tier {
+        t if t >= 12 => Some("1.2".into()),
+        11 => Some("1.1".into()),
+        10 => Some("1.0".into()),
+        _ => None,
+    }
+}
+
+/// The card's DirectX Raytracing tier (D3D12 OPTIONS5), None when unread or not supported.
+#[cfg(windows)]
+pub fn dxr_tier(vendor_id: Option<u32>) -> Option<String> {
+    use windows::Win32::Graphics::Direct3D12::{D3D12_FEATURE_D3D12_OPTIONS5, D3D12_FEATURE_DATA_D3D12_OPTIONS5};
+    let dev = card_device(vendor_id?)?;
+    let mut o = D3D12_FEATURE_DATA_D3D12_OPTIONS5::default();
     // SAFETY: the struct and its size, as the feature asks.
-    unsafe { dev.CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS16, &mut o as *mut _ as *mut _, std::mem::size_of::<D3D12_FEATURE_DATA_D3D12_OPTIONS16>() as u32) }.ok()?;
-    o.GPUUploadHeapSupported.as_bool().then_some(true)
+    unsafe { dev.CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &mut o as *mut _ as *mut _, std::mem::size_of::<D3D12_FEATURE_DATA_D3D12_OPTIONS5>() as u32) }.ok()?;
+    dxr_text(o.RaytracingTier.0)
+}
+
+#[cfg(not(windows))]
+pub fn dxr_tier(_: Option<u32>) -> Option<String> {
+    None
 }
 
 #[cfg(not(windows))]
@@ -411,6 +491,7 @@ pub fn gather(required: &[String]) -> HwFacts {
         threads: hw.threads,
         cpu_lacks: crate::larp::cpu_lacks(&req, crate::larp::cpu_has),
         ram_gb: hw.ram_gb,
+        dxr: dxr_tier(hw.gpu_vendor_id),
     }
 }
 
@@ -424,6 +505,16 @@ mod tests {
     fn st(s: &MySetup, id: &str) -> (&'static str, &'static str) {
         let t = s.techs.iter().find(|t| t.id == id).unwrap();
         (t.status, t.code)
+    }
+
+    #[test]
+    fn dxr_tier_text() {
+        assert_eq!(dxr_text(0), None);
+        assert_eq!(dxr_text(10).as_deref(), Some("1.0"));
+        assert_eq!(dxr_text(11).as_deref(), Some("1.1"));
+        assert_eq!(dxr_text(12).as_deref(), Some("1.2"));
+        let s = judge(&HwFacts { dxr: Some("1.1".into()), ..card("nvidia", "NVIDIA GeForce RTX 3060") });
+        assert_eq!(s.dxr.as_deref(), Some("1.1"));
     }
 
     #[test]
@@ -536,6 +627,42 @@ mod tests {
             assert!(r.heap_mb.is_none());
             assert!(!matches!(r.upscaler, Some("dlss")) && !matches!(r.frame_gen, Some("dlss")), "{}", f.name);
         }
+    }
+
+    #[test]
+    fn picture_rows_cost_nothing_and_follow_the_card() {
+        let pic = |r: &HwRec, id: &str| r.picture.iter().find(|p| p.id == id).cloned();
+        // 12 GB RTX: sharpening 0.3 with the upscaler, GI high, local RT shadows low, mirrors untouched
+        let big = recommend(&gpu("nvidia", "NVIDIA GeForce RTX 3060", 12, false), None);
+        assert_eq!(pic(&big, "settings:upscaler_sharpening").map(|p| p.value), Some("0.3"));
+        assert_eq!(pic(&big, "settings:global_illumination_quality").map(|p| p.value), Some("high"));
+        assert_eq!(pic(&big, "settings:rt_local_shadows").map(|p| p.value), Some("low"));
+        assert!(pic(&big, "settings:mirror_quality").is_none());
+        // 8 GB: mirrors at medium; 6 GB: GI medium too
+        let mid = recommend(&gpu("nvidia", "NVIDIA GeForce RTX 3060 Ti", 8, false), None);
+        assert_eq!(pic(&mid, "settings:mirror_quality").map(|p| p.value), Some("medium"));
+        let mirror = pic(&mid, "settings:mirror_quality").unwrap();
+        assert!(mirror.keep.contains(&None) && !mirror.keep.contains(&Some("high")), "the game's own step stays, high is lowered");
+        let sharp = pic(&big, "settings:upscaler_sharpening").unwrap();
+        assert!(sharp.keep.contains(&Some("off")) && sharp.keep.contains(&Some("0")) && !sharp.keep.contains(&None), "off on purpose stays, the game's own gets 0.3");
+        assert_eq!(pic(&mid, "settings:global_illumination_quality").map(|p| p.value), Some("high"));
+        let small = recommend(&gpu("amd", "AMD Radeon RX 5600 XT", 6, false), None);
+        assert_eq!(pic(&small, "settings:global_illumination_quality").map(|p| p.value), Some("medium"));
+        // never GI low nor ultra, never local RT shadows above low, never a value a rule leaves out
+        for r in [&big, &mid, &small] {
+            for p in &r.picture {
+                assert!(!matches!(p.value, "ultra") && !(p.id.contains("global_illumination") && p.value == "low"), "{p:?}");
+                assert!(p.keep.contains(&Some(p.value)), "the value proposed is one it keeps: {p:?}");
+                let o = crate::options::find(p.id).unwrap_or_else(|| panic!("{} in the catalog", p.id));
+                assert!(crate::options::validate(o, p.value).is_ok(), "{p:?}");
+            }
+            let gi = pic(r, "settings:global_illumination_quality").unwrap();
+            assert!(!gi.keep.contains(&Some("low")) && !gi.keep.contains(&Some("ultra")));
+            let rt = pic(r, "settings:rt_local_shadows").unwrap();
+            assert!(rt.keep.iter().all(|k| matches!(k, None | Some("low"))));
+        }
+        // no card or a processor the build does not run on: nothing
+        assert!(recommend(&HwFacts::default(), None).picture.is_empty());
     }
 
     #[test]

@@ -1,14 +1,36 @@
 import { useCallback, useEffect, useState } from "react";
-import { Copy, Download, RefreshCw } from "lucide-react";
+import { Copy, Download, RefreshCw, Trash2 } from "lucide-react";
 import { api, IS_TAURI, quietApi } from "../api";
 import { defaultExportPath, rememberPdfDir, withExt } from "../lib/pdfExport";
 import { LogBox } from "../components/LogBox";
+import { Modal } from "../components/Modal";
 import { PageHead, Pane } from "../components/Panel";
 import { Seg } from "../components/Seg";
 import { useI18n } from "../i18n";
 import { useStore } from "../state/store";
 
 type N = 200 | 500 | 1000;
+
+/** "Limpar log" so limpa a tela: guarda a ultima linha vista e, nas leituras seguintes, mostra so o que
+ *  veio depois dela. Fica na memoria ate o launcher fechar (trocar de aba nao traz as linhas de volta). */
+let clearMark: string | null = null;
+
+/** As linhas depois da marca de limpeza. Sem marca, tudo; marca fora do texto (play.log reescrito por
+ *  outra partida ou linhas novas demais para a janela de N) tambem mostra tudo, pois tudo e novo. */
+function afterMark(text: string, mark: string | null): string {
+  if (!mark) return text;
+  const lines = text.split(/\r?\n/);
+  const at = lines.lastIndexOf(mark);
+  if (at < 0) return text;
+  return lines.slice(at + 1).join("\n").replace(/^\s+$/, "");
+}
+
+/** A ultima linha com texto (a marca de limpeza). */
+function lastLine(text: string): string | null {
+  const lines = text.split(/\r?\n/);
+  for (let i = lines.length - 1; i >= 0; i--) if (lines[i].trim()) return lines[i];
+  return null;
+}
 
 export function Log() {
   const { t, f } = useI18n();
@@ -17,12 +39,14 @@ export function Log() {
   const [n, setN] = useState<N>(200);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [mark, setMark] = useState<string | null>(clearMark);
   const load = useCallback(async () => {
     setLoading(true);
     // sem pasta ou sem play.log ainda e estado normal: a caixa mostra o texto de vazio, sem toast
     const s = await quietApi.readLog(n).catch(() => "");
     setLoading(false);
-    setText(s);
+    setText(afterMark(s, clearMark));
   }, [n]);
   useEffect(() => { void load(); }, [load]);
   // com o jogo aberto, atualiza sozinho a cada 4 s
@@ -36,6 +60,14 @@ export function Log() {
   const copy = () => {
     if (!text) return;
     void navigator.clipboard?.writeText(text).then(() => toast(t.log.copied, "ok"), () => toast(t.log.copyFail, "warn"));
+  };
+  // limpa so a tela: o play.log do jogo nao muda, as linhas novas continuam chegando
+  const clear = () => {
+    setAsking(false);
+    const m = lastLine(text);
+    if (m) { clearMark = m; setMark(m); }
+    setText("");
+    toast(t.log.cleared, "ok");
   };
   // exporta o play.log inteiro, como o LARP gravou, com o nome padrão play.log
   const exportLog = async () => {
@@ -69,10 +101,19 @@ export function Log() {
           <button type="button" className="btn sub sm" disabled={saving} onClick={() => void exportLog()} title={t.log.exportHint}>
             <Download size={13} aria-hidden />{t.log.export}
           </button>
+          <button type="button" className="btn danger sm" disabled={!text} onClick={() => setAsking(true)} title={t.log.clearHint}>
+            <Trash2 size={13} aria-hidden />{t.log.clear}
+          </button>
         </>
       )}>
-        <LogBox text={text} empty={t.log.empty} label={t.log.title} className="fill" />
+        <LogBox text={text} empty={mark ? t.log.clearedEmpty : t.log.empty} label={t.log.title} className="fill" />
       </Pane>
+      {asking && (
+        <Modal title={t.log.clearTitle} tone="danger" confirmLabel={t.log.clearOk} enterConfirms
+          onClose={() => setAsking(false)} onConfirm={clear}>
+          <p className="sub">{t.log.clearBody}</p>
+        </Modal>
+      )}
     </div>
   );
 }

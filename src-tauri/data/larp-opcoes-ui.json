@@ -244,8 +244,8 @@
 }
 },
 "conf": {
-"pt": "CLI --lang vence LARP_LANGUAGE.",
-"en": "CLI --lang overrides LARP_LANGUAGE."
+"pt": "A opção de abertura de idioma vale no lugar desta linha.",
+"en": "The start option for the language takes the place of this row."
 },
 "restart": false,
 "nvidia": false,
@@ -321,8 +321,8 @@
 }
 },
 "risk": {
-"pt": "médio: resolução acima da VRAM causa Device Lost; ultrawide só no exe 1.0.2.1",
-"en": "medium: a resolution beyond the VRAM causes Device Lost; ultrawide only on the 1.0.2.1 exe"
+"pt": "médio: uma resolução maior do que a memória de vídeo aguenta pode fechar o jogo com erro da placa; ultrawide só na versão 1.0.2.1 do jogo",
+"en": "medium: a resolution larger than the video memory can hold may close the game with a graphics card error; ultrawide only on game version 1.0.2.1"
 },
 "restart": true,
 "nvidia": false,
@@ -420,8 +420,8 @@
 }
 },
 "conf": {
-"pt": "launch.ps1 SEMPRE define LARP_FRAME_RATE a partir de options.ini frame_rate: esta linha e a do F10 ficam travadas (env vence).",
-"en": "launch.ps1 ALWAYS sets LARP_FRAME_RATE from options.ini frame_rate: this line and the F10 one are locked (env wins)."
+"pt": "O limite de FPS do launcher sempre vale no lugar desta linha e da do F10.",
+"en": "The launcher's FPS limit always takes the place of this row and the F10 one."
 },
 "risk": {
 "pt": "baixo",
@@ -434,8 +434,8 @@
 "section": "main",
 "access": "info",
 "note": {
-"pt": "Sem efeito neste pacote: bin\\launch.ps1 sempre define LARP_FRAME_RATE a partir de options.ini, que vence esta linha e a do F10. Use \"Taxa de quadros\" (options.ini).",
-"en": "No effect in this package: bin\\launch.ps1 always sets LARP_FRAME_RATE from options.ini, which wins over this line and the F10 one. Use \"Frame rate\" (options.ini)."
+"pt": "Sem efeito aqui: use \"Limite de FPS\" do launcher, que vale no lugar desta linha e da do F10.",
+"en": "No effect here: use the launcher's \"FPS limit\", which takes the place of this row and the F10 one."
 }
 },
 {
@@ -702,8 +702,8 @@
 }
 },
 "conf": {
-"pt": "Com LARP_EXPERIMENTAL_VIRTUAL_HUD=1 passa a valer por reset ou na próxima abertura.",
-"en": "With LARP_EXPERIMENTAL_VIRTUAL_HUD=1 it takes effect on reset or on the next launch."
+"pt": "Com o HUD virtual ligado, passa a valer ao reiniciar a partida ou na próxima abertura.",
+"en": "With the virtual HUD on, it takes effect on a reset or on the next start."
 },
 "restart": false,
 "nvidia": false,
@@ -916,8 +916,8 @@
 "en": "Key written by profile: it should stay under the profile's control. Changing it via F10 or another screen undoes the profile until the next one is applied."
 },
 "risk": {
-"pt": "médio: com MFG Unlocker em RTX 20/30 pode quebrar DLSS SR (0xBAD00004)",
-"en": "medium: with MFG Unlocker on RTX 20/30 it may break DLSS SR (0xBAD00004)"
+"pt": "médio: com o MFG Unlocker em RTX 20/30 o DLSS pode parar de funcionar",
+"en": "medium: with the MFG Unlocker on RTX 20/30 DLSS may stop working"
 },
 "restart": false,
 "nvidia": true,
@@ -1113,8 +1113,8 @@
 }
 },
 "conf": {
-"pt": "O preset 'performance' do F10 (graphics_preset) grava 2 levels down com backup em menu_style.ini.",
-"en": "The F10 'performance' preset (graphics_preset) writes 2 levels down with a backup in menu_style.ini."
+"pt": "O ajuste rápido \"desempenho\" do F10 baixa esta linha 2 níveis e guarda o valor de antes para voltar.",
+"en": "The F10 quick \"performance\" preset lowers this row 2 levels and keeps the value before to go back."
 },
 "risk": {
 "pt": "baixo; abaixa gráficos: avisar o dono",
@@ -2460,8 +2460,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -2482,8 +2482,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -2530,8 +2530,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -2552,8 +2552,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -2600,8 +2600,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -2622,8 +2622,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -2670,8 +2670,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -2740,8 +2740,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -2810,8 +2810,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -2880,8 +2880,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -2902,8 +2902,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -2950,8 +2950,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3020,8 +3020,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3090,8 +3090,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3112,8 +3112,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -3160,8 +3160,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3230,8 +3230,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3298,8 +3298,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3368,8 +3368,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3390,8 +3390,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -3438,8 +3438,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3506,8 +3506,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3576,8 +3576,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3646,8 +3646,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3716,8 +3716,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3738,8 +3738,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -3786,8 +3786,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3856,8 +3856,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3929,8 +3929,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -3999,8 +3999,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -4069,8 +4069,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -4134,8 +4134,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -4207,8 +4207,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -4280,8 +4280,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -4353,8 +4353,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -4426,8 +4426,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -4499,8 +4499,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -4572,8 +4572,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -4645,8 +4645,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -4718,8 +4718,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -4791,8 +4791,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -4864,8 +4864,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -4937,8 +4937,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5010,8 +5010,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5083,8 +5083,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5154,8 +5154,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5226,8 +5226,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5296,8 +5296,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5367,8 +5367,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5437,8 +5437,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5507,8 +5507,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5577,8 +5577,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5599,8 +5599,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -5647,8 +5647,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5669,8 +5669,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -5717,8 +5717,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5739,8 +5739,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -5785,8 +5785,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5807,8 +5807,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -5853,8 +5853,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5875,8 +5875,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -5923,8 +5923,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -5945,8 +5945,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -5991,8 +5991,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6013,8 +6013,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -6061,8 +6061,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6083,8 +6083,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -6129,8 +6129,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6151,8 +6151,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -6197,8 +6197,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6219,8 +6219,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -6267,8 +6267,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6337,8 +6337,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6405,8 +6405,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6475,8 +6475,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6543,8 +6543,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6613,8 +6613,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6684,8 +6684,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6754,8 +6754,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6827,8 +6827,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6849,8 +6849,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -6897,8 +6897,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6919,8 +6919,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -6965,8 +6965,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -6987,8 +6987,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -7035,8 +7035,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -7105,8 +7105,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -7175,8 +7175,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -7243,8 +7243,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -7313,8 +7313,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -7383,8 +7383,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -7453,8 +7453,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -7523,8 +7523,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -7545,8 +7545,8 @@
 }
 },
 "risk": {
-"pt": "alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost",
-"en": "high: no measurement of its effect in this build; changing shadows/RT/lighting may break lighting or cause Device Lost"
+"pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+"en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
 },
 "restart": false,
 "nvidia": false,
@@ -7593,8 +7593,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -7661,8 +7661,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -7729,8 +7729,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -7799,8 +7799,8 @@
 "en": "any"
 },
 "f10": {
-"pt": "F10 > página Untested",
-"en": "F10 > Untested page"
+"pt": "F10 (menu do jogo)",
+"en": "F10 (in-game menu)"
 },
 "prec": {
 "pt": "settings.ini (F10) > valor do título",
@@ -7821,8 +7821,8 @@
 }
 },
 "risk": {
-"pt": "médio: sem medição do efeito nesta build (o F10 a lista na página Untested); valores muito baixos podem fazer as texturas cintilar. Restaurar padrão desfaz",
-"en": "medium: no measurement of its effect in this build (F10 lists it on the Untested page); very low values may make textures shimmer. Restore default undoes it"
+"pt": "médio: o efeito no desempenho ainda não foi medido; valores muito baixos podem fazer as texturas cintilar. Restaurar padrão desfaz",
+"en": "medium: its effect on performance is not measured yet; very low values may make textures shimmer. Restore default undoes it"
 },
 "restart": false,
 "nvidia": false,
@@ -7982,8 +7982,8 @@
 "en": "Compile threads (file)"
 },
 "desc": {
-"pt": "Quantas threads compilam shaders em segundo plano (a espera no menu, sobretudo depois de uma atualização): low compila mais devagar e deixa o PC mais frio e silencioso; max usa tudo; um número de 1 a 32 fixa a conta. Fica no settings.ini; a opção de abertura de mesmo nome ganha dele.",
-"en": "How many threads compile shaders in the background (the wait at the menu, above all after an update): low compiles more slowly and keeps the PC cooler and quieter; max uses everything; a number from 1 to 32 sets the count. Kept in settings.ini; the start option of the same name wins over it."
+"pt": "Quantas threads compilam shaders em segundo plano (a espera no menu, sobretudo depois de uma atualização): low compila mais devagar e deixa o PC mais frio e silencioso; max usa tudo; um número de 1 a 32 fixa a conta. A opção de abertura de mesmo nome vale no lugar desta.",
+"en": "How many threads compile shaders in the background (the wait at the menu, above all after an update): low compiles more slowly and keeps the PC cooler and quieter; max uses everything; a number from 1 to 32 sets the count. The start option of the same name takes the place of this one."
 },
 "def": {
 "pt": "padrão (pelos processadores e pela memória)",
@@ -8155,8 +8155,8 @@
 }
 },
 "conf": {
-"pt": "launch.ps1 define LARP_PROMPTS=auto: a linha do F10 fica travada (env vence) e nunca muda.",
-"en": "launch.ps1 sets LARP_PROMPTS=auto: the F10 line is locked (env wins) and never changes."
+"pt": "O jogo abre com os ícones automáticos; a escolha daqui vai na abertura e vale no lugar da linha do F10.",
+"en": "The game starts with automatic prompts; the choice made here goes at start and takes the place of the F10 row."
 },
 "restart": true,
 "nvidia": false,
@@ -8175,8 +8175,8 @@
 "envName": "LARP_PROMPTS",
 "access": "write",
 "note": {
-"pt": "bin\\launch.ps1 define LARP_PROMPTS, que vence a linha do menu_style.ini (F10). O launcher aplica a escolha como variável na abertura.",
-"en": "bin\\launch.ps1 sets LARP_PROMPTS, which wins over the menu_style.ini (F10) line. The launcher applies the choice as a variable at start."
+"pt": "O launcher aplica esta escolha na abertura do jogo; a linha do F10 fica sem efeito.",
+"en": "The launcher applies this choice when the game starts; the F10 row has no effect."
 }
 },
 {
@@ -8229,8 +8229,8 @@
 }
 },
 "conf": {
-"pt": "launch.ps1 define LARP_DS_TRIGGERS=1: a linha do F10 fica travada.",
-"en": "launch.ps1 sets LARP_DS_TRIGGERS=1: the F10 line is locked."
+"pt": "O jogo abre com os gatilhos adaptativos ligados; a linha do F10 fica sem efeito.",
+"en": "The game starts with adaptive triggers on; the F10 row has no effect."
 },
 "restart": true,
 "nvidia": false,
@@ -8247,8 +8247,8 @@
 "envName": "LARP_DS_TRIGGERS",
 "access": "write",
 "note": {
-"pt": "bin\\launch.ps1 define LARP_DS_TRIGGERS, que vence a linha do menu_style.ini (F10). O launcher aplica a escolha como variável na abertura.",
-"en": "bin\\launch.ps1 sets LARP_DS_TRIGGERS, which wins over the menu_style.ini (F10) line. The launcher applies the choice as a variable at start."
+"pt": "O launcher aplica esta escolha na abertura do jogo; a linha do F10 fica sem efeito.",
+"en": "The launcher applies this choice when the game starts; the F10 row has no effect."
 }
 },
 {
@@ -8327,8 +8327,8 @@
 "en": "Light bar color"
 },
 "desc": {
-"pt": "Cor fixa da light bar do DualSense ou dinâmica do jogo (env aceita #RRGGBB).",
-"en": "Fixed DualSense light bar color, or dynamic from the game (env accepts #RRGGBB)."
+"pt": "Cor fixa da light bar do DualSense ou dinâmica do jogo (a opção de abertura aceita uma cor #RRGGBB).",
+"en": "Fixed DualSense light bar color, or dynamic from the game (the start option takes a #RRGGBB color)."
 },
 "def": {
 "pt": "dynamic (o jogo controla)",
@@ -8531,8 +8531,8 @@
 "en": "MFG Unlocker"
 },
 "desc": {
-"pt": "Liga o MFG Unlocker embutido e carrega winmm.dll/MFGUnlocker.dll externo antes do D3D12/Streamline.",
-"en": "Enables the built-in MFG Unlocker and loads the external winmm.dll/MFGUnlocker.dll before D3D12/Streamline."
+"pt": "Liga o MFG Unlocker embutido e carrega o MFG Unlocker externo antes do Direct3D 12 e do Streamline.",
+"en": "Enables the built-in MFG Unlocker and loads the external MFG Unlocker before Direct3D 12 and Streamline."
 },
 "def": {
 "pt": "0",
@@ -8574,8 +8574,8 @@
 "en": "Key written by profile: it should stay under the profile's control. Native XeSS-FG (profiles 7/8) refuses to run with mfg_unlocker=1 or fg_backend=streamline."
 },
 "risk": {
-"pt": "alto: em RTX 20/30 a DLL externa pode quebrar DLSS SR (0xBAD00004); bloqueia o XeSS-FG nativo",
-"en": "high: on RTX 20/30 the external DLL may break DLSS SR (0xBAD00004); blocks native XeSS-FG"
+"pt": "alto: em RTX 20/30 a DLL de fora pode fazer o DLSS parar de funcionar; impede o XeSS-FG nativo",
+"en": "high: on RTX 20/30 the outside DLL may make DLSS stop working; blocks native XeSS-FG"
 },
 "restart": true,
 "nvidia": true,
@@ -8595,8 +8595,8 @@
 "en": "DLSS-G backend"
 },
 "desc": {
-"pt": "Backend do DLSS-G: ngx (caminho próprio da LARP) ou Streamline (sl.interposer, opt-in).",
-"en": "DLSS-G backend: ngx (LARP's own path) or Streamline (sl.interposer, opt-in)."
+"pt": "Por onde o DLSS-G gera quadros: ngx (o caminho próprio da build) ou Streamline (sl.interposer, opcional).",
+"en": "How DLSS-G generates frames: ngx (the build's own path) or Streamline (sl.interposer, optional)."
 },
 "def": {
 "pt": "ngx",
@@ -9183,8 +9183,8 @@
 "en": "Display mode"
 },
 "desc": {
-"pt": "Janela ou sem borda cobrindo o monitor (fullscreen/exclusive no env viram borderless). Alt+Enter também alterna e salva.",
-"en": "Windowed or borderless covering the monitor (fullscreen/exclusive in env become borderless). Alt+Enter also toggles and saves."
+"pt": "Janela ou sem borda cobrindo o monitor (tela cheia exclusiva vira sem borda). Alt+Enter também alterna e salva.",
+"en": "Windowed or borderless covering the monitor (exclusive fullscreen becomes borderless). Alt+Enter also toggles and saves."
 },
 "def": {
 "pt": "windowed",
@@ -9348,8 +9348,8 @@
 }
 },
 "conf": {
-"pt": "options.ini stream_budget -> launch.ps1 -> --stream-budget vence esta linha. ShieldSix/kit usam options.ini, não esta chave.",
-"en": "options.ini stream_budget -> launch.ps1 -> --stream-budget overrides this line. ShieldSix/kit use options.ini, not this key."
+"pt": "A memória de streaming escolhida em Tecnologias vale no lugar desta linha do F10.",
+"en": "The streaming memory picked in Technologies takes the place of this F10 row."
 },
 "restart": true,
 "nvidia": false,
@@ -9440,8 +9440,8 @@
 "en": "Performance preset (F10)"
 },
 "desc": {
-"pt": "Ação do F10: aplica upscaler_mode = ultra performance e texture_detail = 2 levels down, guardando os valores anteriores em menu_style.ini (performance_preset_backup_*); restore volta.",
-"en": "F10 action: applies upscaler_mode = ultra performance and texture_detail = 2 levels down, saving the previous values in menu_style.ini (performance_preset_backup_*); restore reverts them."
+"pt": "Ação do F10: põe a qualidade do upscaler em ultra desempenho e baixa as texturas 2 níveis, guardando os valores de antes; restaurar volta.",
+"en": "F10 action: sets the upscaler quality to ultra performance and lowers textures 2 levels, keeping the values before; restore puts them back."
 },
 "def": {
 "pt": "ação (não é valor)",
@@ -9702,8 +9702,8 @@
 "en": "Emulated console"
 },
 "desc": {
-"pt": "Console que o jogo enxerga na próxima abertura quando a linha de comando não o fixa (--console vence).",
-"en": "Console the game sees on the next launch when the command line does not set one (--console wins)."
+"pt": "Console que o jogo enxerga na próxima abertura quando o launcher não escolhe um (Simular Xbox Series S vale no lugar desta linha).",
+"en": "Console the game sees on the next start when the launcher does not pick one (Simulate Xbox Series S takes the place of this row)."
 },
 "def": {
 "pt": "Series X",
@@ -9741,8 +9741,8 @@
 }
 },
 "conf": {
-"pt": "ShieldSix/kit escolhem o console pela linha de comando (launch.ps1 -SeriesS -> --console series-s): esta chave fica sem efeito quando ele é passado.",
-"en": "ShieldSix/kit pick the console via the command line (launch.ps1 -SeriesS -> --console series-s): this key has no effect when it is passed."
+"pt": "O console escolhido em Tecnologias vale no lugar desta linha.",
+"en": "The console picked in Technologies takes the place of this row."
 },
 "restart": true,
 "nvidia": false,
@@ -9827,8 +9827,8 @@
 "en": "Keyboard and mouse enabled"
 },
 "desc": {
-"pt": "Liga ou desliga teclado e mouse quando LARP_CONTROLS=auto.",
-"en": "Turns keyboard and mouse on or off when LARP_CONTROLS=auto."
+"pt": "Liga ou desliga teclado e mouse quando o controle está no modo automático.",
+"en": "Turns keyboard and mouse on or off when controls are in automatic mode."
 },
 "def": {
 "pt": "1",
@@ -10209,8 +10209,8 @@
 "en": "Key held to walk slowly (stick shortened to walk_scale)."
 },
 "def": {
-"pt": "G (Classic PC, docs/controls.example.ini)",
-"en": "G (Classic PC, docs/controls.example.ini)"
+"pt": "G (perfil Classic PC)",
+"en": "G (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -10648,8 +10648,8 @@
 "en": "Keyboard/mouse binding for the move_up action."
 },
 "def": {
-"pt": "W (Classic PC, docs/controls.example.ini)",
-"en": "W (Classic PC, docs/controls.example.ini)"
+"pt": "W (perfil Classic PC)",
+"en": "W (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -10708,8 +10708,8 @@
 "en": "Keyboard/mouse binding for the move_down action."
 },
 "def": {
-"pt": "S (Classic PC, docs/controls.example.ini)",
-"en": "S (Classic PC, docs/controls.example.ini)"
+"pt": "S (perfil Classic PC)",
+"en": "S (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -10768,8 +10768,8 @@
 "en": "Keyboard/mouse binding for the move_left action."
 },
 "def": {
-"pt": "A (Classic PC, docs/controls.example.ini)",
-"en": "A (Classic PC, docs/controls.example.ini)"
+"pt": "A (perfil Classic PC)",
+"en": "A (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -10828,8 +10828,8 @@
 "en": "Keyboard/mouse binding for the move_right action."
 },
 "def": {
-"pt": "D (Classic PC, docs/controls.example.ini)",
-"en": "D (Classic PC, docs/controls.example.ini)"
+"pt": "D (perfil Classic PC)",
+"en": "D (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -10888,8 +10888,8 @@
 "en": "Keyboard/mouse binding for the sprint action."
 },
 "def": {
-"pt": "SPACE (Classic PC, docs/controls.example.ini)",
-"en": "SPACE (Classic PC, docs/controls.example.ini)"
+"pt": "SPACE (perfil Classic PC)",
+"en": "SPACE (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -10948,8 +10948,8 @@
 "en": "Keyboard/mouse binding for the confirm action."
 },
 "def": {
-"pt": "ENTER (Classic PC, docs/controls.example.ini)",
-"en": "ENTER (Classic PC, docs/controls.example.ini)"
+"pt": "ENTER (perfil Classic PC)",
+"en": "ENTER (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11008,8 +11008,8 @@
 "en": "Keyboard/mouse binding for the jump action."
 },
 "def": {
-"pt": "B (Classic PC, docs/controls.example.ini)",
-"en": "B (Classic PC, docs/controls.example.ini)"
+"pt": "B (perfil Classic PC)",
+"en": "B (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11068,8 +11068,8 @@
 "en": "Keyboard/mouse binding for the reload action."
 },
 "def": {
-"pt": "CTRL (Classic PC, docs/controls.example.ini)",
-"en": "CTRL (Classic PC, docs/controls.example.ini)"
+"pt": "CTRL (perfil Classic PC)",
+"en": "CTRL (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11128,8 +11128,8 @@
 "en": "Keyboard/mouse binding for the cancel action."
 },
 "def": {
-"pt": "BACKSPACE (Classic PC, docs/controls.example.ini)",
-"en": "BACKSPACE (Classic PC, docs/controls.example.ini)"
+"pt": "BACKSPACE (perfil Classic PC)",
+"en": "BACKSPACE (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11188,8 +11188,8 @@
 "en": "Keyboard/mouse binding for the enter_vehicle action."
 },
 "def": {
-"pt": "F, E (Classic PC, docs/controls.example.ini)",
-"en": "F, E (Classic PC, docs/controls.example.ini)"
+"pt": "F, E (perfil Classic PC)",
+"en": "F, E (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11248,8 +11248,8 @@
 "en": "Keyboard/mouse binding for the interact action."
 },
 "def": {
-"pt": "nenhuma (Classic PC, docs/controls.example.ini)",
-"en": "none (Classic PC, docs/controls.example.ini)"
+"pt": "nenhuma (perfil Classic PC)",
+"en": "none (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11308,8 +11308,8 @@
 "en": "Keyboard/mouse binding for the weapon_wheel action."
 },
 "def": {
-"pt": "TAB (Classic PC, docs/controls.example.ini)",
-"en": "TAB (Classic PC, docs/controls.example.ini)"
+"pt": "TAB (perfil Classic PC)",
+"en": "TAB (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11368,8 +11368,8 @@
 "en": "Keyboard/mouse binding for the cover action."
 },
 "def": {
-"pt": "Q, MOUSE3 (Classic PC, docs/controls.example.ini)",
-"en": "Q, MOUSE3 (Classic PC, docs/controls.example.ini)"
+"pt": "Q, MOUSE3 (perfil Classic PC)",
+"en": "Q, MOUSE3 (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11428,8 +11428,8 @@
 "en": "Keyboard/mouse binding for the crouch action."
 },
 "def": {
-"pt": "SHIFT (Classic PC, docs/controls.example.ini)",
-"en": "SHIFT (Classic PC, docs/controls.example.ini)"
+"pt": "SHIFT (perfil Classic PC)",
+"en": "SHIFT (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11488,8 +11488,8 @@
 "en": "Keyboard/mouse binding for the look_behind action."
 },
 "def": {
-"pt": "C (Classic PC, docs/controls.example.ini)",
-"en": "C (Classic PC, docs/controls.example.ini)"
+"pt": "C (perfil Classic PC)",
+"en": "C (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11548,8 +11548,8 @@
 "en": "Keyboard/mouse binding for the focus action."
 },
 "def": {
-"pt": "CAPSLOCK (Classic PC, docs/controls.example.ini)",
-"en": "CAPSLOCK (Classic PC, docs/controls.example.ini)"
+"pt": "CAPSLOCK (perfil Classic PC)",
+"en": "CAPSLOCK (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11608,8 +11608,8 @@
 "en": "Keyboard/mouse binding for the view action."
 },
 "def": {
-"pt": "V, M (Classic PC, docs/controls.example.ini)",
-"en": "V, M (Classic PC, docs/controls.example.ini)"
+"pt": "V, M (perfil Classic PC)",
+"en": "V, M (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11668,8 +11668,8 @@
 "en": "Keyboard/mouse binding for the menu action."
 },
 "def": {
-"pt": "ESC (Classic PC, docs/controls.example.ini)",
-"en": "ESC (Classic PC, docs/controls.example.ini)"
+"pt": "ESC (perfil Classic PC)",
+"en": "ESC (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11728,8 +11728,8 @@
 "en": "Keyboard/mouse binding for the pause action."
 },
 "def": {
-"pt": "P (Classic PC, docs/controls.example.ini)",
-"en": "P (Classic PC, docs/controls.example.ini)"
+"pt": "P (perfil Classic PC)",
+"en": "P (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11788,8 +11788,8 @@
 "en": "Keyboard/mouse binding for the map action."
 },
 "def": {
-"pt": "nenhuma (Classic PC, docs/controls.example.ini)",
-"en": "none (Classic PC, docs/controls.example.ini)"
+"pt": "nenhuma (perfil Classic PC)",
+"en": "none (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11848,8 +11848,8 @@
 "en": "Keyboard/mouse binding for the right_stick_mouse action."
 },
 "def": {
-"pt": "ALT (Classic PC, docs/controls.example.ini)",
-"en": "ALT (Classic PC, docs/controls.example.ini)"
+"pt": "ALT (perfil Classic PC)",
+"en": "ALT (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11908,8 +11908,8 @@
 "en": "Keyboard/mouse binding for the handbrake action."
 },
 "def": {
-"pt": "SPACE (Classic PC, docs/controls.example.ini)",
-"en": "SPACE (Classic PC, docs/controls.example.ini)"
+"pt": "SPACE (perfil Classic PC)",
+"en": "SPACE (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -11968,8 +11968,8 @@
 "en": "Keyboard/mouse binding for the aim_key action."
 },
 "def": {
-"pt": "Z (Classic PC, docs/controls.example.ini)",
-"en": "Z (Classic PC, docs/controls.example.ini)"
+"pt": "Z (perfil Classic PC)",
+"en": "Z (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12028,8 +12028,8 @@
 "en": "Keyboard/mouse binding for the shoot_key action."
 },
 "def": {
-"pt": "X (Classic PC, docs/controls.example.ini)",
-"en": "X (Classic PC, docs/controls.example.ini)"
+"pt": "X (perfil Classic PC)",
+"en": "X (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12088,8 +12088,8 @@
 "en": "Keyboard/mouse binding for the melee action."
 },
 "def": {
-"pt": "nenhuma (Classic PC, docs/controls.example.ini)",
-"en": "none (Classic PC, docs/controls.example.ini)"
+"pt": "nenhuma (perfil Classic PC)",
+"en": "none (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12148,8 +12148,8 @@
 "en": "Keyboard/mouse binding for the dpad_up action."
 },
 "def": {
-"pt": "UP, T (Classic PC, docs/controls.example.ini)",
-"en": "UP, T (Classic PC, docs/controls.example.ini)"
+"pt": "UP, T (perfil Classic PC)",
+"en": "UP, T (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12208,8 +12208,8 @@
 "en": "Keyboard/mouse binding for the dpad_down action."
 },
 "def": {
-"pt": "DOWN (Classic PC, docs/controls.example.ini)",
-"en": "DOWN (Classic PC, docs/controls.example.ini)"
+"pt": "DOWN (perfil Classic PC)",
+"en": "DOWN (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12268,8 +12268,8 @@
 "en": "Keyboard/mouse binding for the dpad_left action."
 },
 "def": {
-"pt": "LEFT (Classic PC, docs/controls.example.ini)",
-"en": "LEFT (Classic PC, docs/controls.example.ini)"
+"pt": "LEFT (perfil Classic PC)",
+"en": "LEFT (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12328,8 +12328,8 @@
 "en": "Keyboard/mouse binding for the dpad_right action."
 },
 "def": {
-"pt": "RIGHT (Classic PC, docs/controls.example.ini)",
-"en": "RIGHT (Classic PC, docs/controls.example.ini)"
+"pt": "RIGHT (perfil Classic PC)",
+"en": "RIGHT (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12388,8 +12388,8 @@
 "en": "Keyboard/mouse binding for the horn action."
 },
 "def": {
-"pt": "G (Classic PC, docs/controls.example.ini)",
-"en": "G (Classic PC, docs/controls.example.ini)"
+"pt": "G (perfil Classic PC)",
+"en": "G (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12448,8 +12448,8 @@
 "en": "Keyboard/mouse binding for the radio_wheel action."
 },
 "def": {
-"pt": "Q (Classic PC, docs/controls.example.ini)",
-"en": "Q (Classic PC, docs/controls.example.ini)"
+"pt": "Q (perfil Classic PC)",
+"en": "Q (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12508,8 +12508,8 @@
 "en": "Keyboard/mouse binding for the headlights action."
 },
 "def": {
-"pt": "H (Classic PC, docs/controls.example.ini)",
-"en": "H (Classic PC, docs/controls.example.ini)"
+"pt": "H (perfil Classic PC)",
+"en": "H (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12568,8 +12568,8 @@
 "en": "Keyboard/mouse binding for the left_stick_drag action."
 },
 "def": {
-"pt": "MOUSE4 (Classic PC, docs/controls.example.ini)",
-"en": "MOUSE4 (Classic PC, docs/controls.example.ini)"
+"pt": "MOUSE4 (perfil Classic PC)",
+"en": "MOUSE4 (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12628,8 +12628,8 @@
 "en": "Keyboard/mouse binding for the right_stick_drag action."
 },
 "def": {
-"pt": "R, MOUSE5 (Classic PC, docs/controls.example.ini)",
-"en": "R, MOUSE5 (Classic PC, docs/controls.example.ini)"
+"pt": "R, MOUSE5 (perfil Classic PC)",
+"en": "R, MOUSE5 (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12688,8 +12688,8 @@
 "en": "Keyboard/mouse binding for the flight_throttle_up action."
 },
 "def": {
-"pt": "W, NUMADD (Classic PC, docs/controls.example.ini)",
-"en": "W, NUMADD (Classic PC, docs/controls.example.ini)"
+"pt": "W, NUMADD (perfil Classic PC)",
+"en": "W, NUMADD (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12748,8 +12748,8 @@
 "en": "Keyboard/mouse binding for the flight_throttle_down action."
 },
 "def": {
-"pt": "S, NUMSUBTRACT (Classic PC, docs/controls.example.ini)",
-"en": "S, NUMSUBTRACT (Classic PC, docs/controls.example.ini)"
+"pt": "S, NUMSUBTRACT (perfil Classic PC)",
+"en": "S, NUMSUBTRACT (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12808,8 +12808,8 @@
 "en": "Keyboard/mouse binding for the flight_yaw_left action."
 },
 "def": {
-"pt": "A, NUM7 (Classic PC, docs/controls.example.ini)",
-"en": "A, NUM7 (Classic PC, docs/controls.example.ini)"
+"pt": "A, NUM7 (perfil Classic PC)",
+"en": "A, NUM7 (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12868,8 +12868,8 @@
 "en": "Keyboard/mouse binding for the flight_yaw_right action."
 },
 "def": {
-"pt": "D, NUM9 (Classic PC, docs/controls.example.ini)",
-"en": "D, NUM9 (Classic PC, docs/controls.example.ini)"
+"pt": "D, NUM9 (perfil Classic PC)",
+"en": "D, NUM9 (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12928,8 +12928,8 @@
 "en": "Keyboard/mouse binding for the flight_pitch_down action."
 },
 "def": {
-"pt": "NUM8, I (Classic PC, docs/controls.example.ini)",
-"en": "NUM8, I (Classic PC, docs/controls.example.ini)"
+"pt": "NUM8, I (perfil Classic PC)",
+"en": "NUM8, I (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -12988,8 +12988,8 @@
 "en": "Keyboard/mouse binding for the flight_pitch_up action."
 },
 "def": {
-"pt": "NUM5, K (Classic PC, docs/controls.example.ini)",
-"en": "NUM5, K (Classic PC, docs/controls.example.ini)"
+"pt": "NUM5, K (perfil Classic PC)",
+"en": "NUM5, K (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -13048,8 +13048,8 @@
 "en": "Keyboard/mouse binding for the flight_roll_left action."
 },
 "def": {
-"pt": "NUM4, J (Classic PC, docs/controls.example.ini)",
-"en": "NUM4, J (Classic PC, docs/controls.example.ini)"
+"pt": "NUM4, J (perfil Classic PC)",
+"en": "NUM4, J (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -13108,8 +13108,8 @@
 "en": "Keyboard/mouse binding for the flight_roll_right action."
 },
 "def": {
-"pt": "NUM6, L (Classic PC, docs/controls.example.ini)",
-"en": "NUM6, L (Classic PC, docs/controls.example.ini)"
+"pt": "NUM6, L (perfil Classic PC)",
+"en": "NUM6, L (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -13168,8 +13168,8 @@
 "en": "Keyboard/mouse binding for the flight_fire action."
 },
 "def": {
-"pt": "SPACE, NUM0 (Classic PC, docs/controls.example.ini)",
-"en": "SPACE, NUM0 (Classic PC, docs/controls.example.ini)"
+"pt": "SPACE, NUM0 (perfil Classic PC)",
+"en": "SPACE, NUM0 (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -13228,8 +13228,8 @@
 "en": "Keyboard/mouse binding for the flight_gear action."
 },
 "def": {
-"pt": "G (Classic PC, docs/controls.example.ini)",
-"en": "G (Classic PC, docs/controls.example.ini)"
+"pt": "G (perfil Classic PC)",
+"en": "G (Classic PC profile)"
 },
 "ui": "select",
 "apply": {
@@ -13288,8 +13288,8 @@
 "en": "FPS limit the package passes to the game at every start: 30, 40, 60, 120 or 240. For 144 or any other value, use \"Other\"."
 },
 "def": {
-"pt": "60 (launch.ps1)",
-"en": "60 (launch.ps1)"
+"pt": "60",
+"en": "60"
 },
 "ui": "segmented",
 "apply": {
@@ -13320,8 +13320,8 @@
 }
 },
 "conf": {
-"pt": "launch.ps1 aceita 30, 40, 60, 120 ou 240 (recusa outro valor), embora LARP_FRAME_RATE aceite 1..1000.",
-"en": "launch.ps1 accepts 30, 40, 60, 120 or 240 (refuses any other value), although LARP_FRAME_RATE accepts 1..1000."
+"pt": "Aqui valem 30, 40, 60, 120 ou 240; outro valor (de 1 a 1000) vai como opção de abertura (Outro).",
+"en": "Here 30, 40, 60, 120 or 240 apply; any other value (1 to 1000) goes as a start option (Other)."
 },
 "restart": true,
 "nvidia": false,
@@ -13351,12 +13351,12 @@
 "en": "Custom FPS limit"
 },
 "desc": {
-"pt": "Limite de FPS livre (1 a 1000) passado na abertura pelo medir.ps1 do kit, depois do options.ini: vence o options.ini e o F10. O launch.ps1 do pacote aceita 30, 40, 60, 120 ou 240. Com geração de quadros o ritmo do jogo vai até 250 FPS de base (passo mínimo de 4 ms).",
-"en": "Free FPS limit (1 to 1000) passed at start by the kit's medir.ps1, after options.ini: wins over options.ini and F10. The package's launch.ps1 takes 30, 40, 60, 120 or 240. With frame generation the game's pacing tops out at 250 base FPS (4 ms minimum step)."
+"pt": "Limite de FPS livre (1 a 1000), aplicado na abertura: vale no lugar do limite comum e do F10. Com geração de quadros o ritmo do jogo vai até 250 FPS de base (passo mínimo de 4 ms).",
+"en": "Free FPS limit (1 to 1000), applied at start: takes the place of the regular limit and of F10. With frame generation the game's pacing tops out at 250 base FPS (4 ms minimum step)."
 },
 "def": {
-"pt": "o do options.ini (60)",
-"en": "the options.ini one (60)"
+"pt": "o limite comum (60)",
+"en": "the regular limit (60)"
 },
 "ui": "number",
 "apply": {
@@ -13410,8 +13410,8 @@
 "en": "Streaming budget"
 },
 "desc": {
-"pt": "Orçamento de streaming passado como --stream-budget; default não passa nada (placa < 10 GiB: a LARP pede 1/3 da VRAM sozinha).",
-"en": "Streaming budget passed as --stream-budget; default passes nothing (card < 10 GiB: LARP requests 1/3 of VRAM on its own)."
+"pt": "Memória de streaming para texturas e objetos; padrão não fixa nada (placa abaixo de 10 GiB: o jogo pede 1/3 da memória de vídeo sozinho).",
+"en": "Streaming memory for textures and objects; default sets nothing (card under 10 GiB: the game asks for 1/3 of the video memory on its own)."
 },
 "def": {
 "pt": "default",
@@ -13504,8 +13504,8 @@
 }
 },
 "risk": {
-"pt": "baixo; recomendado contra Device Lost em 8-12 GB",
-"en": "low; recommended against Device Lost on 8-12 GB"
+"pt": "baixo; recomendado em placas de 8 a 12 GB para evitar que o jogo feche com erro da placa",
+"en": "low; recommended on 8 to 12 GB cards to keep the game from closing with a graphics card error"
 },
 "restart": true,
 "nvidia": false,
@@ -13526,8 +13526,8 @@
 "en": "Show intro video"
 },
 "desc": {
-"pt": "Mantém o vídeo de abertura; sem ele o launch.ps1 passa -skipToIIS ao jogo.",
-"en": "Keeps the intro video; without it launch.ps1 passes -skipToIIS to the game."
+"pt": "Mantém o vídeo de abertura; sem esta opção ele é pulado.",
+"en": "Keeps the intro video; without this option it is skipped."
 },
 "def": {
 "pt": "ausente (passa -skipToIIS ao jogo)",
@@ -13582,12 +13582,12 @@
 "key": "--stream-budget",
 "env": null,
 "label": {
-"pt": "Orçamento de streaming (CLI)",
-"en": "Streaming budget (CLI)"
+"pt": "Memória de streaming (abertura)",
+"en": "Streaming memory (start)"
 },
 "desc": {
-"pt": "Orçamento de streaming (texturas/geometria); vence menu_style.ini.",
-"en": "Streaming budget (textures/geometry); overrides menu_style.ini."
+"pt": "Memória de streaming (texturas e geometria) passada na abertura; vale no lugar da linha do F10.",
+"en": "Streaming memory (textures and geometry) passed at start; takes the place of the F10 row."
 },
 "def": {
 "pt": "ausente",
@@ -13636,12 +13636,12 @@
 "key": "--card-budget",
 "env": null,
 "label": {
-"pt": "Orçamento de VRAM (CLI)",
-"en": "VRAM budget (CLI)"
+"pt": "Memória de vídeo usada (abertura)",
+"en": "Video memory used (start)"
 },
 "desc": {
-"pt": "Orçamento de VRAM que a camada usa (o menor entre o pedido e o do sistema); vence menu_style.ini.",
-"en": "VRAM budget used by the layer (the smaller of the requested and the system value); overrides menu_style.ini."
+"pt": "Quanta memória de vídeo a build usa (o menor entre o pedido e o do sistema); vale no lugar da linha do F10.",
+"en": "How much video memory the build uses (the smaller of the request and the system value); takes the place of the F10 row."
 },
 "def": {
 "pt": "ausente",
@@ -13682,8 +13682,8 @@
 "section": "main",
 "access": "info",
 "note": {
-"pt": "bin\\launch.ps1 não passa --card-budget: use \"Orçamento da placa\" (menu_style.ini card_budget), que o LARP lê quando a linha de comando não traz.",
-"en": "bin\\launch.ps1 does not pass --card-budget: use \"Card budget\" (menu_style.ini card_budget), which LARP reads when the command line gives none."
+"pt": "O launcher não passa este valor: use \"Orçamento de VRAM\", que vale quando a abertura não traz um.",
+"en": "The launcher does not pass this value: use \"VRAM budget\", which applies when the start gives none."
 }
 },
 {
@@ -13693,16 +13693,16 @@
 "key": "--console",
 "env": null,
 "label": {
-"pt": "Console emulado (CLI)",
-"en": "Emulated console (CLI)"
+"pt": "Console emulado (abertura)",
+"en": "Emulated console (start)"
 },
 "desc": {
 "pt": "Console que o jogo enxerga.",
 "en": "Console the game sees."
 },
 "def": {
-"pt": "console do menu_style.ini, senão series-x",
-"en": "menu_style.ini console, otherwise series-x"
+"pt": "o console do F10, senão Series X",
+"en": "the F10 console, otherwise Series X"
 },
 "ui": "segmented",
 "apply": {
@@ -13747,16 +13747,16 @@
 "key": "--lang",
 "env": null,
 "label": {
-"pt": "Idioma da LARP (CLI)",
-"en": "LARP language (CLI)"
+"pt": "Idioma (abertura)",
+"en": "Language (start)"
 },
 "desc": {
-"pt": "Idioma da LARP para o comando (vence LARP_LANGUAGE).",
-"en": "LARP language for the command (overrides LARP_LANGUAGE)."
+"pt": "Idioma passado na abertura; vale no lugar da opção de idioma.",
+"en": "Language passed at start; takes the place of the language option."
 },
 "def": {
-"pt": "LARP_LANGUAGE/auto",
-"en": "LARP_LANGUAGE/auto"
+"pt": "o idioma escolhido, senão automático",
+"en": "the chosen language, otherwise automatic"
 },
 "ui": "select",
 "apply": {
@@ -13793,8 +13793,8 @@
 "section": "main",
 "access": "info",
 "note": {
-"pt": "bin\\launch.ps1 não passa --lang: use \"Idioma\" (settings.ini language).",
-"en": "bin\\launch.ps1 does not pass --lang: use \"Language\" (settings.ini language)."
+"pt": "O launcher não passa este valor: use \"Idioma da camada\".",
+"en": "The launcher does not pass this value: use \"Layer language\"."
 }
 },
 {
@@ -13861,8 +13861,8 @@
 "en": "Strict mode (no host passthrough)"
 },
 "desc": {
-"pt": "Desliga a passagem direta ao host (tudo tem de ser implementado pela LARP).",
-"en": "Disables direct passthrough to the host (everything must be implemented by LARP)."
+"pt": "Desliga a passagem direta ao host (tudo tem de ser implementado pela build).",
+"en": "Disables direct passthrough to the host (everything must be implemented by the build)."
 },
 "def": {
 "pt": "ausente",
@@ -13971,8 +13971,8 @@
 "en": "Arguments forwarded to the game after --."
 },
 "def": {
-"pt": "-skipToIIS (launch.ps1 sem -Intro)",
-"en": "-skipToIIS (launch.ps1 without -Intro)"
+"pt": "-skipToIIS (sem a intro)",
+"en": "-skipToIIS (without the intro)"
 },
 "ui": "path",
 "apply": {
@@ -14020,8 +14020,8 @@
 "en": "NVIDIA shader heap profile"
 },
 "desc": {
-"pt": "Cria o perfil de driver 'Larp (shader heap)' com heap de shader de 1024/2048 MiB contra Device Lost 0x887A0005; o F10 também oferece (pede Admin).",
-"en": "Creates the 'Larp (shader heap)' driver profile with a 1024/2048 MiB shader heap against Device Lost 0x887A0005; F10 also offers it (requires Admin)."
+"pt": "Cria o perfil de driver da NVIDIA com memória de shader de 1024/2048 MiB, que evita o jogo fechar com erro da placa; o F10 também oferece (pede administrador).",
+"en": "Creates the NVIDIA driver profile with a 1024/2048 MiB shader memory, which keeps the game from closing with a graphics card error; F10 also offers it (asks for administrator)."
 },
 "def": {
 "pt": "driver 512 MiB",
@@ -14050,8 +14050,8 @@
 "en": "none"
 },
 "performance": {
-"pt": "evita travas/Device Lost",
-"en": "prevents freezes/Device Lost"
+"pt": "evita travas e o jogo fechar com erro da placa",
+"en": "prevents freezes and the game closing with a graphics card error"
 },
 "latency": {
 "pt": "nenhum",
@@ -14077,12 +14077,12 @@
 "key": "config",
 "env": null,
 "label": {
-"pt": "Mostrar pastas da LARP",
-"en": "Show LARP folders"
+"pt": "Mostrar pastas do jogo",
+"en": "Show game folders"
 },
 "desc": {
-"pt": "Mostra LARP_GAME_DIR, LARP_CACHE_DIR, LARP_DATA_DIR e confere as pastas.",
-"en": "Shows LARP_GAME_DIR, LARP_CACHE_DIR, LARP_DATA_DIR and checks the folders."
+"pt": "Mostra a pasta do jogo, a do cache e a de dados, e confere as três.",
+"en": "Shows the game, cache and data folders and checks all three."
 },
 "def": {
 "pt": "-",
@@ -14134,8 +14134,8 @@
 "en": "Zip logs for support"
 },
 "desc": {
-"pt": "Junta logs, options.ini, controls.ini, settings.ini e listas de pipelines num zip (revisar antes de compartilhar).",
-"en": "Bundles logs, options.ini, controls.ini, settings.ini and pipeline lists into a zip (review before sharing)."
+"pt": "Junta os logs, os arquivos de configuração e as listas de pipelines num zip (revisar antes de compartilhar).",
+"en": "Bundles the logs, the settings files and the pipeline lists into a zip (review before sharing)."
 },
 "def": {
 "pt": "-",
@@ -14187,8 +14187,8 @@
 "en": "Inspection tools"
 },
 "desc": {
-"pt": "Ferramentas de desenvolvedor (PE, importações, shaders, tradução; translate usa LARP_DXIL, LARP_VIEW_LIMIT, LARP_HOST_*).",
-"en": "Developer tools (PE, imports, shaders, translation; translate uses LARP_DXIL, LARP_VIEW_LIMIT, LARP_HOST_*)."
+"pt": "Ferramentas de desenvolvedor (PE, importações, shaders, tradução).",
+"en": "Developer tools (PE, imports, shaders, translation)."
 },
 "def": {
 "pt": "-",
@@ -14664,12 +14664,12 @@
 "en": "DLSS model preset"
 },
 "desc": {
-"pt": "Preset do modelo DLSS pedido ao NGX (K, L, M = transformer).",
-"en": "DLSS model preset requested from NGX (K, L, M = transformer)."
+"pt": "Modelo do DLSS pedido à NVIDIA (K, L e M são os modelos transformer). Padrão K, mais leve que o M; o M continua disponível.",
+"en": "DLSS model asked from NVIDIA (K, L and M are the transformer models). Default K, lighter than M; M is still available."
 },
 "def": {
-"pt": "M",
-"en": "M"
+"pt": "K",
+"en": "K"
 },
 "ui": "select",
 "apply": {
@@ -14737,12 +14737,12 @@
 "en": "DLSS files folder"
 },
 "desc": {
-"pt": "Pasta dos modelos NGX (nvngx_dlss.dll, nvngx_dlssg.dll).",
-"en": "Folder of the NGX models (nvngx_dlss.dll, nvngx_dlssg.dll)."
+"pt": "Pasta dos arquivos do DLSS (upscaler e geração de quadros).",
+"en": "Folder of the DLSS files (upscaler and frame generation)."
 },
 "def": {
-"pt": "dlss\\ ao lado do larp.exe (launch.ps1: bin\\dlss)",
-"en": "dlss\\ next to larp.exe (launch.ps1: bin\\dlss)"
+"pt": "pasta do DLSS que vem com o jogo",
+"en": "the DLSS folder that comes with the game"
 },
 "ui": "path",
 "apply": {
@@ -14779,8 +14779,8 @@
 "section": "main",
 "access": "fixed",
 "note": {
-"pt": "bin\\launch.ps1 define bin\\dlss.",
-"en": "bin\\launch.ps1 sets bin\\dlss."
+"pt": "Fixa: a build usa sempre a pasta do DLSS que vem com o jogo.",
+"en": "Fixed: the build always uses the DLSS folder that comes with the game."
 }
 },
 {
@@ -14794,12 +14794,12 @@
 "en": "FSR files folder"
 },
 "desc": {
-"pt": "Pasta do amd_fidelityfx_loader_dx12.dll; sem ela o FSR fica indisponível.",
-"en": "Folder of amd_fidelityfx_loader_dx12.dll; without it FSR is unavailable."
+"pt": "Pasta dos arquivos do FSR; sem ela o FSR fica indisponível.",
+"en": "Folder of the FSR files; without it FSR is unavailable."
 },
 "def": {
-"pt": "fsr\\ ao lado do larp.exe (launch.ps1: bin\\fsr)",
-"en": "fsr\\ next to larp.exe (launch.ps1: bin\\fsr)"
+"pt": "pasta do FSR que vem com o jogo",
+"en": "the FSR folder that comes with the game"
 },
 "ui": "path",
 "apply": {
@@ -14836,8 +14836,8 @@
 "section": "main",
 "access": "fixed",
 "note": {
-"pt": "bin\\launch.ps1 define bin\\fsr.",
-"en": "bin\\launch.ps1 sets bin\\fsr."
+"pt": "Fixa: a build usa sempre a pasta do FSR que vem com o jogo.",
+"en": "Fixed: the build always uses the FSR folder that comes with the game."
 }
 },
 {
@@ -14851,12 +14851,12 @@
 "en": "DittoSR folder"
 },
 "desc": {
-"pt": "Pasta do DittoSR (amd_fidelityfx_dx12.dll e dittosr.ini).",
-"en": "DittoSR folder (amd_fidelityfx_dx12.dll and dittosr.ini)."
+"pt": "Pasta do DittoSR (os arquivos dele e a configuração).",
+"en": "DittoSR folder (its files and its settings)."
 },
 "def": {
-"pt": "dittosr\\ ao lado do larp.exe",
-"en": "dittosr\\ next to larp.exe"
+"pt": "dittosr\\ na pasta bin do jogo",
+"en": "dittosr\\ in the game's bin folder"
 },
 "ui": "path",
 "apply": {
@@ -14908,12 +14908,12 @@
 "en": "Streamline folder"
 },
 "desc": {
-"pt": "Pasta do Streamline (sl.interposer.dll) para fg_backend=streamline.",
-"en": "Streamline folder (sl.interposer.dll) for fg_backend=streamline."
+"pt": "Pasta do Streamline, para a geração de quadros pelo Streamline.",
+"en": "Streamline folder, for frame generation through Streamline."
 },
 "def": {
-"pt": "streamline\\, dlss\\ ou LARP_DLSS_PATH",
-"en": "streamline\\, dlss\\ or LARP_DLSS_PATH"
+"pt": "streamline\\, senão a pasta do DLSS",
+"en": "streamline\\, otherwise the DLSS folder"
 },
 "ui": "path",
 "apply": {
@@ -14965,8 +14965,8 @@
 "en": "Verify Streamline signature"
 },
 "desc": {
-"pt": "Confere a assinatura Authenticode do sl.interposer.dll antes de carregar.",
-"en": "Checks the Authenticode signature of sl.interposer.dll before loading it."
+"pt": "Confere a assinatura digital do Streamline antes de carregar.",
+"en": "Checks the Streamline digital signature before loading it."
 },
 "def": {
 "pt": "ligado",
@@ -15494,12 +15494,12 @@
 "key": "LARP_DLSS_LOG",
 "env": "LARP_DLSS_LOG",
 "label": {
-"pt": "Log do NGX no play.log",
-"en": "NGX log in play.log"
+"pt": "Log do DLSS no log do jogo",
+"en": "DLSS log in the game log"
 },
 "desc": {
-"pt": "Copia as mensagens do NGX para o play.log.",
-"en": "Copies NGX messages into play.log."
+"pt": "Copia as mensagens do DLSS da NVIDIA para o log do jogo.",
+"en": "Copies NVIDIA's DLSS messages into the game log."
 },
 "def": {
 "pt": "0",
@@ -15970,8 +15970,8 @@
 "en": "Compile threads (legacy name)"
 },
 "desc": {
-"pt": "Nome antigo, lido só se LARP_PRELOAD_THREADS não existir.",
-"en": "Legacy name, read only if LARP_PRELOAD_THREADS is not set."
+"pt": "Nome antigo da opção de threads de pré-carga, lido só quando a nova não está escolhida.",
+"en": "Old name of the preload threads option, read only when the new one is not chosen."
 },
 "def": {
 "pt": "não definido",
@@ -18188,8 +18188,8 @@
 }
 },
 "conf": {
-"pt": "Por sessão de teste (medir.ps1 -Extra) ou pelas opções de abertura do launcher. O valor 5 é aceito sem aviso e deixa as 5 threads do jogo; acima do máximo que cabe (até 8) o jogo fica com 5 e avisa.",
-"en": "Per test session (medir.ps1 -Extra) or through the launcher start options. Value 5 is accepted without a warning and keeps the game's 5 threads; above the most that fits (up to 8) the game keeps 5 and warns."
+"pt": "Pelas opções de abertura do launcher ou por uma sessão de teste. O valor 5 deixa as 5 threads do jogo; acima do máximo que cabe (até 8) o jogo fica com 5 e avisa.",
+"en": "Through the launcher start options or a test session. Value 5 keeps the game's 5 threads; above the most that fits (up to 8) the game keeps 5 and warns."
 },
 "restart": true,
 "nvidia": false,
@@ -18397,8 +18397,8 @@
 "en": "Output resolution (top priority)"
 },
 "desc": {
-"pt": "Resolução de saída; vence LARP_NATIVE_SIZE e LARP_RESOLUTION.",
-"en": "Output resolution; overrides LARP_NATIVE_SIZE and LARP_RESOLUTION."
+"pt": "Resolução de saída; vale no lugar das outras opções de tamanho.",
+"en": "Output resolution; takes the place of the other size options."
 },
 "def": {
 "pt": "Não definido",
@@ -18462,8 +18462,8 @@
 "en": "Native output resolution"
 },
 "desc": {
-"pt": "Resolução de saída; vence LARP_RESOLUTION.",
-"en": "Output resolution; overrides LARP_RESOLUTION."
+"pt": "Resolução de saída; vale no lugar da opção de resolução antiga.",
+"en": "Output resolution; takes the place of the old resolution option."
 },
 "def": {
 "pt": "Não definido",
@@ -18708,8 +18708,8 @@
 "en": "Skip intro movie"
 },
 "desc": {
-"pt": "Pula o filme de abertura (o launch.ps1 já passa -skipToIIS sem -Intro).",
-"en": "Skips the intro movie (launch.ps1 already passes -skipToIIS without -Intro)."
+"pt": "Pula o filme de abertura (o launcher já pula quando a intro não foi pedida).",
+"en": "Skips the intro movie (the launcher already skips it when the intro was not asked for)."
 },
 "def": {
 "pt": "0",
@@ -19184,16 +19184,16 @@
 "key": "LARP_SDL_PATH",
 "env": "LARP_SDL_PATH",
 "label": {
-"pt": "Pasta do SDL3.dll",
-"en": "SDL3.dll folder"
+"pt": "Pasta do SDL3",
+"en": "SDL3 folder"
 },
 "desc": {
-"pt": "Onde o backend SDL de controles procura o SDL3.dll.",
-"en": "Where the SDL controller backend looks for SDL3.dll."
+"pt": "Onde o suporte a controle pelo SDL procura o SDL3.",
+"en": "Where the SDL controller support looks for SDL3."
 },
 "def": {
-"pt": "Pasta do larp.exe",
-"en": "larp.exe folder"
+"pt": "A pasta bin do jogo",
+"en": "The game's bin folder"
 },
 "ui": "path",
 "apply": {
@@ -19404,12 +19404,12 @@
 "en": "Z-ROX trainer page"
 },
 "desc": {
-"pt": "Mapeia a página compartilhada do trainer Z-ROX em 0x5A52_4F58_0000.",
-"en": "Maps the Z-ROX trainer shared page at 0x5A52_4F58_0000."
+"pt": "Liga a página de memória compartilhada do trainer Z-ROX.",
+"en": "Turns on the Z-ROX trainer shared memory page."
 },
 "def": {
-"pt": "0 (launch.ps1 define 1)",
-"en": "0 (launch.ps1 sets 1)"
+"pt": "ligado (a build do ShieldSix liga)",
+"en": "on (the ShieldSix build turns it on)"
 },
 "ui": "toggle",
 "apply": {
@@ -19524,8 +19524,8 @@
 "en": "Mouse camera sensitivity"
 },
 "desc": {
-"pt": "Radianos por contagem do mouse na câmera direta. Aceita 0,00005 a 0,05; fora disso o LARP usa 0,0015.",
-"en": "Radians per mouse count in direct camera. Takes 0.00005 to 0.05; outside that LARP uses 0.0015."
+"pt": "Radianos por contagem do mouse na câmera direta. Aceita 0,00005 a 0,05; fora disso o jogo usa 0,0015.",
+"en": "Radians per mouse count in direct camera. Takes 0.00005 to 0.05; outside that the game uses 0.0015."
 },
 "def": {
 "pt": "0.0015 rad/contagem",
@@ -20070,8 +20070,8 @@
 "en": "Game dump folder."
 },
 "def": {
-"pt": "Não definido (launch.ps1 lê game-dir.txt)",
-"en": "Not set (launch.ps1 reads game-dir.txt)"
+"pt": "A pasta do jogo escolhida no launcher",
+"en": "The game folder chosen in the launcher"
 },
 "ui": "path",
 "apply": {
@@ -20127,8 +20127,8 @@
 "en": "Root for derived data (translated shaders, pipelines)."
 },
 "def": {
-"pt": "%LOCALAPPDATA%\\larp\\cache (launch.ps1: <Larp>\\cache)",
-"en": "%LOCALAPPDATA%\\larp\\cache (launch.ps1: <Larp>\\cache)"
+"pt": "cache\\ na pasta da build",
+"en": "cache\\ in the build folder"
 },
 "ui": "path",
 "apply": {
@@ -20165,8 +20165,8 @@
 "section": "main",
 "access": "fixed",
 "note": {
-"pt": "bin\\launch.ps1 define a pasta cache\\ do pacote; trocar perde o cache de shaders.",
-"en": "bin\\launch.ps1 sets the package's cache\\ folder; changing it loses the shader cache."
+"pt": "Fixa: a build usa a pasta cache\\ dela; trocar perde o cache de shaders.",
+"en": "Fixed: the build uses its own cache\\ folder; changing it loses the shader cache."
 }
 },
 {
@@ -20180,12 +20180,12 @@
 "en": "Data folder (saves)"
 },
 "desc": {
-"pt": "Raiz de dados persistentes (saves, settings.ini, menu_style.ini).",
-"en": "Root for persistent data (saves, settings.ini, menu_style.ini)."
+"pt": "Pasta dos dados que ficam (saves e configurações do jogo).",
+"en": "Folder of the data that stays (saves and game settings)."
 },
 "def": {
-"pt": "%LOCALAPPDATA%\\larp\\data (launch.ps1: <Larp>\\data)",
-"en": "%LOCALAPPDATA%\\larp\\data (launch.ps1: <Larp>\\data)"
+"pt": "pasta de dados da build",
+"en": "the build's data folder"
 },
 "ui": "path",
 "apply": {
@@ -20226,8 +20226,8 @@
 "section": "main",
 "access": "fixed",
 "note": {
-"pt": "bin\\launch.ps1 define a pasta data\\ do pacote (saves e configurações).",
-"en": "bin\\launch.ps1 sets the package's data\\ folder (saves and settings)."
+"pt": "Fixa: a build usa a pasta de dados dela (saves e configurações).",
+"en": "Fixed: the build uses its own data folder (saves and settings)."
 }
 },
 {
@@ -20237,16 +20237,16 @@
 "key": "LARP_CONTROLS_INI",
 "env": "LARP_CONTROLS_INI",
 "label": {
-"pt": "Arquivo controls.ini",
-"en": "controls.ini file"
+"pt": "Arquivo de controles",
+"en": "Controls file"
 },
 "desc": {
-"pt": "controls.ini explícito.",
-"en": "Explicit controls.ini."
+"pt": "Um arquivo de controles escolhido à mão.",
+"en": "A controls file picked by hand."
 },
 "def": {
-"pt": "Procurado (raiz, data\\7952987A, bin, pasta atual)",
-"en": "Searched (root, data\\7952987A, bin, current folder)"
+"pt": "Procurado na pasta do jogo, na pasta de dados, na pasta do programa e na pasta atual",
+"en": "Searched in the game folder, the data folder, the program folder and the current folder"
 },
 "ui": "path",
 "apply": {
@@ -20283,8 +20283,8 @@
 "section": "main",
 "access": "fixed",
 "note": {
-"pt": "Esta tela edita o controls.ini que o LARP encontra (aba Mouse e teclado).",
-"en": "This page edits the controls.ini LARP finds (Mouse and keyboard tab)."
+"pt": "Esta tela edita o arquivo de controles que o jogo usa (aba Mouse e teclado).",
+"en": "This page edits the controls file the game uses (Mouse and keyboard tab)."
 }
 },
 {
@@ -20298,8 +20298,8 @@
 "en": "Do not load mods"
 },
 "desc": {
-"pt": "Não carrega .dll/.asi da pasta mods\\.",
-"en": "Does not load .dll/.asi from the mods\\ folder."
+"pt": "Não carrega os mods da pasta de mods.",
+"en": "Does not load the mods from the mods folder."
 },
 "def": {
 "pt": "0",
@@ -20334,8 +20334,8 @@
 }
 },
 "conf": {
-"pt": "ShieldSix (mods.rs) só procura o texto LARP_NO_MODS no exe para saber se há loader embutido; não define a variável.",
-"en": "ShieldSix (mods.rs) only searches the exe for the text LARP_NO_MODS to know whether there is a built-in loader; it does not set the variable."
+"pt": "O ShieldSix só usa esta opção para saber se a build carrega mods sozinha; ele mesmo não a liga.",
+"en": "ShieldSix only uses this option to know whether the build loads mods by itself; it never turns it on."
 },
 "restart": true,
 "nvidia": false,
@@ -20582,8 +20582,8 @@
 "en": "Capture on entering the world"
 },
 "desc": {
-"pt": "Com LARP_CAPTURE: salva quadros ao entrar no mundo.",
-"en": "With LARP_CAPTURE: saves frames when entering the world."
+"pt": "Com a captura ligada: salva quadros ao entrar no mundo.",
+"en": "With capture on: saves frames when entering the world."
 },
 "def": {
 "pt": "Desligado/não definido",
@@ -20635,8 +20635,8 @@
 "en": "World capture interval"
 },
 "desc": {
-"pt": "Com LARP_CAPTURE_WORLD: a cada n quadros.",
-"en": "With LARP_CAPTURE_WORLD: every n frames."
+"pt": "Com a captura no mundo ligada: a cada n quadros.",
+"en": "With world capture on: every n frames."
 },
 "def": {
 "pt": "Desligado/não definido",
@@ -20855,8 +20855,8 @@
 "en": "GPU-based validation (GBV)"
 },
 "desc": {
-"pt": "Validação na GPU (só com LARP_D3D12_DEBUG).",
-"en": "GPU-based validation (only with LARP_D3D12_DEBUG)."
+"pt": "Validação na GPU (só com a depuração do D3D12 ligada).",
+"en": "GPU-based validation (only with D3D12 debugging on)."
 },
 "def": {
 "pt": "Desligado/não definido",
@@ -20961,8 +20961,8 @@
 "en": "Dump emitted code"
 },
 "desc": {
-"pt": "larp translate: despeja código emitido.",
-"en": "larp translate: dumps emitted code."
+"pt": "Tradução offline de shaders: despeja o código emitido.",
+"en": "Offline shader translation: dumps the emitted code."
 },
 "def": {
 "pt": "Desligado/não definido",
@@ -21014,8 +21014,8 @@
 "en": "Translate as wave 32"
 },
 "desc": {
-"pt": "larp translate offline: traduz como host de wave 32.",
-"en": "Offline larp translate: translates as a wave 32 host."
+"pt": "Tradução offline de shaders: traduz como host de wave 32.",
+"en": "Offline shader translation: translates as a wave 32 host."
 },
 "def": {
 "pt": "Desligado/não definido",
@@ -21067,8 +21067,8 @@
 "en": "Translate assuming NVIDIA"
 },
 "desc": {
-"pt": "larp translate offline: assume NVIDIA.",
-"en": "Offline larp translate: assumes NVIDIA."
+"pt": "Tradução offline de shaders: assume NVIDIA.",
+"en": "Offline shader translation: assumes NVIDIA."
 },
 "def": {
 "pt": "Desligado/não definido",
@@ -21336,12 +21336,12 @@
 "key": "LARP_LOG",
 "env": "LARP_LOG",
 "label": {
-"pt": "Filtro do play.log",
-"en": "play.log filter"
+"pt": "Filtro do log do jogo",
+"en": "Game log filter"
 },
 "desc": {
-"pt": "Filtro do play.log (release limita a info).",
-"en": "play.log filter (release is limited to info)."
+"pt": "Filtro do log do jogo (a versão final limita a info).",
+"en": "Game log filter (the release build is limited to info)."
 },
 "def": {
 "pt": "Desligado/não definido",
@@ -21499,8 +21499,8 @@
 "en": "Replacement shaders folder"
 },
 "desc": {
-"pt": "Pasta de shaders substitutos (padrão bin\\shader-replace); 0 desliga todas as trocas.",
-"en": "Replacement shaders folder (default bin\\shader-replace); 0 disables all replacements."
+"pt": "Pasta de shaders substitutos (padrão: a que vem com o jogo); 0 desliga todas as trocas.",
+"en": "Replacement shaders folder (default: the one that comes with the game); 0 disables all replacements."
 },
 "def": {
 "pt": "Desligado/não definido",
@@ -22200,8 +22200,8 @@
 "en": "Simulate limited view heap"
 },
 "desc": {
-"pt": "larp translate: simula heap de views limitado.",
-"en": "larp translate: simulates a limited view heap."
+"pt": "Tradução de shaders: simula um heap de views limitado.",
+"en": "Shader translation: simulates a limited view heap."
 },
 "def": {
 "pt": "Desligado/não definido",
@@ -22306,8 +22306,8 @@
 "en": "DXIL validator"
 },
 "desc": {
-"pt": "Validador do larp translate --validate.",
-"en": "Validator for larp translate --validate."
+"pt": "Validador usado na tradução de shaders com validação.",
+"en": "Validator used by shader translation with validation."
 },
 "def": {
 "pt": "Desligado/não definido",
@@ -22359,8 +22359,8 @@
 "en": "Use Agility SDK"
 },
 "desc": {
-"pt": "0 usa o D3D12 do Windows em vez do Agility SDK 1.620 (bissecção de 0x887A0005).",
-"en": "0 uses the Windows D3D12 instead of Agility SDK 1.620 (bisection of 0x887A0005)."
+"pt": "0 usa o D3D12 do Windows em vez do Agility SDK 1.620 (para achar a causa de um erro da placa).",
+"en": "0 uses the Windows D3D12 instead of Agility SDK 1.620 (to find the cause of a graphics card error)."
 },
 "def": {
 "pt": "Desligado/não definido",
@@ -22416,8 +22416,8 @@
 "en": "Byte views"
 },
 "desc": {
-"pt": "0 faz views por elemento (bissecção de 0x887A0005).",
-"en": "0 makes per-element views (bisection of 0x887A0005)."
+"pt": "0 faz views por elemento (para achar a causa de um erro da placa).",
+"en": "0 makes per-element views (to find the cause of a graphics card error)."
 },
 "def": {
 "pt": "Desligado/não definido",
@@ -22526,12 +22526,12 @@
 "en": "XeSS DLL folder"
 },
 "desc": {
-"pt": "Pasta de libxess.dll (upscaler XeSS), libxess_fg.dll e libxell.dll (gerador XeSS); só DLL assinada pela Intel.",
-"en": "Folder for libxess.dll (XeSS upscaler), libxess_fg.dll and libxell.dll (XeSS generator); Intel-signed DLLs only."
+"pt": "Pasta dos arquivos do XeSS (upscaler, gerador de quadros e XeLL); só arquivos assinados pela Intel.",
+"en": "Folder of the XeSS files (upscaler, frame generator and XeLL); Intel-signed files only."
 },
 "def": {
-"pt": "xess\\ ao lado do larp.exe (bin\\xess)",
-"en": "xess\\ next to larp.exe (bin\\xess)"
+"pt": "pasta do XeSS que vem com o jogo",
+"en": "the XeSS folder that comes with the game"
 },
 "ui": "path",
 "apply": {
@@ -22864,8 +22864,8 @@
 "en": "HUD with native XeSS-FG"
 },
 "desc": {
-"pt": "Como o XeSS-FG nativo trata a interface: interpolate (padrão) gera os quadros com a imagem inteira e funciona com DLSS; composite cola o HUD por cima dos quadros gerados, mas precisa de uma imagem sem HUD e desliga a geração se ela faltar; off é o comportamento antigo. LARP_FG_HUDLESS=0 também desliga.",
-"en": "How native XeSS-FG handles the interface: interpolate (default) generates frames from the whole image and works with DLSS; composite pastes the HUD over generated frames but needs a HUD-less image and turns generation off if it is missing; off is the old behaviour. LARP_FG_HUDLESS=0 also turns it off."
+"pt": "Como o XeSS-FG nativo trata a interface: interpolate (padrão) gera os quadros com a imagem inteira e funciona com DLSS; composite cola o HUD por cima dos quadros gerados, mas precisa de uma imagem sem HUD e desliga a geração se ela faltar; off é o comportamento antigo. Desligar \"Geração de quadros sem HUD\" também desliga.",
+"en": "How native XeSS-FG handles the interface: interpolate (default) generates frames from the whole image and works with DLSS; composite pastes the HUD over generated frames but needs a HUD-less image and turns generation off if it is missing; off is the old behaviour. Turning off \"Frame generation without HUD\" also turns it off."
 },
 "def": {
 "pt": "interpolate",
@@ -23856,8 +23856,8 @@
 "en": "Memory allocator"
 },
 "desc": {
-"pt": "Experimental: mimalloc (padrão, igual ao rc.4) ou system, o heap do sistema (em medições, o mesmo tempo de quadro e 0,7 a 1,0 GB a menos de memória reservada). A escolha vale para a sessão inteira; o play.log diz qual roda na linha allocator.",
-"en": "Experimental: mimalloc (default, same as rc.4) or system, the system heap (in measurements, the same frame times and 0.7 to 1.0 GB less committed memory). The choice holds for the whole session; play.log says which one runs on the allocator line."
+"pt": "Experimental: mimalloc (padrão, igual ao rc.4) ou system, o heap do sistema (em medições, o mesmo tempo de quadro e 0,7 a 1,0 GB a menos de memória reservada). A escolha vale para a sessão inteira; o log do jogo diz qual roda na linha allocator.",
+"en": "Experimental: mimalloc (default, same as rc.4) or system, the system heap (in measurements, the same frame times and 0.7 to 1.0 GB less committed memory). The choice holds for the whole session; the game log says which one runs on the allocator line."
 },
 "def": {
 "pt": "mimalloc",
@@ -24048,8 +24048,8 @@
 "en": "Subnormal floats flushed (FTZ/DAZ)"
 },
 "desc": {
-"pt": "Experimental, desligado por padrão (igual ao rc.4): 1 liga FTZ/DAZ (MXCSR 0x8040) nas threads do jogo e no decodificador XMA, como o modo de float do console. Muda resultados de float: só para comparar (A/B).",
-"en": "Experimental, off by default (same as rc.4): 1 turns on FTZ/DAZ (MXCSR 0x8040) on the title threads and the XMA decoder, as the console float mode. Changes float results: for comparison (A/B) only."
+"pt": "Experimental, desligado por padrão (igual ao rc.4): 1 liga FTZ/DAZ nas threads do jogo e no decodificador de áudio, como o modo de float do console. Muda resultados de float: só para comparar (A/B).",
+"en": "Experimental, off by default (same as rc.4): 1 turns on FTZ/DAZ on the title threads and the audio decoder, as the console float mode. Changes float results: for comparison (A/B) only."
 },
 "def": {
 "pt": "desligado",
@@ -24176,8 +24176,8 @@
 "en": "Weather fix"
 },
 "desc": {
-"pt": "Experimental (LARP v1.3.1-rc.4): solta climas presos (esperas vencidas, travas deixadas por scripts) e a estação do capítulo da história. O clima segue mudando devagar, pelo calendário do jogo. Só no build 1.0.2.1 do jogo; vence a linha weather_fix do F10.",
-"en": "Experimental (LARP v1.3.1-rc.4): frees stuck weather (expired holds, locks left by scripts) and the season of the story chapter. Weather still changes slowly, on the game's own schedule. Game build 1.0.2.1 only; wins over the F10 weather_fix row."
+"pt": "Experimental: solta climas presos (esperas vencidas, travas deixadas por scripts) e a estação do capítulo da história. O clima segue mudando devagar, pelo calendário do jogo. Só na versão 1.0.2.1 do jogo; vale no lugar da linha do F10.",
+"en": "Experimental: frees stuck weather (expired holds, locks left by scripts) and the season of the story chapter. Weather still changes slowly, on the game's own schedule. Game version 1.0.2.1 only; takes the place of the F10 row."
 },
 "def": {
 "pt": "desligado",
@@ -24189,8 +24189,8 @@
 "en": "next launch"
 },
 "gpu": {
-"pt": "qualquer; LARP v1.3.1-rc.4 (oficial ou nativa sobre ela)",
-"en": "any; LARP v1.3.1-rc.4 (official or native on it)"
+"pt": "qualquer; builds v1.3.1 e as do ShieldSix",
+"en": "any; v1.3.1 builds and the ShieldSix ones"
 },
 "f10": null,
 "prec": {
@@ -24235,12 +24235,12 @@
 "key": "LARP_SESSION_WATCH",
 "env": "LARP_SESSION_WATCH",
 "label": {
-"pt": "Vigia da sessão (play.log)",
-"en": "Session watch (play.log)"
+"pt": "Vigia da sessão (log do jogo)",
+"en": "Session watch (game log)"
 },
 "desc": {
-"pt": "LARP v1.3.1-rc.4: escreve uma linha por minuto no play.log com o FPS, a espera pela placa e o uso de memória, e avisa quando a espera dispara. Ajuda a achar a queda de FPS que só some reabrindo o jogo. 0 não escreve.",
-"en": "LARP v1.3.1-rc.4: writes a line a minute to play.log with the frame rate, the wait for the card and memory use, and warns when the wait jumps. Helps find the frame rate drop that only goes away by restarting the game. 0 writes none."
+"pt": "Escreve uma linha por minuto no log do jogo com o FPS, a espera pela placa e o uso de memória, e avisa quando a espera dispara. Ajuda a achar a queda de FPS que só some reabrindo o jogo. 0 não escreve.",
+"en": "Writes a line a minute to the game log with the frame rate, the wait for the card and memory use, and warns when the wait jumps. Helps find the frame rate drop that only goes away by restarting the game. 0 writes none."
 },
 "def": {
 "pt": "ligado",
@@ -24266,8 +24266,8 @@
 "en": "none"
 },
 "performance": {
-"pt": "uma linha por minuto no play.log",
-"en": "one line a minute in play.log"
+"pt": "uma linha por minuto no log do jogo",
+"en": "one line a minute in the game log"
 },
 "latency": {
 "pt": "nenhum",
@@ -24302,8 +24302,8 @@
 "en": "Native fence wait"
 },
 "desc": {
-"pt": "Otimização interna do LARP v1.3.1-rc.4, ligada por padrão: troca a espera de fence do jogo por uma nativa. Desligue só para comparar (bissecção).",
-"en": "Internal optimization of LARP v1.3.1-rc.4, on by default: replaces the game's fence wait with a native one. Turn it off only to compare (bisection)."
+"pt": "Otimização interna, ligada por padrão: troca a espera de fence do jogo por uma nativa. Desligue só para comparar.",
+"en": "Internal optimization, on by default: replaces the game's fence wait with a native one. Turn it off only to compare."
 },
 "def": {
 "pt": "ligado",
@@ -24685,8 +24685,8 @@
 "en": "Audio buffer lead (ms)"
 },
 "desc": {
-"pt": "Experimental: o XMA decodifica adiantado esta folga em ms e recarrega o anel na hora. 1 vale 60 ms; o LARP limita a 500; 0 desliga.",
-"en": "Experimental: XMA decodes this many ms ahead and refills the ring at once. 1 means 60 ms; LARP caps it at 500; 0 turns it off."
+"pt": "Experimental: o áudio XMA decodifica adiantado esta folga em ms e recarrega o anel na hora. 1 vale 60 ms; o máximo é 500; 0 desliga.",
+"en": "Experimental: XMA audio decodes this many ms ahead and refills the ring at once. 1 means 60 ms; the most is 500; 0 turns it off."
 },
 "def": {
 "pt": "desligado (0)",
@@ -25175,7 +25175,9 @@
 "V26-03",
 "V26-04",
 "V26-05",
-"VUP-39"
+"VUP-39",
+"PN-01",
+"V70-G07"
 ]
 },
 "store": "env",
@@ -27069,6 +27071,2085 @@
 ]
 },
 "store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_TEX_READ_GIVE_BACK",
+"g": 3,
+"src": "env",
+"key": "LARP_TEX_READ_GIVE_BACK",
+"env": "LARP_TEX_READ_GIVE_BACK",
+"label": {
+"pt": "Texturas: devolver bytes de leitura cancelada",
+"en": "Textures: give back bytes of a cancelled read"
+},
+"desc": {
+"pt": "Experimental: quando uma textura é liberada no meio da leitura, os bytes dela voltam na hora para a fila de envio e não seguram os próximos envios.",
+"en": "Experimental: when a texture is freed in the middle of its read, its bytes go back to the upload queue at once and no longer hold the next uploads."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "experimental: medir antes e depois",
+"en": "experimental: measure before and after"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_PIPELINE_STUCK_LIMIT",
+"g": 3,
+"src": "env",
+"key": "LARP_PIPELINE_STUCK_LIMIT",
+"env": "LARP_PIPELINE_STUCK_LIMIT",
+"label": {
+"pt": "Pipelines: parar de esperar após 180 s sem progresso",
+"en": "Pipelines: stop waiting after 180 s without progress"
+},
+"desc": {
+"pt": "Experimental: se nenhuma pipeline for montada por 180 s com outras na fila, o menu deixa de esperar por elas e a partida segue; evita ficar preso na primeira compilação.",
+"en": "Experimental: if no pipeline is built for 180 s with others queued, the menu stops waiting for them and play goes on; avoids being stuck on the first compile."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "nenhum",
+"en": "none"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_ASYNC_COMPUTE",
+"g": 3,
+"src": "env",
+"key": "LARP_ASYNC_COMPUTE",
+"env": "LARP_ASYNC_COMPUTE",
+"label": {
+"pt": "Placa: computação assíncrona",
+"en": "Card: async compute"
+},
+"desc": {
+"pt": "Experimental: o trabalho de compute do jogo roda numa fila própria da placa, ao lado do gráfico; pode melhorar as quedas de quadro (1% low). Fica desligado sozinho em Radeon RX 6000.",
+"en": "Experimental: the game's compute work runs on the card's own compute queue, beside graphics; can improve frame drops (1% low). Stays off by itself on Radeon RX 6000."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "pode subir o 1% low",
+"en": "may raise the 1% low"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_SECONDARY_BIAS",
+"g": 0,
+"src": "env",
+"key": "LARP_SECONDARY_BIAS",
+"env": "LARP_SECONDARY_BIAS",
+"label": {
+"pt": "Texturas: nitidez pedida pelo jogo com upscaler",
+"en": "Textures: sharpness the game asks for with an upscaler"
+},
+"desc": {
+"pt": "Experimental: usa o ajuste de nitidez que o próprio jogo pede para o upscaler (DLSS, FSR ou XeSS): texturas no detalhe da tela, não da resolução interna. Com \"Nitidez das texturas\" em Suave ou Forte, os dois não se somam.",
+"en": "Experimental: uses the sharpness adjustment the game itself asks for its upscaler (DLSS, FSR or XeSS): textures at the screen's detail, not the internal resolution's. With \"Texture sharpness\" on Soft or Strong, the two do not add up."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "mais nítido",
+"en": "sharper"
+},
+"performance": {
+"pt": "um pouco mais de banda de textura",
+"en": "a little more texture bandwidth"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_ANISOTROPY",
+"g": 0,
+"src": "env",
+"key": "LARP_ANISOTROPY",
+"env": "LARP_ANISOTROPY",
+"label": {
+"pt": "Filtro anisotrópico mínimo",
+"en": "Minimum anisotropic filtering"
+},
+"desc": {
+"pt": "Experimental: as texturas que o jogo já filtra de forma anisotrópica passam a usar pelo menos este nível; chão e asfalto mais nítidos em ângulo raso. Desligado: os níveis do jogo. A primeira abertura depois de mudar pode preparar alguns shaders de novo.",
+"en": "Experimental: textures the game already filters anisotropically use at least this level; sharper ground and roads at flat angles. Off: the game's levels. The first launch after a change may prepare some shaders again."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "select",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "mais nítido",
+"en": "sharper"
+},
+"performance": {
+"pt": "16x custa um pouco de GPU",
+"en": "16x costs a little GPU"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"2",
+"4",
+"8",
+"16"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_VIEW_SECOND_CHANCE",
+"g": 3,
+"src": "env",
+"key": "LARP_VIEW_SECOND_CHANCE",
+"env": "LARP_VIEW_SECOND_CHANCE",
+"label": {
+"pt": "Texturas: manter as que voltam a ser usadas",
+"en": "Textures: keep the ones used again"
+},
+"desc": {
+"pt": "Experimental: ao voltar a uma área já vista, as texturas que o jogo pede de novo não são as primeiras a sair; menos texturas em baixa resolução na volta. Não usa mais memória.",
+"en": "Experimental: when coming back to an area seen before, the textures the game asks for again are not the first to go; fewer low-resolution textures on the way back. Uses no more memory."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "menos textura em baixa ao voltar a uma área",
+"en": "fewer low-detail textures when coming back to an area"
+},
+"performance": {
+"pt": "nenhum",
+"en": "none"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_DLAA_EXACT",
+"g": 1,
+"src": "env",
+"key": "LARP_DLAA_EXACT",
+"env": "LARP_DLAA_EXACT",
+"label": {
+"pt": "DLAA: tamanho exato da tela",
+"en": "DLAA: exact screen size"
+},
+"desc": {
+"pt": "Experimental: com DLSS em modo DLAA, a imagem interna tem o tamanho exato da tela (1920x1080 e não 1920x1072, sem linhas esticadas). Os outros modos não mudam.",
+"en": "Experimental: with DLSS in DLAA mode, the internal image has the screen's exact size (1920x1080, not 1920x1072, no stretched lines). The other modes do not change."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "NVIDIA RTX com DLSS; build do ShieldSix",
+"en": "NVIDIA RTX with DLSS; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "DLAA sem linhas esticadas",
+"en": "DLAA without stretched lines"
+},
+"performance": {
+"pt": "quase nenhum",
+"en": "almost none"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": true,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_NGX_MODE_BY_RECT",
+"g": 1,
+"src": "env",
+"key": "LARP_NGX_MODE_BY_RECT",
+"env": "LARP_NGX_MODE_BY_RECT",
+"label": {
+"pt": "DLSS: modo pela resolução interna",
+"en": "DLSS: mode by internal resolution"
+},
+"desc": {
+"pt": "Experimental: o DLSS recebe o modo de qualidade da resolução interna em uso (Qualidade, Equilibrado ou Desempenho), em vez de sempre o do maior tamanho. Muda o perfil padrão do DLSS quando nenhum é escolhido.",
+"en": "Experimental: DLSS gets the quality mode of the internal resolution in use (Quality, Balanced or Performance), instead of always the largest size's. Changes DLSS's default profile when none is chosen."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "NVIDIA RTX com DLSS; build do ShieldSix",
+"en": "NVIDIA RTX with DLSS; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "DLSS no modo certo para a resolução interna",
+"en": "DLSS in the right mode for the internal resolution"
+},
+"performance": {
+"pt": "nenhum",
+"en": "none"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": true,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_LOADING_SCREEN",
+"g": 9,
+"src": "env",
+"key": "LARP_LOADING_SCREEN",
+"env": "LARP_LOADING_SCREEN",
+"label": {
+"pt": "Tela de carregamento nova",
+"en": "New loading screen"
+},
+"desc": {
+"pt": "Experimental: enquanto o jogo prepara os shaders no início, mostra uma tela escura com um círculo girando, a porcentagem e quantos já foram carregados, no lugar da barra no topo. Durante o jogo a barra continua igual.",
+"en": "Experimental: while the game prepares its shaders at the start, shows a dark screen with a spinning circle, the percentage and how many are loaded, instead of the bar at the top. In game the bar stays the same."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "nenhum",
+"en": "none"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_MOD_XINPUT",
+"g": 6,
+"src": "env",
+"key": "LARP_MOD_XINPUT",
+"env": "LARP_MOD_XINPUT",
+"label": {
+"pt": "Controle PlayStation nos mods",
+"en": "PlayStation controller in mods"
+},
+"desc": {
+"pt": "Experimental: mods que leem só controle Xbox (como o Lafy) passam a ouvir também o DualShock 4 ou DualSense, com os botões no padrão Xbox (R1 = RB, L1 = LB, Cruz = A, Círculo = B, Quadrado = X, Triângulo = Y). O jogo e um controle Xbox continuam iguais.",
+"en": "Experimental: mods that only read an Xbox controller (such as Lafy) also hear a DualShock 4 or DualSense, with the buttons in Xbox's layout (R1 = RB, L1 = LB, Cross = A, Circle = B, Square = X, Triangle = Y). The game and an Xbox controller stay the same."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "nenhum",
+"en": "none"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_PERF_PANEL_LOOK",
+"g": 9,
+"src": "env",
+"key": "LARP_PERF_PANEL_LOOK",
+"env": "LARP_PERF_PANEL_LOOK",
+"label": {
+"pt": "Visual do painel de desempenho",
+"en": "Performance panel look"
+},
+"desc": {
+"pt": "O visual do painel de FPS: \"shieldsix\" usa as cores do ShieldSix, números em ciano, cantos arredondados e fundo metálico; \"classic\" volta o visual antigo. Os números mostrados são os mesmos.",
+"en": "The FPS panel's look: \"shieldsix\" uses ShieldSix's colours, cyan numbers, rounded corners and a metallic background; \"classic\" brings back the old look. The numbers shown are the same."
+},
+"def": {
+"pt": "ShieldSix",
+"en": "ShieldSix"
+},
+"ui": "select",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "nenhum",
+"en": "none"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"shieldsix",
+"classic"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_RT_KEEP_INDICES",
+"g": 3,
+"src": "env",
+"key": "LARP_RT_KEEP_INDICES",
+"env": "LARP_RT_KEEP_INDICES",
+"label": {
+"pt": "Ray tracing: reaproveitar índices nas atualizações",
+"en": "Ray tracing: reuse indices on updates"
+},
+"desc": {
+"pt": "Experimental: as atualizações das estruturas de ray tracing usam os índices já preparados na criação, em vez de prepará-los de novo a cada quadro. Menos trabalho na placa com ray tracing ligado.",
+"en": "Experimental: ray tracing structure updates use the indices prepared when the structure was made instead of preparing them again every frame. Less work on the card with ray tracing on."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "experimental: medir antes e depois",
+"en": "experimental: measure before and after"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_LOOSE_TAKEN_CLIP",
+"g": 3,
+"src": "env",
+"key": "LARP_LOOSE_TAKEN_CLIP",
+"env": "LARP_LOOSE_TAKEN_CLIP",
+"label": {
+"pt": "Memória: recortar janelas soltas",
+"en": "Memory: clip loose windows"
+},
+"desc": {
+"pt": "Experimental: as cópias de memória do jogo deixam de trazer pedaços que já pertencem a outro objeto. Pode reduzir travadas curtas ao andar pela cidade.",
+"en": "Experimental: the game's memory copies stop bringing pieces that already belong to another object. May reduce short hitches while moving around the city."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "experimental: medir antes e depois",
+"en": "experimental: measure before and after"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_MIPS_UNLOCK_READ",
+"g": 3,
+"src": "env",
+"key": "LARP_MIPS_UNLOCK_READ",
+"env": "LARP_MIPS_UNLOCK_READ",
+"label": {
+"pt": "Texturas: copiar níveis sem segurar as outras",
+"en": "Textures: copy levels without holding the others"
+},
+"desc": {
+"pt": "Experimental: uma textura grande copiada antes de ir para a placa deixa de segurar as outras texturas enquanto copia. Pode reduzir travadas ao mirar ou dar zoom.",
+"en": "Experimental: a large texture copied before it goes to the card no longer holds the other textures while it copies. May reduce hitches when aiming or zooming."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "experimental: medir antes e depois",
+"en": "experimental: measure before and after"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_MIPS_PRECREATE",
+"g": 3,
+"src": "env",
+"key": "LARP_MIPS_PRECREATE",
+"env": "LARP_MIPS_PRECREATE",
+"label": {
+"pt": "Texturas: preparar níveis antes do envio",
+"en": "Textures: prepare levels before sending"
+},
+"desc": {
+"pt": "Experimental: as texturas que trocam de nível de detalhe são criadas antes, em outra linha de execução, e o envio do quadro não espera por elas. Pode reduzir travadas ao trocar de bairro.",
+"en": "Experimental: textures that change their level of detail are created earlier on another thread, and the frame's send no longer waits for them. May reduce hitches when moving between neighbourhoods."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "experimental: medir antes e depois",
+"en": "experimental: measure before and after"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_KEEP_SR_LAYOUT",
+"g": 3,
+"src": "env",
+"key": "LARP_KEEP_SR_LAYOUT",
+"env": "LARP_KEEP_SR_LAYOUT",
+"label": {
+"pt": "Placa: manter compressão das texturas lidas",
+"en": "Card: keep read textures compressed"
+},
+"desc": {
+"pt": "Experimental: as texturas que os shaders do jogo leem ficam no modo de leitura próprio delas, e a placa não precisa descomprimi-las a cada troca. Pode dar mais FPS, sobretudo em placas AMD. Se aparecer defeito com geração de quadros ligada, desligue.",
+"en": "Experimental: textures the game's shaders read stay in their own read mode, so the card need not decompress them at each change. May give more FPS, mostly on AMD cards. If a glitch shows up with frame generation on, turn it off."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "experimental: medir antes e depois",
+"en": "experimental: measure before and after"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_RTSHADOW_WAVEWIDE",
+"g": 0,
+"src": "env",
+"key": "LARP_RTSHADOW_WAVEWIDE",
+"env": "LARP_RTSHADOW_WAVEWIDE",
+"label": {
+"pt": "Sombras RT: corrige quadrados em interiores",
+"en": "RT shadows: fixes squares indoors"
+},
+"desc": {
+"pt": "Experimental: as sombras locais com ray tracing (médio para cima) deixam de mostrar quadrados de 16 x 16 pixels em interiores. Na primeira abertura com ela ligada ou desligada, duas sombras são preparadas de novo.",
+"en": "Experimental: ray traced local shadows (medium and above) stop showing 16 x 16 pixel squares indoors. On the first launch after turning it on or off, two shadow effects are prepared again."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "sombras locais sem quadrados",
+"en": "local shadows without squares"
+},
+"performance": {
+"pt": "igual",
+"en": "same"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_SSR_WAVEWIDE",
+"g": 0,
+"src": "env",
+"key": "LARP_SSR_WAVEWIDE",
+"env": "LARP_SSR_WAVEWIDE",
+"label": {
+"pt": "Reflexos: corrige quadradinhos em pintura e vidro",
+"en": "Reflections: fixes small squares on paint and glass"
+},
+"desc": {
+"pt": "Experimental: os reflexos de pintura de carro e de vidro deixam de mostrar quadradinhos de 4 x 4 pixels. Na primeira abertura com ela ligada ou desligada, quatro efeitos são preparados de novo.",
+"en": "Experimental: car paint and glass reflections stop showing small 4 x 4 pixel squares. On the first launch after turning it on or off, four effects are prepared again."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "reflexos sem quadradinhos",
+"en": "reflections without small squares"
+},
+"performance": {
+"pt": "igual",
+"en": "same"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_REFLECT_RULES",
+"g": 0,
+"src": "env",
+"key": "LARP_REFLECT_RULES",
+"env": "LARP_REFLECT_RULES",
+"label": {
+"pt": "Reflexos: corrige listras com iluminação no ultra",
+"en": "Reflections: fixes stripes with ultra lighting"
+},
+"desc": {
+"pt": "Experimental: com a iluminação global no ultra, os reflexos deixam de mostrar listras escuras a cada 8 pixels e pontilhado. Na primeira abertura com ela ligada ou desligada, quatro efeitos são preparados de novo.",
+"en": "Experimental: with global illumination on ultra, reflections stop showing dark stripes every 8 pixels and dots. On the first launch after turning it on or off, four effects are prepared again."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "reflexos sem listras nem pontilhado",
+"en": "reflections without stripes or dots"
+},
+"performance": {
+"pt": "igual",
+"en": "same"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_IEEE_MUL",
+"g": 3,
+"src": "env",
+"key": "LARP_IEEE_MUL",
+"env": "LARP_IEEE_MUL",
+"label": {
+"pt": "Placa: multiplicação simples nos efeitos",
+"en": "Card: plain multiply in effects"
+},
+"desc": {
+"pt": "Experimental: uma conta repetida em quase todos os efeitos fica mais leve, o que pode dar alguns quadros a mais. Pode mudar pixels raros no céu ou à noite. Na primeira abertura com ela ligada ou desligada, os efeitos são preparados de novo.",
+"en": "Experimental: a math step repeated in almost every effect gets lighter, which can give a few more frames. It may change rare pixels in the sky or at night. On the first launch after turning it on or off, the effects are prepared again."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "igual, salvo pixels raros",
+"en": "same, except rare pixels"
+},
+"performance": {
+"pt": "pode subir alguns quadros",
+"en": "may add a few frames"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_MESH_FOLD32",
+"g": 3,
+"src": "env",
+"key": "LARP_MESH_FOLD32",
+"env": "LARP_MESH_FOLD32",
+"label": {
+"pt": "Placa: geometria em grupos menores",
+"en": "Card: geometry in smaller groups"
+},
+"desc": {
+"pt": "Experimental: em placas NVIDIA e Intel, parte da geometria do mundo roda em grupos menores, o que pode dar alguns quadros a mais. Na primeira abertura com ela ligada ou desligada, os efeitos são preparados de novo.",
+"en": "Experimental: on NVIDIA and Intel cards, part of the world geometry runs in smaller groups, which can give a few more frames. On the first launch after turning it on or off, the effects are prepared again."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "igual",
+"en": "same"
+},
+"performance": {
+"pt": "pode subir alguns quadros",
+"en": "may add a few frames"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_PACKED_STORE_I32",
+"g": 3,
+"src": "env",
+"key": "LARP_PACKED_STORE_I32",
+"env": "LARP_PACKED_STORE_I32",
+"label": {
+"pt": "Placa: texturas compactadas sem perder cor",
+"en": "Card: packed textures without losing colour"
+},
+"desc": {
+"pt": "Experimental: algumas texturas que guardam a cor compactada passam a ser gravadas sem perda, o que tira manchas pretas no antisserrilhado e no desfoque de distância em placas NVIDIA. Na primeira abertura com ela ligada ou desligada, os efeitos são preparados de novo.",
+"en": "Experimental: some textures that keep their colour packed are written without loss, which removes black spots in anti-aliasing and distance blur on NVIDIA cards. On the first launch after turning it on or off, the effects are prepared again."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "sem manchas pretas no antisserrilhado e no desfoque",
+"en": "no black spots in anti-aliasing and blur"
+},
+"performance": {
+"pt": "nenhum",
+"en": "none"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"risk": {
+"pt": "médio: experimental, muda como algumas texturas são gravadas",
+"en": "medium: experimental, changes how some textures are written"
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": true,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_NORM_SPLIT",
+"g": 3,
+"src": "env",
+"key": "LARP_NORM_SPLIT",
+"env": "LARP_NORM_SPLIT",
+"label": {
+"pt": "Placa: conversão mais leve de valores dos efeitos",
+"en": "Card: lighter conversion of effect values"
+},
+"desc": {
+"pt": "Experimental: uma conversão de números usada por muitos efeitos fica mais leve e dá o mesmo resultado, o que pode dar alguns quadros a mais. Na primeira abertura com ela ligada ou desligada, os efeitos são preparados de novo.",
+"en": "Experimental: a number conversion used by many effects gets lighter and gives the same result, which can give a few more frames. On the first launch after turning it on or off, the effects are prepared again."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "igual",
+"en": "same"
+},
+"performance": {
+"pt": "pode subir alguns quadros",
+"en": "may add a few frames"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_EXEC_LOAD_SKIPS",
+"g": 0,
+"src": "env",
+"key": "LARP_EXEC_LOAD_SKIPS",
+"env": "LARP_EXEC_LOAD_SKIPS",
+"label": {
+"pt": "Terreno: corrige o lençol esticado no litoral",
+"en": "Terrain: fixes the stretched sheet along the coast"
+},
+"desc": {
+"pt": "Experimental: tira o lençol de terreno esticado que aparece ao longo do litoral. 1 vale só para o terreno, em placas NVIDIA e Intel; all vale para todo efeito parecido, em qualquer placa. Na primeira abertura com ela ligada ou desligada, os efeitos são preparados de novo.",
+"en": "Experimental: removes the stretched terrain sheet seen along the coast. 1 applies only to the terrain, on NVIDIA and Intel cards; all applies to every similar effect, on any card. On the first launch after turning it on or off, the effects are prepared again."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "select",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "terreno do litoral sem lençol esticado",
+"en": "coast terrain without a stretched sheet"
+},
+"performance": {
+"pt": "nenhum",
+"en": "none"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"risk": {
+"pt": "médio: experimental, all mexe em mais efeitos",
+"en": "medium: experimental, all touches more effects"
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1",
+"all"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_FMA_SPLIT",
+"g": 0,
+"src": "env",
+"key": "LARP_FMA_SPLIT",
+"env": "LARP_FMA_SPLIT",
+"label": {
+"pt": "Sombras: corrige quadrados no rosto",
+"en": "Shadows: fixes squares on faces"
+},
+"desc": {
+"pt": "Experimental: as sombras sobre o próprio rosto dos personagens deixam de mostrar quadrados em placas NVIDIA. Vale para todos os efeitos, o que pode custar alguns quadros. Na primeira abertura com ela ligada ou desligada, os efeitos são preparados de novo.",
+"en": "Experimental: shadows on the characters' own faces stop showing squares on NVIDIA cards. It applies to every effect, which may cost a few frames. On the first launch after turning it on or off, the effects are prepared again."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "sombras no rosto sem quadrados em NVIDIA",
+"en": "shadows on faces without squares on NVIDIA"
+},
+"performance": {
+"pt": "pode custar alguns quadros",
+"en": "may cost a few frames"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"risk": {
+"pt": "médio: experimental, vale para todos os efeitos",
+"en": "medium: experimental, applies to every effect"
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_PHI_BATCH_RETRY",
+"g": 3,
+"src": "env",
+"key": "LARP_PHI_BATCH_RETRY",
+"env": "LARP_PHI_BATCH_RETRY",
+"label": {
+"pt": "Efeitos: primeira preparação mais rápida",
+"en": "Effects: faster first preparation"
+},
+"desc": {
+"pt": "Experimental: na primeira vez que os efeitos são preparados, os mais difíceis são refeitos de uma vez só, o que encurta essa espera. A imagem deve ficar igual. Na primeira abertura com ela ligada ou desligada, os efeitos são preparados de novo.",
+"en": "Experimental: the first time the effects are prepared, the hardest ones are redone in one go, which shortens that wait. The picture should stay the same. On the first launch after turning it on or off, the effects are prepared again."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "igual",
+"en": "same"
+},
+"performance": {
+"pt": "primeira preparação dos efeitos mais rápida",
+"en": "faster first preparation of the effects"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_RECT_NO_GS",
+"g": 3,
+"src": "env",
+"key": "LARP_RECT_NO_GS",
+"env": "LARP_RECT_NO_GS",
+"label": {
+"pt": "Placa: iluminação em blocos mais leve",
+"en": "Card: lighter tiled lighting"
+},
+"desc": {
+"pt": "Experimental: a iluminação em blocos e a grade do desfoque de distância são desenhadas por um caminho mais curto na placa de vídeo, o que pode dar alguns quadros a mais.",
+"en": "Experimental: the tiled lighting and the distance blur grid are drawn by a shorter path on the graphics card, which can give a few more frames."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "pode subir alguns quadros",
+"en": "may add a few frames"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"risk": {
+"pt": "médio: experimental, muda o desenho da iluminação",
+"en": "medium: experimental, changes how the lighting is drawn"
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_ALIAS_HDR_SPLIT",
+"g": 3,
+"src": "env",
+"key": "LARP_ALIAS_HDR_SPLIT",
+"env": "LARP_ALIAS_HDR_SPLIT",
+"label": {
+"pt": "Memória: corrige brilhos na vegetação e na água",
+"en": "Memory: fixes bright fringes on foliage and water"
+},
+"desc": {
+"pt": "Experimental: algumas imagens de cor intensa deixam de dividir memória de vídeo pela metade, o que tira os brilhos nas bordas da vegetação e da água. Usa um pouco mais de memória de vídeo.",
+"en": "Experimental: some high-colour images stop sharing half of their video memory, which removes bright fringes on foliage and water edges. Uses a little more video memory."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "vegetação e água sem brilhos nas bordas",
+"en": "foliage and water without bright fringes"
+},
+"performance": {
+"pt": "um pouco mais de VRAM",
+"en": "a little more VRAM"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_COMPARE_RUNS",
+"g": 3,
+"src": "env",
+"key": "LARP_COMPARE_RUNS",
+"env": "LARP_COMPARE_RUNS",
+"label": {
+"pt": "Placa: menos conferências de memória por quadro",
+"en": "Card: fewer memory checks per frame"
+},
+"desc": {
+"pt": "Experimental: partes vizinhas da memória do jogo são conferidas juntas, uma vez por envio, em vez de uma a uma. Pode aliviar a CPU e a placa em cenas cheias.",
+"en": "Experimental: neighbouring parts of the game's memory are checked together, once per submission, instead of one by one. May ease the CPU and the card in busy scenes."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "experimental: medir antes e depois",
+"en": "experimental: measure before and after"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "settings:depth_of_field",
+"g": 0,
+"src": "settings.ini",
+"key": "depth_of_field",
+"env": "LARP_DEPTH_OF_FIELD",
+"label": {
+"pt": "Profundidade de campo",
+"en": "Depth of field"
+},
+"desc": {
+"pt": "Experimental: o desfoque do que está longe ou fora de foco. Desligado tira, o que também pode aliviar a placa de vídeo. Vale a partir da próxima abertura.",
+"en": "Experimental: the blur on what is far or out of focus. Off removes it, which can also ease the graphics card. Takes effect at the next launch."
+},
+"def": {
+"pt": "ligado (do jogo)",
+"en": "on (the game's own)"
+},
+"ui": "segmented",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer",
+"en": "any"
+},
+"f10": {
+"pt": "F10 > Imagem (Picture)",
+"en": "F10 > Picture"
+},
+"prec": {
+"pt": "env (se a opção tem variável) > settings.ini (F10 escreve o mesmo arquivo) > valor do título/padrão da camada",
+"en": "env (if the option has a variable) > settings.ini (F10 writes the same file) > title value/layer default"
+},
+"impact": {
+"quality": {
+"pt": "off = sem desfoque de distância",
+"en": "off = no distance blur"
+},
+"performance": {
+"pt": "off pode aliviar a placa",
+"en": "off can ease the card"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"off",
+"on"
+]
+},
+"store": "settings",
+"section_ini": "picture",
+"access": "write"
+},
+{
+"id": "settings:heat_haze",
+"g": 0,
+"src": "settings.ini",
+"key": "heat_haze",
+"env": "LARP_HEAT_HAZE",
+"label": {
+"pt": "Distorção de calor",
+"en": "Heat haze"
+},
+"desc": {
+"pt": "Experimental: a ondulação sobre superfícies quentes e escapamentos. Desligado tira; o céu e a névoa da distância ficam. Vale a partir da próxima abertura.",
+"en": "Experimental: the shimmer over hot surfaces and exhausts. Off removes it; the sky and the haze of distance stay. Takes effect at the next launch."
+},
+"def": {
+"pt": "ligado (do jogo)",
+"en": "on (the game's own)"
+},
+"ui": "segmented",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer",
+"en": "any"
+},
+"f10": {
+"pt": "F10 > Imagem (Picture)",
+"en": "F10 > Picture"
+},
+"prec": {
+"pt": "env (se a opção tem variável) > settings.ini (F10 escreve o mesmo arquivo) > valor do título/padrão da camada",
+"en": "env (if the option has a variable) > settings.ini (F10 writes the same file) > title value/layer default"
+},
+"impact": {
+"quality": {
+"pt": "off = sem ondulação de calor",
+"en": "off = no heat shimmer"
+},
+"performance": {
+"pt": "nenhum",
+"en": "none"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"off",
+"on"
+]
+},
+"store": "settings",
+"section_ini": "picture",
+"access": "write"
+},
+{
+"id": "settings:dark_edges",
+"g": 0,
+"src": "settings.ini",
+"key": "dark_edges",
+"env": "LARP_DARK_EDGES",
+"label": {
+"pt": "Bordas escuras da tela",
+"en": "Dark screen edges"
+},
+"desc": {
+"pt": "Experimental: o escurecimento das bordas da imagem (mais visível à noite). Desligado tira. Vale a partir da próxima abertura.",
+"en": "Experimental: the darkening of the picture's edges (mostly seen at night). Off removes it. Takes effect at the next launch."
+},
+"def": {
+"pt": "ligado (do jogo)",
+"en": "on (the game's own)"
+},
+"ui": "segmented",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer",
+"en": "any"
+},
+"f10": {
+"pt": "F10 > Imagem (Picture)",
+"en": "F10 > Picture"
+},
+"prec": {
+"pt": "env (se a opção tem variável) > settings.ini (F10 escreve o mesmo arquivo) > valor do título/padrão da camada",
+"en": "env (if the option has a variable) > settings.ini (F10 writes the same file) > title value/layer default"
+},
+"impact": {
+"quality": {
+"pt": "off = bordas da tela sem escurecer",
+"en": "off = screen edges not darkened"
+},
+"performance": {
+"pt": "nenhum",
+"en": "none"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "experimental",
+"rule": {
+"values": [
+"off",
+"on"
+]
+},
+"store": "settings",
+"section_ini": "picture",
 "access": "write"
 }
 ]

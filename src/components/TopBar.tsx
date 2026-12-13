@@ -1,6 +1,7 @@
 import appIcon from "../assets/app-icon.png";
 import { useI18n } from "../i18n";
 import { useStore } from "../state/store";
+import { FeedbackButton } from "./Feedback";
 import { LangMenu } from "./LangMenu";
 
 export function TopBar() {
@@ -14,6 +15,7 @@ export function TopBar() {
       </div>
       <div className="topbar-right">
         {game.running && <span className="fnbadge"><span className="live-dot" aria-hidden />{t.home.running}</span>}
+        <FeedbackButton />
         <LangMenu label={t.lang.label} value={lang} onChange={setLang} />
       </div>
     </header>

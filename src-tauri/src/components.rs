@@ -1476,7 +1476,7 @@ pub fn undo_in(root: &Path, id: &str, gate: &dyn Gate) -> RestoreReport {
 // ------------------------------------------------------------------ commands
 
 pub(crate) fn current() -> Result<Larp, String> {
-    larp::resolve(crate::prefs::load().larp_dir.as_deref()).ok_or_else(|| "Escolha a pasta do jogo (com bin\\larp.exe e bin\\launch.ps1).".to_string())
+    larp::resolve(crate::prefs::load().larp_dir.as_deref()).ok_or_else(|| "Escolha a pasta do jogo em Sobre.".to_string())
 }
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {

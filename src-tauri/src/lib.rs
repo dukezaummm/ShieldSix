@@ -5,11 +5,13 @@ mod build_id;
 mod compcat;
 mod components;
 mod crash;
+mod display;
 mod dist;
 mod export;
 mod game;
 mod kit;
 mod kitpkg;
+mod lafy;
 mod larp;
 mod launcher;
 mod mods;
@@ -24,12 +26,16 @@ mod perf;
 mod memcheck;
 mod mysetup;
 mod prefs;
+mod report;
+mod rt;
 mod runtimes;
 mod saves;
 mod saves_import;
 mod sessions;
 mod sys;
 mod tools;
+mod tray;
+mod ui_text;
 mod update;
 mod vault;
 
@@ -54,7 +60,7 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Res<T> + Send + 'static
 }
 
 fn current_larp() -> Res<Larp> {
-    larp::resolve(prefs::load().larp_dir.as_deref()).ok_or_else(|| "Escolha a pasta do jogo (com bin\\larp.exe e bin\\launch.ps1).".to_string())
+    larp::resolve(prefs::load().larp_dir.as_deref()).ok_or_else(|| "Escolha a pasta do jogo em Sobre.".to_string())
 }
 
 #[derive(Serialize, Clone)]
@@ -91,6 +97,8 @@ struct AppInfo {
     gpu_vendor_id: Option<u32>,
     vram_mb: Option<u64>,
     gpu_integrated: bool,
+    /// Every real card's name (see sys::Hardware::gpus).
+    gpus: Vec<String>,
     cpu: String,
     threads: u32,
     /// Physical cores (0 when Windows did not say).
@@ -118,6 +126,7 @@ fn app_info_now(app: &AppHandle) -> AppInfo {
         gpu_vendor_id: hw.gpu_vendor_id,
         vram_mb: hw.vram_mb,
         gpu_integrated: hw.gpu_integrated,
+        gpus: hw.gpus.clone(),
         cpu: hw.cpu.clone(),
         threads: hw.threads,
         cores: hw.cores,
@@ -242,6 +251,8 @@ async fn kit_tweak(app: AppHandle, name: String, on: bool) -> Res<ActionResult> 
         let l = current_larp()?;
         let r = kit::set_tweak(&l, &name, on, &emitter(&app, "tweak"));
         if r.outcome != kit::Outcome::Fail {
+            // the performance tweak moves the upscaler's mode: "Ray tracing" in Automático follows (rt.rs)
+            let _ = rt::reconcile_now(&options::Ctx::real(l.clone()));
             vault::sync_soon();
         }
         Ok(r)
@@ -416,6 +427,14 @@ async fn my_setup(app: AppHandle) -> Res<mysetup::MySetup> {
     .await
 }
 
+/// The screen the launcher window is on (else the main one): monitor name from its EDID, size and
+/// refresh rate now. For the assistant's screen step; read only.
+#[tauri::command]
+async fn display_info(app: AppHandle) -> Res<Option<display::DisplayInfo>> {
+    let dev = app.get_webview_window("main").and_then(|w| w.current_monitor().ok().flatten()).and_then(|m| m.name().cloned());
+    blocking(move || Ok(display::read(dev.as_deref()))).await
+}
+
 /// "Aplicar recomendadas": what this PC should use (mysetup::recommend: profile order, upscaler,
 /// quality, frame generation, console, streaming budget, heap), only what the card runs. Read only.
 #[tauri::command]
@@ -502,6 +521,8 @@ struct DistStatus {
     /// Why the kit could not prepare itself in the folder (automatic `duke install`); the next
     /// profile, option or tweak tries again. None: it went well or was not needed.
     kit_error: Option<String>,
+    /// The kit is missing after the start (copy failed, or its scripts vanished right after).
+    kit_place: Option<KitPlace>,
 }
 
 fn dist_status_now(app: &AppHandle) -> DistStatus {
@@ -541,12 +562,50 @@ fn dist_status_now(app: &AppHandle) -> DistStatus {
         problem,
         health: root.as_deref().map(dist::root_health),
         kit_error: kit::register_error(),
+        kit_place: kit_place_now(),
     }
 }
 
 #[tauri::command]
 async fn dist_status(app: AppHandle) -> Res<DistStatus> {
     blocking(move || Ok(dist_status_now(&app))).await
+}
+
+/// The kit's state after the start put the build in place, when the kit is missing.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+struct KitPlace {
+    /// "failed": the copy of the kit failed (note says why); "vanished": the kit folder is there
+    /// but its Installer\duke.ps1 is gone (an antivirus, almost always); "missing": no kit at all.
+    code: &'static str,
+    note: Option<String>,
+}
+
+static KIT_PLACE: std::sync::Mutex<Option<KitPlace>> = std::sync::Mutex::new(None);
+
+fn set_kit_place(k: Option<KitPlace>) {
+    *KIT_PLACE.lock().unwrap_or_else(|e| e.into_inner()) = k;
+}
+
+/// The stored state, unless the kit is in place now (installed from the Kit or Mods tab since).
+fn kit_place_now() -> Option<KitPlace> {
+    let k = KIT_PLACE.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
+    let found = dist::install_root().is_some_and(|r| (Larp { root: r }).kit_found());
+    (!found).then_some(k)
+}
+
+/// What the screen is told about the kit at the end of the start: nothing when it is in place.
+fn kit_place_state(failed_note: Option<String>, found: bool, kit_dir: bool) -> Option<KitPlace> {
+    if found {
+        return None;
+    }
+    if let Some(n) = failed_note {
+        let n = n.trim().to_string();
+        return Some(KitPlace { code: "failed", note: (!n.is_empty()).then_some(n) });
+    }
+    if kit_dir {
+        return Some(KitPlace { code: "vanished", note: None });
+    }
+    Some(KitPlace { code: "missing", note: None })
 }
 
 /// Lays the build the launcher carries out in `<install>\game` (when its SHA-256 changed), then the
@@ -566,11 +625,14 @@ fn dist_ensure(app: &AppHandle) -> Res<dist::SyncReport> {
         let r = dist::sync(&root, &pay, game::running())?;
         let l = Larp { root: root.clone() };
         let b = bundled_kit(app);
+        // a kit that fails to go in no longer stops the start: the build is there, the preferences
+        // still point at it and the screen says the real state (kit missing and why)
+        let mut failed_note: Option<String> = None;
         if let (Some(zip), Some(sha)) = (&b.zip, &b.sha) {
             if !l.kit_found() || (!kitpkg::is_dev(&l.kit()) && kitpkg::update_available(b.version.as_deref(), kitpkg::installed_version(&l.kit()).as_deref())) {
                 let k = kitpkg::install(&l, zip, Some(sha), false, &emitter(app, "kit_install"));
                 if !k.ok {
-                    return Err("O kit do ShieldSix nao foi posto no lugar: abra o launcher de novo.".into());
+                    failed_note = Some(k.note.unwrap_or_default());
                 }
             }
         }
@@ -588,6 +650,9 @@ fn dist_ensure(app: &AppHandle) -> Res<dist::SyncReport> {
                 dist::carry_game_dir(std::path::Path::new(old.trim()), &root);
             }
         }
+        // looked at again at the end: a copy that went well and a duke.ps1 gone right after is
+        // almost always an antivirus taking the kit's scripts away
+        set_kit_place(kit_place_state(failed_note, l.kit_found(), l.kit().is_dir()));
         Ok(r)
     })();
     dist::set_last_error(res.as_ref().err().cloned());
@@ -757,7 +822,7 @@ async fn game_dir_status() -> Res<onboard::GameDirStatus> {
 /// Checks a folder picked by the user (nothing is written).
 #[tauri::command]
 async fn check_game_dir(path: String) -> Res<onboard::GameCheck> {
-    blocking(move || onboard::validate_game_dir(&path).map(|p| onboard::check(&p))).await
+    blocking(move || onboard::check_picked(&path)).await
 }
 
 /// Names the game folder in `<larp>\game-dir.txt` (backup of the old file beside it).
@@ -907,6 +972,8 @@ enum Which {
     Docs,
     /// The Lafy Music mod's music folder (mods\<its data folder>\music).
     Music,
+    /// The game folder named in game-dir.txt (the player's copy of the game).
+    Game,
 }
 
 #[tauri::command]
@@ -928,6 +995,10 @@ async fn open_path(app: AppHandle, which: Which) -> Res<()> {
                         }
                         m
                     }
+                    Which::Game => match onboard::read_game_dir(&l.root) {
+                        Some(d) => std::path::PathBuf::from(d),
+                        None => return Err("A pasta do jogo ainda não foi escolhida.".into()),
+                    },
                     Which::Sessions => unreachable!(),
                 }
             }
@@ -1128,11 +1199,8 @@ pub fn run() {
     tauri::Builder::default()
         // A second launch only brings the open window forward: two copies would race on prefs, sessions and the kit.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.unminimize();
-                let _ = w.show();
-                let _ = w.set_focus();
-            }
+            // also from the tray (hidden on the X with the game open)
+            tray::bring_back(app);
         }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -1144,8 +1212,12 @@ pub fn run() {
             }
             vault::daily_loop();
             dist_startup(app.handle().clone());
+            // crash reports that waited for internet go now
+            report::flush_in_background();
             Ok(())
         })
+        // the X with the game open hides to the tray; without a game it closes as usual
+        .on_window_event(tray::on_window_event)
         .invoke_handler(tauri::generate_handler![
             app_info,
             set_larp_dir,
@@ -1226,11 +1298,17 @@ pub fn run() {
             compcat::components_update,
             padsdl::padsdl_status,
             padsdl::pad_detect,
+            padsdl::pads_now,
+            lafy::lafy_upstream,
+            lafy::lafy_installer_open,
             padsdl::padsdl_set,
             options::options_status,
             options::options_set,
+            rt::rt_set_mode,
             options::options_reset,
             options::options_apply,
+            options::onboard_screen_apply,
+            display_info,
             tools::zip_logs,
             tools::shader_cache_info,
             tools::shader_cache_clear,
@@ -1243,7 +1321,10 @@ pub fn run() {
             saves_import::saves_import_last,
             crash::crash_report_text,
             crash::crash_report_open,
-            memcheck::memory_check
+            report::report_info,
+            report::feedback_send,
+            memcheck::memory_check,
+            tray::quit_app
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -1264,5 +1345,19 @@ mod tests {
         // tinier still: the minimum follows the size down
         let (w, h, mw, mh) = fit_size(800.0, 500.0);
         assert_eq!((mw, mh), (w, h));
+    }
+
+    #[test]
+    fn kit_place_says_the_real_state() {
+        // in place: nothing to say, even after a failed copy that a later one fixed
+        assert_eq!(kit_place_state(None, true, true), None);
+        assert_eq!(kit_place_state(Some("x".into()), true, true), None);
+        // the copy failed: its note goes along (an empty note is dropped)
+        assert_eq!(kit_place_state(Some(" sem espaco ".into()), false, false), Some(KitPlace { code: "failed", note: Some("sem espaco".into()) }));
+        assert_eq!(kit_place_state(Some("  ".into()), false, true), Some(KitPlace { code: "failed", note: None }));
+        // the folder is there but duke.ps1 is gone: an antivirus, almost always
+        assert_eq!(kit_place_state(None, false, true), Some(KitPlace { code: "vanished", note: None }));
+        // no kit at all
+        assert_eq!(kit_place_state(None, false, false), Some(KitPlace { code: "missing", note: None }));
     }
 }

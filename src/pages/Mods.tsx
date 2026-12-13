@@ -1,20 +1,23 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as RKey, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as RKey, type ReactNode } from "react";
 import {
-  Cpu, Database, Download, FolderOpen, Gamepad2, Keyboard, Languages, LayoutList, PackageMinus, PackagePlus, Palette,
-  Puzzle, RefreshCw, RotateCcw, TriangleAlert, Trophy, Type, Undo2, Webhook, X, type LucideIcon,
+  Circle, Cpu, Database, Download, FolderOpen, Gamepad2, Keyboard, Languages, LayoutList, PackageMinus, PackagePlus, Palette,
+  Puzzle, RefreshCw, RotateCcw, Square, Triangle, TriangleAlert, Trophy, Type, Undo2, Webhook, X, type LucideIcon,
 } from "lucide-react";
 import { api, quietApi, type ModCatalogStatus, type ModControl, type ModFile, type ModPackage, type ModRemote, type ModState, type ModsList } from "../api";
-import type { Lang } from "../api/types";
+import type { DistStatus, KitBundle, LafyView, Lang } from "../api/types";
 import { Badge, type BadgeKind } from "../components/Badge";
 import { Modal, modalHost } from "../components/Modal";
 import { createPortal } from "react-dom";
 import { Label, PageHead, Pane } from "../components/Panel";
 import { NotReady } from "../components/NotReady";
+import { KitPlaceNote } from "../components/KitPlaceNote";
 import { Skeleton, Spinner } from "../components/Skeleton";
 import { tpl, useI18n, type Dict } from "../i18n";
-import { resultToast } from "../lib/result";
+import { kitSay, resultToast } from "../lib/result";
+import { kitFilesChanged, onKitFilesChanged } from "../lib/kitEvents";
 import { isTopModal, pushModal } from "../lib/modalStack";
 import { useStore } from "../state/store";
+import { padKindOf, psKey, type PadKind, type PsFace } from "../lib/padKeys";
 import "../styles/mods.css";
 
 type T = Dict["mods"];
@@ -80,35 +83,78 @@ export function keyCaps(combo: string | null): string[] {
   });
 }
 
-function Caps({ combo }: { combo: string | null }) {
-  const caps = keyCaps(combo);
-  if (!caps.length) return null;
+/** O controle ligado agora (PlayStation, Xbox ou nenhum): os atalhos de controle saem nos botoes dele. */
+const PadCtx = createContext<PadKind>(null);
+
+/** Lafy Music: o release do autor (versao, instalador, zip) e o pedido de baixar o instalador. */
+type LafyCtxT = { view: LafyView | null; busy: boolean; ask: () => void };
+const LafyCtx = createContext<LafyCtxT>({ view: null, busy: false, ask: () => undefined });
+/** Sem zip do mod no release do autor e com o instalador dele: o card oferece o instalador. */
+const offersInstaller = (p: ModPackage, v: LafyView | null) => p.id === "lafy" && !!v && !v.has_zip && v.has_installer;
+/** Atalhos de teclado do Lafy Music 1.3.0 (o pacote do catalogo nao traz a tabela). */
+const LAFY_CONTROLS = (m: T): ModControl[] => [
+  { action: m.lafyKeys.radio, keys: ["T"], pad: [] },
+  { action: m.lafyKeys.track, keys: ["B", "M"], pad: [] },
+  { action: m.lafyKeys.pause, keys: ["N"], pad: [] },
+  { action: m.lafyKeys.volume, keys: [",", "."], pad: [] },
+  { action: m.lafyKeys.source, keys: ["O", "P"], pad: [] },
+  { action: m.lafyKeys.shuffle, keys: ["Y"], pad: [] },
+];
+
+function LafyBtn({ small, cls = "primary" }: { small?: boolean; cls?: string }) {
+  const { t } = useI18n();
+  const l = useContext(LafyCtx);
   return (
-    <span className="mod-keys" aria-label={combo ?? ""}>
-      {caps.map((c, i) => (
-        <span key={i} className="mod-keys-i">
-          {i > 0 && <span className="mod-plus" aria-hidden>+</span>}
-          <kbd className="kcap" aria-hidden>{c}</kbd>
-        </span>
-      ))}
+    <button type="button" className={`btn ${cls}${small ? " sm" : ""}`} disabled={l.busy}
+      onClick={(e) => { e.stopPropagation(); l.ask(); }}>
+      {l.busy ? <Spinner /> : <Download size={15} aria-hidden />}{t.mods.lafyGet}
+    </button>
+  );
+}
+const FACE_ICON: Record<PsFace, LucideIcon> = { cross: X, circle: Circle, square: Square, triangle: Triangle };
+
+function Caps({ combo, pad = false }: { combo: string | null; pad?: boolean }) {
+  const kind = useContext(PadCtx);
+  const faces = useI18n().t.mods.psFace as Record<string, string>;
+  const caps = keyCaps(combo).map((c) => (pad && kind === "playstation" ? psKey(c) : { text: c, face: undefined as PsFace | undefined }));
+  if (!caps.length) return null;
+  const label = caps.map((c) => (c.face ? faces[c.face] : c.text)).join(" + ");
+  return (
+    <span className="mod-keys" aria-label={label}>
+      {caps.map((c, i) => {
+        const I = c.face ? FACE_ICON[c.face] : null;
+        return (
+          <span key={i} className="mod-keys-i">
+            {i > 0 && <span className="mod-plus" aria-hidden>+</span>}
+            <kbd className={`kcap${I ? ` ps ps-${c.face}` : ""}`} aria-hidden title={I && c.face ? faces[c.face] : undefined}>{I ? <I size={12} strokeWidth={2.6} /> : c.text}</kbd>
+          </span>
+        );
+      })}
     </span>
   );
 }
 
 /** Alternativas ("F5" ou "↑ ↓ ← →") lado a lado. */
-function Alts({ list }: { list: string[] }) {
+function Alts({ list, pad = false }: { list: string[]; pad?: boolean }) {
   if (!list.length) return <span className="mod-none">-</span>;
-  return <span className="mod-alts">{list.map((k, i) => <Caps key={i} combo={k} />)}</span>;
+  return <span className="mod-alts">{list.map((k, i) => <Caps key={i} combo={k} pad={pad} />)}</span>;
 }
 
 const short = (h: string) => h.slice(0, 8);
 /** Tamanho do download: KB abaixo de 1 MB. */
 const sizeText = (b: number, mbFmt: (b: number) => string) => (b < 1024 ** 2 ? `${Math.max(1, Math.round(b / 1024))} KB` : mbFmt(b));
 
-/** Linha discreta do catalogo de mods (nunca um erro): verificado, ou sem conexao usando a copia guardada. */
-function catalogLine(c: ModCatalogStatus | undefined, m: T, dt: (iso: string) => string): string | null {
+/** Linha discreta do catalogo de mods (nunca um erro): verificado, ou o motivo da falha (sem conexao, nao
+ *  encontrado, pausa do GitHub) com a copia guardada ou a lista que vem com o launcher. */
+export function catalogLine(c: ModCatalogStatus | undefined, m: T, dt: (iso: string) => string): string | null {
   if (!c?.configured) return null;
-  if (c.stale) return c.checked_at ? tpl(m.catalogStale, { d: dt(c.checked_at) }) : m.catalogStaleNever;
+  const kind = c.stale ? c.error_kind ?? "offline" : null;
+  if (c.seeded) return kind === "offline" ? m.catalogSeedOffline : kind === "not_found" ? m.catalogSeedMissing : m.catalogSeed;
+  if (kind) {
+    const [withD, never] = kind === "offline" ? [m.catalogStale, m.catalogStaleNever] : kind === "not_found" ? [m.catalogNotFound, m.catalogNotFoundNever]
+      : kind === "rate" ? [m.catalogRate, m.catalogRateNever] : [m.catalogBad, m.catalogBadNever];
+    return c.checked_at ? tpl(withD, { d: dt(c.checked_at) }) : never;
+  }
   return c.checked_at ? tpl(m.catalogOk, { d: dt(c.checked_at) }) : null;
 }
 const nFiles = (n: number, m: T) => (n === 1 ? m.fileOne : tpl(m.filesHint, { n }));
@@ -208,7 +254,14 @@ function ModTile({ p, busy, locked, onAsk, onOpen }: {
   const desc = (m.desc as Record<string, string>)[p.id] ?? p.description ?? (p.remote_only && p.remote ? notesOf(p.remote, lang)[0] : null);
   const kind = actionOf(p);
   const note = cardNote(p, m, t.build);
-  const hk = p.hotkeys.keyboard || p.hotkeys.controller;
+  // sem controle ligado: so o teclado
+  const padKind = useContext(PadCtx);
+  const padHk = padKind ? p.hotkeys.controller : null;
+  const lafy = useContext(LafyCtx);
+  const installer = offersInstaller(p, lafy.view);
+  // o Lafy do catalogo nao traz atalhos: o de ligar a radio do 1.3.0
+  const keyHk = p.hotkeys.keyboard ?? (p.id === "lafy" ? "T" : null);
+  const hk = keyHk || padHk;
   return (
     <article className={`mod-card ${p.state}`} tabIndex={0} aria-haspopup="dialog" aria-label={tpl(m.openDetails, { name: p.title })}
       onClick={onOpen} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(); } }}>
@@ -216,21 +269,23 @@ function ModTile({ p, busy, locked, onAsk, onOpen }: {
         <ModIcon p={p} />
         <div className="mod-card-t">
           <h3>{p.title}</h3>
-          <span className="mod-ver">v{kind === "update" ? p.installed_version ?? p.version : shownVersion(p)}</span>
+          <span className="mod-ver">v{installer && kind === "install" && lafy.view ? lafy.view.version : kind === "update" ? p.installed_version ?? p.version : shownVersion(p)}</span>
         </div>
         <PkgPill p={p} m={m} />
       </div>
       <p className="mod-card-d">{desc ?? ""}</p>
       {hk ? (
         <div className="mod-card-k">
-          {p.hotkeys.keyboard && <span className="mod-card-kk"><Keyboard size={13} aria-hidden /><Caps combo={p.hotkeys.keyboard} /></span>}
-          {p.hotkeys.controller && <span className="mod-card-kk"><Gamepad2 size={13} aria-hidden /><Caps combo={p.hotkeys.controller} /></span>}
+          {keyHk && <span className="mod-card-kk"><Keyboard size={13} aria-hidden /><Caps combo={keyHk} /></span>}
+          {padHk && <span className="mod-card-kk"><Gamepad2 size={13} aria-hidden /><Caps combo={padHk} pad /></span>}
         </div>
       ) : <div className="mod-card-k nokeys" aria-hidden />}
       <div className="mod-card-n">{note && <><span className="mod-dot warn" aria-hidden /><span>{note}</span></>}</div>
       <div className="mod-card-f">
-        <ActBtn kind={kind} p={p} busy={busy} m={m} onAsk={onAsk} disabled={!canRun(kind, p, busy, locked)}
-          cls={kind === "remove" ? "sub" : "primary"} />
+        {installer && kind === "install" ? <LafyBtn /> : (
+          <ActBtn kind={kind} p={p} busy={busy} m={m} onAsk={onAsk} disabled={!canRun(kind, p, busy, locked)}
+            cls={kind === "remove" ? "sub" : "primary"} />
+        )}
         {kind === "update" && p.remote && (
           <span className="mod-upd-line">{tpl(m.fromTo, { from: p.installed_version ?? p.version, to: p.remote.version })}</span>
         )}
@@ -345,9 +400,13 @@ function ModDetails({ p, paused, busy, locked, onAsk, onClose, onLicenses }: {
   const shownOrigin = p.origin.filter((o) => o.key in originKeys);
   const labels: Record<TabId, string> = { overview: m.tabOverview, use: m.tabUse, controls: m.tabControls, files: m.tabFiles, credits: m.tabCredits };
   // sem tabela no manifesto: a linha do atalho de abrir vira a tabela
+  const lafyCtx = useContext(LafyCtx);
+  const installer = offersInstaller(p, lafyCtx.view);
   const controls: ModControl[] = p.controls.length ? p.controls
+    : lafy ? LAFY_CONTROLS(m)
     : p.hotkeys.keyboard || p.hotkeys.controller ? [{ action: m.hotkeysHint, keys: p.hotkeys.keyboard ? [p.hotkeys.keyboard] : [], pad: p.hotkeys.controller ? [p.hotkeys.controller] : [] }] : [];
-  const hasPad = controls.some((c) => c.pad.length > 0);
+  const padKind = useContext(PadCtx);
+  const hasPad = !!padKind && controls.some((c) => c.pad.length > 0);
 
   return createPortal(
     <div className="modal-bg" onMouseDown={(e) => { if (e.target === e.currentTarget && !paused) onClose(); }}>
@@ -356,10 +415,10 @@ function ModDetails({ p, paused, busy, locked, onAsk, onClose, onLicenses }: {
           <ModIcon p={p} size={22} />
           <div className="mod-dlg-t">
             <h2 id={`${id}-t`}>{p.title}</h2>
-            <span className="mod-dlg-sub"><span className="mod-ver">v{kind === "update" ? p.installed_version ?? p.version : shownVersion(p)}</span><PkgPill p={p} m={m} /></span>
+            <span className="mod-dlg-sub"><span className="mod-ver">v{installer && kind === "install" && lafyCtx.view ? lafyCtx.view.version : kind === "update" ? p.installed_version ?? p.version : shownVersion(p)}</span><PkgPill p={p} m={m} /></span>
           </div>
           <div className="mod-dlg-act">
-            <ActBtn kind={kind} p={p} busy={busy} m={m} onAsk={onAsk} disabled={!canRun(kind, p, busy, locked)} cls={kind === "remove" ? "sub" : "primary"} />
+            {installer && kind === "install" ? <LafyBtn /> : <ActBtn kind={kind} p={p} busy={busy} m={m} onAsk={onAsk} disabled={!canRun(kind, p, busy, locked)} cls={kind === "remove" ? "sub" : "primary"} />}
             {(kind === "reinstall" || kind === "update") && <ActBtn kind="remove" p={p} busy={busy} m={m} onAsk={onAsk} disabled={!canRun("remove", p, busy, locked)} cls="sub" />}
             {p.prev_version && <ActBtn kind="rollback" p={p} busy={busy} m={m} onAsk={onAsk} disabled={!canRun("rollback", p, busy, locked)} cls="sub" />}
             <button type="button" className="mod-x" onClick={onClose} aria-label={t.common.close} title={t.common.close}><X size={18} aria-hidden /></button>
@@ -380,7 +439,8 @@ function ModDetails({ p, paused, busy, locked, onAsk, onClose, onLicenses }: {
           {tab === "overview" && (
             <>
               {desc && <p className="mod-desc">{desc}</p>}
-              {p.remote_only && <p className="help-p">{m.remoteOnlyHint}</p>}
+              {installer && lafyCtx.view ? <p className="help-p">{tpl(m.lafyHint, { v: lafyCtx.view.version })}</p>
+                : p.remote_only && <p className="help-p">{m.remoteOnlyHint}</p>}
               {p.remote && (p.remote.update || p.remote.newer_than_kit || p.remote_only) && (
                 <section className="mod-news">
                   <Label hint={p.remote.update && p.installed_version ? tpl(m.fromTo, { from: p.installed_version, to: p.remote.version }) : `v${p.remote.version}`}>{m.news}</Label>
@@ -450,6 +510,12 @@ function ModDetails({ p, paused, busy, locked, onAsk, onClose, onLicenses }: {
               {p.guide.length ? (
                 <ol className="mod-guide">{p.guide.map((g, i) => <li key={i}><span className="mod-guide-n" aria-hidden>{i + 1}</span><span>{g}</span></li>)}</ol>
               ) : <p className="help-p">{m.noGuide}</p>}
+              {lafy && installer && kind !== "install" && (
+                <div className="trow">
+                  <div className="trow-t"><span>{tpl(m.lafyHint, { v: lafyCtx.view?.version ?? "" })}</span></div>
+                  <div className="trow-c"><LafyBtn small cls="sub" /></div>
+                </div>
+              )}
               {lafy && (
                 <div className="trow">
                   <div className="trow-t"><span>{m.ytNote}</span></div>
@@ -466,11 +532,11 @@ function ModDetails({ p, paused, busy, locked, onAsk, onClose, onLicenses }: {
               {controls.length ? (
                 <table className="mod-ctl">
                   <thead>
-                    <tr><th scope="col">{m.colAction}</th><th scope="col"><Keyboard size={13} aria-hidden />{m.keyboard}</th>{hasPad && <th scope="col"><Gamepad2 size={13} aria-hidden />{m.controller}</th>}</tr>
+                    <tr><th scope="col">{m.colAction}</th><th scope="col"><Keyboard size={13} aria-hidden />{m.keyboard}</th>{hasPad && <th scope="col"><Gamepad2 size={13} aria-hidden />{padKind === "playstation" ? m.controllerPs : m.controller}</th>}</tr>
                   </thead>
                   <tbody>
                     {controls.map((c, i) => (
-                      <tr key={i}><th scope="row">{c.action}</th><td><Alts list={c.keys} /></td>{hasPad && <td><Alts list={c.pad} /></td>}</tr>
+                      <tr key={i}><th scope="row">{c.action}</th><td><Alts list={c.keys} /></td>{hasPad && <td><Alts list={c.pad} pad /></td>}</tr>
                     ))}
                   </tbody>
                 </table>
@@ -543,6 +609,65 @@ export function Mods() {
     try { await checkMods(force); setData(await quietApi.modsList()); setFailed(false); } catch { setFailed(true); } finally { setLoading(false); }
   }, [checkMods]);
   useEffect(() => { void load(); }, [load]);
+  // a build ou o kit postos de novo (dist-synced, kit instalado em outra aba): a lista rele
+  useEffect(() => onKitFilesChanged(() => { void load(); }), [load]);
+
+  // Lafy Music: o release do autor (com zip instala pelo catalogo; sem zip, o instalador dele)
+  const [lafyView, setLafyView] = useState<LafyView | null>(null);
+  const [lafyAsk, setLafyAsk] = useState(false);
+  const [lafyBusy, setLafyBusy] = useState(false);
+  const hasLafy = !!data?.packages.some((p) => p.id === "lafy");
+  const readLafy = useCallback((force: boolean) => {
+    quietApi.lafyUpstream(force).then(setLafyView, () => {});
+  }, []);
+  useEffect(() => { if (hasLafy) readLafy(false); }, [hasLafy, readLafy]);
+  const openLafy = async () => {
+    setLafyAsk(false);
+    setLafyBusy(true);
+    const r = await track(() => api.lafyInstallerOpen());
+    setLafyBusy(false);
+    if (r) toast(m.lafyOpened, "ok");
+  };
+  const lafyCtx = useMemo<LafyCtxT>(() => ({ view: lafyView, busy: lafyBusy || game.running || kitBusy, ask: () => setLafyAsk(true) }), [lafyView, lafyBusy, game.running, kitBusy]);
+
+  // o controle ligado agora: atalhos no tipo dele (PlayStation traduz RB->R1, A->Cruz); sem controle, so teclado
+  const [padKind, setPadKind] = useState<PadKind>(null);
+  useEffect(() => {
+    let live = true;
+    const read = () => quietApi.padsNow().then((p) => { if (live) setPadKind(padKindOf(p)); }, () => {});
+    void read();
+    // controle ligado ou desligado com a aba aberta: rele quando a janela volta ao foco
+    window.addEventListener("focus", read);
+    return () => { live = false; window.removeEventListener("focus", read); };
+  }, []);
+
+  // sem kit: o kit que vem com o launcher (mesmo fluxo da aba Kit) e o motivo da abertura
+  const [bundle, setBundle] = useState<KitBundle | null>(null);
+  const [place, setPlace] = useState<DistStatus["kit_place"]>(null);
+  const [askKit, setAskKit] = useState(false);
+  const [kitInstalling, setKitInstalling] = useState(false);
+  const noKit = !!data && !data.kit_found;
+  useEffect(() => {
+    if (!noKit) return;
+    let live = true;
+    quietApi.kitBundleInfo().then((b) => { if (live) setBundle(b); }, () => { if (live) setBundle(null); });
+    quietApi.distStatus().then((d) => { if (live) setPlace(d.kit_place ?? null); }, () => {});
+    return () => { live = false; };
+  }, [noKit]);
+  const kitUsable = !!bundle?.bundled && !!bundle.has_sha;
+  const installKit = async () => {
+    setAskKit(false);
+    setKitInstalling(true);
+    const r = await track(() => api.kitInstall(null, true));
+    setKitInstalling(false);
+    if (r) toast(r.ok ? tpl(t.kitv.installed, { added: r.added, replaced: r.replaced, same: r.same }) : r.note ? kitSay(r.note, t) : t.kitv.installFail, r.ok ? "ok" : "error");
+    if (r?.ok) {
+      setPlace(null);
+      kitFilesChanged();
+      await Promise.all([refreshKit(), refreshProfiles()]);
+    }
+    await load(true);
+  };
 
   const run = async (a: Ask) => {
     setAsk(null);
@@ -590,9 +715,11 @@ export function Mods() {
   const filters: [Filter, string][] = [["all", m.filterAll], ["installed", m.filterInstalled], ["available", m.filterAvailable]];
 
   return (
+    <PadCtx.Provider value={padKind}>
+    <LafyCtx.Provider value={lafyCtx}>
     <div className="stack">
       <PageHead title={m.title} sub={m.sub} actions={(
-        <button type="button" className="btn sub" disabled={loading} onClick={() => void load(true)}>
+        <button type="button" className="btn sub" disabled={loading} onClick={() => { void load(true); if (hasLafy) readLafy(true); }}>
           <RefreshCw size={14} aria-hidden className={loading ? "spinning" : ""} />{t.common.refresh}
         </button>
       )} />
@@ -620,12 +747,30 @@ export function Mods() {
         </div>
       )}
 
-      {data && pkgs.length === 0 && (
+      {noKit && (
+        <div className="panes">
+          <Pane className="span">
+            <div className="empty mod-nokit">
+              <Puzzle size={28} aria-hidden />
+              <span className="empty-h">{m.noKit}</span>
+              <span className="sub">{kitUsable || !bundle ? m.noKitD : m.noKitNoBundle}</span>
+              <KitPlaceNote place={place} />
+              {kitUsable && (
+                <button type="button" className="btn primary" disabled={locked || kitInstalling} onClick={() => setAskKit(true)}>
+                  {kitInstalling ? <Spinner /> : <PackagePlus size={15} aria-hidden />}{m.noKitBtn}
+                </button>
+              )}
+            </div>
+          </Pane>
+        </div>
+      )}
+
+      {data && !noKit && pkgs.length === 0 && (
         <div className="panes">
           <Pane className="span">
             <div className="empty">
               <Puzzle size={28} aria-hidden />
-              <span className="empty-h">{data.kit_found ? m.none : m.noKit}</span>
+              <span className="empty-h">{m.none}</span>
               <span className="sub">{m.noneD}</span>
             </div>
           </Pane>
@@ -651,6 +796,21 @@ export function Mods() {
       {detail && (
         <ModDetails p={detail} paused={ask !== null} busy={busyFor(detail)} locked={lockedFor(detail)} onAsk={setAsk} onClose={() => setOpen(null)}
           onLicenses={(id) => void api.modsOpenLicenses(id).catch(() => undefined)} />
+      )}
+
+      {lafyAsk && lafyView && (
+        <Modal title={m.lafyAskTitle} onClose={() => setLafyAsk(false)} onConfirm={() => void openLafy()} confirmLabel={m.lafyGet} busy={lafyBusy}>
+          <p className="sub">{tpl(m.lafyAskLead, { v: lafyView.version, size: sizeText(lafyView.installer_bytes, f.bytes) })}</p>
+          <div className="rec">{lafyView.installer_checked ? m.lafyAskSha : m.lafyAskNoSha}</div>
+          <div className="rec warnbox"><TriangleAlert size={14} aria-hidden /><span>{m.lafyAskWin}</span></div>
+        </Modal>
+      )}
+
+      {askKit && (
+        <Modal title={`${t.kit.confirmTitle}: ${t.kitv.install}`} onClose={() => setAskKit(false)} onConfirm={() => void installKit()} confirmLabel={t.kitv.install}>
+          <p className="sub">{t.kit.confirmLead}</p>
+          <div className="rec">{t.kitv.installD}</div>
+        </Modal>
       )}
 
       {ask && (
@@ -683,5 +843,7 @@ export function Mods() {
         </Modal>
       )}
     </div>
+    </LafyCtx.Provider>
+    </PadCtx.Provider>
   );
 }

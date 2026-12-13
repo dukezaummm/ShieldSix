@@ -202,7 +202,7 @@ fn kit_rel(name: &str, has_root: bool) -> Result<Option<PathBuf>, String> {
     let rel = crate::update::safe_entry(&rest).ok_or_else(|| format!("entrada insegura no zip: {name}"))?;
     let top = rel.components().next().map(|c| c.as_os_str().to_string_lossy().into_owned()).unwrap_or_default();
     if STATE_DIRS.iter().any(|d| d.eq_ignore_ascii_case(&top)) {
-        return Err(format!("o zip traz o estado de outro PC ({top}\\): nao e um kit exportado pelo duke.ps1 export"));
+        return Err(format!("o zip traz o estado de outro PC: não é um kit exportado pelo ShieldSix"));
     }
     Ok(Some(rel))
 }
@@ -233,7 +233,7 @@ pub fn unpack(zip_file: &Path, stage: &Path) -> Result<Vec<PathBuf>, String> {
         plan.push((i, rel));
     }
     if !plan.iter().any(|(_, r)| r == &Path::new("Installer").join("duke.ps1")) {
-        return Err("o zip nao e um kit: falta Installer\\duke.ps1".into());
+        return Err("o zip não é um kit: falta o instalador do kit".into());
     }
     for (i, rel) in &plan {
         let mut e = z.by_index(*i).map_err(|e| format!("zip invalido: {e}"))?;
@@ -586,7 +586,7 @@ mod tests {
         std::fs::create_dir_all(larp.bin()).unwrap();
         let no_duke = base.join("a.zip");
         zip_of(&no_duke, &[("DUKE-LARP-XESS/README.md", b"x")]);
-        assert!(install_held(&larp, &no_duke, None, None, &|_| {}).note.unwrap().contains("duke.ps1"));
+        assert!(install_held(&larp, &no_duke, None, None, &|_| {}).note.unwrap().contains("falta o instalador do kit"));
         let state = base.join("b.zip");
         zip_of(&state, &[("DUKE-LARP-XESS/Installer/duke.ps1", b"x"), ("DUKE-LARP-XESS/Backups/state.json", b"{}")]);
         assert!(!install_held(&larp, &state, None, None, &|_| {}).ok);

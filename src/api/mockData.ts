@@ -26,6 +26,8 @@ type GenSpec = {
   label: string;
   started_at: string; // ISO local
   duration_s: number;
+  /** tempo jogado de verdade (abertura ate fechamento); ausente = sessao antiga */
+  played_s?: number;
   n: number;
   fpsQ: [number, number, number, number, number]; // min, p10, p50, p90, max
   draws: [number, number];
@@ -148,6 +150,7 @@ export function summarize(spec: GenSpec, samples: Sample[], stutterWindows: numb
     label: spec.label,
     started_at: spec.started_at,
     duration_s: Math.round(world.length * win),
+    played_s: spec.played_s ?? null,
     build: spec.build,
     tech: { upscaler: spec.upscaler, frame_generator: spec.frameGen, recording_threads: spec.threads },
     fps_avg: r2(fpsAvg),
@@ -180,7 +183,7 @@ const BUILD = "build larpcity-1.3.0 native-A (duke-xess 0.9.4)";
 export const SPECS: GenSpec[] = [
   {
     id: "20261207-214310-sessao-nativa-A3-1", label: "sessao-nativa-A3-1", started_at: "2026-12-07T21:43:10",
-    duration_s: 660, n: 130, fpsQ: [14.3, 19.3, 22.6, 27, 30.4], draws: [2500, 7400], prep: [3.6, 12.9],
+    duration_s: 660, played_s: 4335, n: 130, fpsQ: [14.3, 19.3, 22.6, 27, 30.4], draws: [2500, 7400], prep: [3.6, 12.9],
     sleep: [0.4, 31], vram: [6120, 7374],
     stutterLongest: [104, 108, 112, 118, 101, 125, 1312, 109, 116, 250, 121, 103, 114],
     streamlineStutters: 13, outFactor: 2.05, xessExecuted: 15069, threads: 8,
@@ -198,14 +201,14 @@ export const SPECS: GenSpec[] = [
   },
   {
     id: "20261208-202211-teste-ryzen-1-8threads", label: "teste-ryzen-1-8threads", started_at: "2026-12-08T20:22:11",
-    duration_s: 300, n: 60, fpsQ: [14.9, 19.1, 22.4, 26.6, 29.8], draws: [2500, 7300], prep: [3.7, 12.6],
+    duration_s: 300, played_s: 1262, n: 60, fpsQ: [14.9, 19.1, 22.4, 26.6, 29.8], draws: [2500, 7300], prep: [3.7, 12.6],
     sleep: null, vram: [6100, 7210], stutterLongest: [103, 112, 108, 140, 101, 119, 107, 126, 111],
     streamlineStutters: 9, outFactor: null, xessExecuted: 7020, threads: 8,
     upscaler: "XeSS 2.1 (Performance)", frameGen: null, build: BUILD, notes: ["teste padrao, 8 threads de gravacao"], seed: 101,
   },
   {
     id: "20261208-203540-teste-ryzen-2-6threads", label: "teste-ryzen-2-6threads", started_at: "2026-12-08T20:35:40",
-    duration_s: 300, n: 60, fpsQ: [15.4, 19.7, 23.0, 27.1, 30.1], draws: [2500, 7300], prep: [3.5, 11.9],
+    duration_s: 300, played_s: 2832, n: 60, fpsQ: [15.4, 19.7, 23.0, 27.1, 30.1], draws: [2500, 7300], prep: [3.5, 11.9],
     sleep: null, vram: [6090, 7180], stutterLongest: [102, 109, 117, 104, 133, 110, 106],
     streamlineStutters: 7, outFactor: null, xessExecuted: 7180, threads: 6,
     upscaler: "XeSS 2.1 (Performance)", frameGen: null, build: BUILD, notes: ["LARP_SUBRENDER_WORKERS=6"], seed: 202,
@@ -222,7 +225,7 @@ export const SPECS: GenSpec[] = [
 /** Especificacao para a sessao ao vivo simulada do mock (amostra a amostra). */
 export function liveSpec(id: string, label: string, startedAt: string, threads: number, seed: number): GenSpec {
   return {
-    ...SPECS[0], id, label, started_at: startedAt, duration_s: 200, n: 40, seed, threads,
+    ...SPECS[0], id, label, started_at: startedAt, duration_s: 200, played_s: undefined, n: 40, seed, threads,
     stutterLongest: [107, 119, 230, 104], streamlineStutters: 4, notes: [],
   };
 }

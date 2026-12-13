@@ -21,7 +21,7 @@
 }
 .vd-card.soft .vd-crown { opacity: .75; }
 .vd-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.vd-kicker { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.vd-kicker { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); --ico-opt: .35em; }
 .vd-kicker .help { margin-left: 0; }
 .vd-kicker .help .tip { width: 340px; }
 .vd-score { letter-spacing: normal; text-transform: none; font-weight: 600; color: var(--faint); }
@@ -41,14 +41,14 @@
   display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 9px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.45;
   color: var(--warn); background: rgba(245,191,66,.07); border: 1px solid rgba(245,191,66,.3);
 }
-.vd-note svg { flex: none; margin-top: 2px; }
+.vd-note svg { flex: none; }
 
 .vd-table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--card-line); background: var(--glass); }
 .vd-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .vd-table th, .vd-table td { padding: 7px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .vd-table tbody tr:last-child th, .vd-table tbody tr:last-child td { border-bottom: 0; }
 .vd-table thead th { font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-.vd-table thead .sw-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: -1px; }
+.vd-table thead .sw-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: calc(var(--ico-c) - 4.5px); }
 .vd-table tbody th { font-weight: 600; color: var(--txt); white-space: nowrap; }
 .vd-table tbody th small { display: block; font-size: 10.5px; font-weight: 400; color: var(--faint); }
 .vd-table tr.dim td, .vd-table tr.dim th { opacity: .6; }

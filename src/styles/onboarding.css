@@ -98,7 +98,8 @@
 .onb-radio em.rec { background: rgba(0, 211, 243, .14); color: var(--cyan); }
 
 /* "?" de ajuda: circulo 14 px, apagado, ciano no hover/foco; o balao abre para a esquerda (fica dentro da janela) */
-.onb-q { display: inline-flex; flex: 0 0 auto; }
+/* a base do inline-flex e o pe do "?": centro dele no centro da linha, como os icones (App.css) */
+.onb-q { display: inline-flex; flex: 0 0 auto; vertical-align: calc(var(--ico-c) - 7px); }
 .onb-q .help { margin-left: 6px; color: var(--faint); }
 .onb-q .help:hover, .onb-q .help:focus-visible { color: var(--cyan); }
 .onb-q .help .tip { left: auto; right: -8px; top: 22px; text-align: left; white-space: normal; }
@@ -192,3 +193,42 @@
 .onb-cta:hover:not(:disabled) { filter: brightness(1.08); }
 .onb-cta:disabled { background: rgba(255, 255, 255, .07); color: rgba(255, 255, 255, .38); cursor: default; }
 .onb-card-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* ---------- tela Tela: icone de monitor no anel ---------- */
+.onb-ring.is-screen { border-color: var(--cyan); color: var(--cyan); background: rgba(0, 211, 243, .1); }
+
+/* escolha unica em pilulas (console, saida, taxa, upscaler) com a explicacao embaixo */
+.onb-opt { width: 540px; max-width: 100%; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.onb-opt .onb-label { margin-top: 2px; }
+.onb-opt-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.onb-opt-b {
+  flex: 1 1 0; min-width: 76px; min-height: 38px; padding: 0 12px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: rgba(22, 22, 28, .7); border: 1px solid var(--line2); color: var(--txt);
+  font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+}
+.onb-opt-b:hover:not(:disabled) { background: rgba(40, 40, 48, .8); }
+.onb-opt-b.on { border-color: var(--cyan); background: rgba(0, 211, 243, .12); color: var(--cyan); }
+.onb-opt-b:disabled { opacity: .4; cursor: not-allowed; }
+.onb-opt-b:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.onb-opt-d { font-size: 12px; color: var(--txt2); line-height: 1.45; }
+
+/* linha verde do maior tamanho que a tela comporta */
+.onb-fit {
+  width: 540px; max-width: 100%; display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 8px;
+  background: rgba(33, 197, 93, .1); border: 1px solid rgba(33, 197, 93, .35); color: var(--ok); font-size: 13px; font-weight: 600; text-align: left;
+}
+.onb-fit svg { flex: 0 0 auto; }
+
+/* ---------- tela Jogo: caixa da pasta + Procurar ---------- */
+.onb-pick {
+  width: 540px; max-width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 10px;
+  background: rgba(22, 22, 28, .78); border: 1px solid var(--line2); color: var(--txt2); text-align: left;
+}
+.onb-pick svg { flex: 0 0 auto; }
+.onb-pick-v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.onb-pick.is-ok { border-color: rgba(33, 197, 93, .5); color: var(--txt); }
+.onb-pick.is-ok svg { color: var(--ok); }
+.onb-pick.is-bad { border-color: rgba(248, 113, 113, .5); }
+.onb-pick.is-bad svg { color: var(--bad); }
+.onb-bad { color: var(--bad); }

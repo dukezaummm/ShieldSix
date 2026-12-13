@@ -38,6 +38,8 @@ export type Fmt = {
   bytes: (b: number) => string;
   mb: (mb: number) => string;
   dur: (s: number) => string;
+  /** tempo longo, em horas e minutos: 47 min, 1 h 12 min (abaixo de 1 min, em segundos) */
+  hm: (s: number) => string;
   clock: (s: number) => string;
   date: (iso: string) => string;
   datetime: (iso: string) => string;
@@ -61,6 +63,14 @@ function makeFmt(lang: Lang): Fmt {
       const m = Math.floor(tot / 60);
       const r = tot % 60;
       return m > 0 ? `${m} min ${String(r).padStart(2, "0")} s` : `${r} s`;
+    },
+    hm: (s) => {
+      const tot = Math.max(0, Math.round(s));
+      if (tot < 60) return `${tot} s`;
+      const mins = Math.round(tot / 60);
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return h > 0 ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
     },
     clock: (s) => {
       const m = Math.floor(s / 60);

@@ -181,6 +181,11 @@ pub struct SessionSummary {
     /// unknown time is None here (it cannot be told); unchanged keys repeat the start's.
     #[serde(default)]
     pub settings_effective: Option<QualitySettings>,
+    /// The real time played, in seconds: from the launcher opening the game to the game closing
+    /// (recorded when the run is saved). None: an older session or an imported log; the screens
+    /// fall back to `duration_s` (the measured windows).
+    #[serde(default)]
+    pub played_s: Option<f64>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
@@ -947,6 +952,7 @@ pub fn summarize(p: &LogParser, unlocker: Option<&UnlockerStatus>) -> Session {
         settings: p.start_settings.clone(),
         settings_changes,
         settings_effective,
+        played_s: None,
     };
     Session { summary, samples, stutter_times }
 }

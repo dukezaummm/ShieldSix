@@ -275,7 +275,8 @@ try {
     # C:\Users\<a Chinese sample name>, settings share.rs tests): those placeholders, and only those, are passed over;
     # the real user name, PC name and profile path above are still looked for everywhere
     $pathText = $text
-    if ($f.Extension -eq '.diff') { foreach ($fx in $FixtureUsers) { $pathText = $pathText.Replace($fx, '') } }
+    # case-insensitive: our own test fixtures write the placeholder as "Someone" too
+    if ($f.Extension -eq '.diff') { foreach ($fx in $FixtureUsers) { $pathText = [regex]::Replace($pathText, [regex]::Escape($fx), '', 'IgnoreCase') } }
     if ($f.Extension -in '.txt', '.ps1', '.cmd', '.ini', '.json', '.diff' -and $UsersPath.IsMatch($pathText)) { $bad.Add("$rel has a user folder path") }
   }
   if ($bad.Count) {

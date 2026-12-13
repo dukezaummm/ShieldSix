@@ -35,7 +35,7 @@ const PT: Txt = {
   row: {
     vcredist: {
       title: "Microsoft Visual C++ 2015-2022 (x64)",
-      help: "Bibliotecas da Microsoft (MSVCP140, VCRUNTIME140 e VCRUNTIME140_1) que o executável do jogo e as DLLs do pacote e do kit (FSR, Streamline, XeSS, XeLL, OptiScaler) carregam. Sem elas o jogo não abre. O pacote FULL traz cópias na pasta bin, que o Windows usa primeiro; instalado no Windows, o PC fica coberto mesmo se essas cópias sumirem. Mínimo {min}: o larp.exe 1.3.0 foi compilado com o MSVC 14.44.",
+      help: "Bibliotecas da Microsoft (MSVCP140, VCRUNTIME140 e VCRUNTIME140_1) que o executável do jogo e os arquivos do pacote e do kit (FSR, Streamline, XeSS, XeLL, OptiScaler) carregam. Sem elas o jogo não abre. O pacote FULL traz cópias na pasta do jogo, que o Windows usa primeiro; instalado no Windows, o PC fica coberto mesmo se essas cópias sumirem. Mínimo {min}: o executável do jogo foi compilado com essa versão.",
     },
     webview2: {
       title: "Microsoft Edge WebView2 Runtime",
@@ -43,16 +43,16 @@ const PT: Txt = {
     },
   },
   lineOk: "Instalado: {installed}.", lineMin: " Mínimo {min}.", lineAnyMin: " Se atualiza sozinho.",
-  lineBundled: "Não instalado no Windows. O jogo usa as cópias da pasta bin ({bundled}), então o jogo abre. Instalar no Windows é opcional.",
-  lineBundledOld: "No Windows: {installed}, mais antigo que {min}. O jogo usa as cópias da pasta bin ({bundled}), então o jogo abre. Atualizar é opcional.",
+  lineBundled: "Não instalado no Windows. O jogo usa as cópias da pasta do jogo ({bundled}), então o jogo abre. Instalar no Windows é opcional.",
+  lineBundledOld: "No Windows: {installed}, mais antigo que {min}. O jogo usa as cópias da pasta do jogo ({bundled}), então o jogo abre. Atualizar é opcional.",
   lineOld: "Instalado: {installed}, mais antigo que o mínimo {min}.",
-  lineMissing: { vcredist: "Não instalado e sem cópias na pasta bin: o jogo não abre.", webview2: "Não instalado." },
+  lineMissing: { vcredist: "Não instalado e sem cópias na pasta do jogo: o jogo não abre.", webview2: "Não instalado." },
   askOne: "Instalar {name}", askAll: "Instalar os runtimes que faltam",
   askSource: "O launcher baixa o instalador oficial da Microsoft, só deste endereço:",
   askCheck: "Antes de rodar, confere o tamanho do arquivo e a assinatura digital: precisa ser válida e de \"{pub}\". Se não for, nada roda.",
   askRun: "Roda em modo silencioso ({args}). O Windows vai pedir permissão de administrador.",
   askTemp: "O arquivo fica na pasta de dados do launcher (runtimes) só durante a instalação e é apagado depois. Nada é gravado na pasta do jogo.",
-  askBundled: "O jogo já abre com as cópias da pasta bin; isto instala no Windows também.",
+  askBundled: "O jogo já abre com as cópias da pasta do jogo; isto instala no Windows também.",
   askConfirm: "Baixar e instalar",
   gameOpen: "Feche o jogo antes de instalar.", kitBusy: "Uma ação do kit está rodando. Espere ela terminar.",
   results: {
@@ -79,7 +79,7 @@ const EN: Txt = {
   row: {
     vcredist: {
       title: "Microsoft Visual C++ 2015-2022 (x64)",
-      help: "Microsoft libraries (MSVCP140, VCRUNTIME140 and VCRUNTIME140_1) that the game executable and the package and kit DLLs (FSR, Streamline, XeSS, XeLL, OptiScaler) load. Without them the game does not start. The FULL package ships copies in the bin folder, which Windows uses first; installed in Windows, the PC stays covered even if those copies go missing. Minimum {min}: larp.exe 1.3.0 was built with MSVC 14.44.",
+      help: "Microsoft libraries (MSVCP140, VCRUNTIME140 and VCRUNTIME140_1) that the game executable and the package and kit files (FSR, Streamline, XeSS, XeLL, OptiScaler) load. Without them the game does not start. The FULL package ships copies in the game folder, which Windows uses first; installed in Windows, the PC stays covered even if those copies go missing. Minimum {min}: the game executable was built with that version.",
     },
     webview2: {
       title: "Microsoft Edge WebView2 Runtime",
@@ -87,16 +87,16 @@ const EN: Txt = {
     },
   },
   lineOk: "Installed: {installed}.", lineMin: " Minimum {min}.", lineAnyMin: " Updates itself.",
-  lineBundled: "Not installed in Windows. The game uses the copies in the bin folder ({bundled}), so the game starts. Installing in Windows is optional.",
-  lineBundledOld: "In Windows: {installed}, older than {min}. The game uses the copies in the bin folder ({bundled}), so the game starts. Updating is optional.",
+  lineBundled: "Not installed in Windows. The game uses the copies in the game folder ({bundled}), so the game starts. Installing in Windows is optional.",
+  lineBundledOld: "In Windows: {installed}, older than {min}. The game uses the copies in the game folder ({bundled}), so the game starts. Updating is optional.",
   lineOld: "Installed: {installed}, older than the minimum {min}.",
-  lineMissing: { vcredist: "Not installed and no copies in the bin folder: the game does not start.", webview2: "Not installed." },
+  lineMissing: { vcredist: "Not installed and no copies in the game folder: the game does not start.", webview2: "Not installed." },
   askOne: "Install {name}", askAll: "Install the missing runtimes",
   askSource: "The launcher downloads Microsoft's official installer, only from this address:",
   askCheck: "Before running it, it checks the file size and the digital signature: it must be valid and from \"{pub}\". If not, nothing runs.",
   askRun: "It runs in quiet mode ({args}). Windows will ask for administrator permission.",
   askTemp: "The file stays in the launcher's data folder (runtimes) only during the install and is deleted afterwards. Nothing is written to the game folder.",
-  askBundled: "The game already starts with the copies in the bin folder; this installs it in Windows too.",
+  askBundled: "The game already starts with the copies in the game folder; this installs it in Windows too.",
   askConfirm: "Download and install",
   gameOpen: "Close the game before installing.", kitBusy: "A kit action is running. Wait for it to finish.",
   results: {

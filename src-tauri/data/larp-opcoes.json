@@ -8685,8 +8685,8 @@
    "cli": null,
    "type": "enum",
    "values": "A..O ou 0..15 (uteis J..M)",
-   "default": "M",
-   "description": "Preset do modelo DLSS pedido ao NGX (K, L, M = transformer).",
+   "default": "K (o launcher pede K com DLSS em toda build; M continua pedivel)",
+   "description": "Preset do modelo DLSS pedido ao NGX (K, L, M = transformer). Padrao K, mais leve que o M; o M continua pedivel.",
    "read_at": "crates/larp-gpu/src/dlss.rs:901",
    "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
    "apply": "proxima abertura",
@@ -16450,7 +16450,9 @@
     "V26-03",
     "V26-04",
     "V26-05",
-    "VUP-39"
+    "VUP-39",
+    "PN-01",
+    "V70-G07"
    ],
    "default": "desligado",
    "description": "Substituicoes de shader opcionais (lote K): all ou um id; so com o pacote shader-replace da etapa Z.",
@@ -17745,6 +17747,1385 @@
    "experimental": true,
    "native_only": true,
    "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_TEX_READ_GIVE_BACK",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_TEX_READ_GIVE_BACK",
+   "env": "LARP_TEX_READ_GIVE_BACK",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Texturas liberadas no meio da leitura devolvem os bytes na hora a fila de envio (Clancy da609f0).",
+   "read_at": "crates/larp-gpu/src/texevents.rs read_give_back (lane-U 0.4.2 G1; 1/on liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "experimental: medir antes e depois",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_PIPELINE_STUCK_LIMIT",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_PIPELINE_STUCK_LIMIT",
+   "env": "LARP_PIPELINE_STUCK_LIMIT",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Com pipelines na fila e nenhuma montada por 180 s, o menu deixa de esperar por elas (larp-amd 3b762b79).",
+   "read_at": "crates/larp-gpu/src/pipeline/make.rs stuck_limit (lane-U 0.4.2 G1; 1/on liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "nenhum",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_ASYNC_COMPUTE",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_ASYNC_COMPUTE",
+   "env": "LARP_ASYNC_COMPUTE",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "A fila hospedeira das filas de compute do jogo vira uma fila D3D12 de compute; listas e barreiras do tipo compute (VODKA v0.7.0 #206). Recusado com LARP_ONE_QUEUE=1 e em Radeon RX 6000.",
+   "read_at": "crates/larp-gpu/src/queues.rs async_compute (lane-U 0.4.2 G2; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "pode subir o 1% low",
+    "latency": "nenhum"
+   },
+   "risk": "medio: experimental, muda a fila de compute",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_SECONDARY_BIAS",
+   "group": "Gráficos",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_SECONDARY_BIAS",
+   "env": "LARP_SECONDARY_BIAS",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "As texturas usam tambem o segundo bias de nivel do sampler, onde o titulo poe o do upscaler; nao soma com LARP_MIP_BIAS=auto/auto-soft.",
+   "read_at": "crates/larp-gpu/src/sampler.rs secondary_bias_on, mip_bias.rs upscaler_bias_given (lane-U 0.4.2 V1 #158; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "mais nitido",
+    "performance": "um pouco mais de banda de textura",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_ANISOTROPY",
+   "group": "Gráficos",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_ANISOTROPY",
+   "env": "LARP_ANISOTROPY",
+   "cli": null,
+   "type": "enum",
+   "values": [
+    "2",
+    "4",
+    "8",
+    "16"
+   ],
+   "default": "desligado",
+   "description": "Samplers que o titulo fez anisotropicos filtram pelo menos neste nivel (2 a 16); os outros ficam como feitos.",
+   "read_at": "crates/larp-gpu/src/sampler.rs anisotropy_floor, pipeline/samplers.rs host_anisotropy/raised_tag (lane-U 0.4.2 V1 #192; 2..16)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "mais nitido",
+    "performance": "16x custa um pouco de GPU",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "select",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_VIEW_SECOND_CHANCE",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_VIEW_SECOND_CHANCE",
+   "env": "LARP_VIEW_SECOND_CHANCE",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Passado o teto de views sem recurso, uma view pedida de novo ganha uma segunda chance antes de sair; teto e memoria iguais.",
+   "read_at": "crates/larp-gpu/src/descriptor.rs second_chance, entry_kept_again (lane-U 0.4.2 V1 #89; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "menos textura em baixa ao voltar a uma area",
+    "performance": "nenhum",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_DLAA_EXACT",
+   "group": "Upscaling e geração de quadros",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_DLAA_EXACT",
+   "env": "LARP_DLAA_EXACT",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "DLAA (DLSS na escala 1) no tamanho exato da saida (1920x1080, nao 1920x1072); escalados na grade de 16.",
+   "read_at": "crates/larp-gpu/src/dlss.rs dlaa_exact, render_side (lane-U 0.4.2 V1 #87; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "NVIDIA RTX com DLSS; build nativa etapa U",
+   "impact": {
+    "quality": "DLAA sem linhas esticadas",
+    "performance": "quase nenhum",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_NGX_MODE_BY_RECT",
+   "group": "Upscaling e geração de quadros",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_NGX_MODE_BY_RECT",
+   "env": "LARP_NGX_MODE_BY_RECT",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "O modo de qualidade com que a feature do DLSS e feita segue o retangulo ativo, nao o teto do contexto; refeita quando o modo muda.",
+   "read_at": "crates/larp-gpu/src/dlss.rs ngx_mode_by_rect, feature_quality (lane-U 0.4.2 V1 #86; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "NVIDIA RTX com DLSS; build nativa etapa U",
+   "impact": {
+    "quality": "DLSS no modo certo para a resolucao interna",
+    "performance": "nenhum",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_LOADING_SCREEN",
+   "group": "Idioma e HUD",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_LOADING_SCREEN",
+   "env": "LARP_LOADING_SCREEN",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Na espera inicial das pipelines, tela de carregamento centralizada (spinner, porcentagem real, carregados / total) no lugar da barra do topo; em jogo a barra fica igual.",
+   "read_at": "crates/larp-gpu/src/overlay/loading.rs enabled, pipeline/make.rs progress (lane-U 0.4.2 G4; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "nenhum",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_MOD_XINPUT",
+   "group": "Controle e DualSense",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_MOD_XINPUT",
+   "env": "LARP_MOD_XINPUT",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Mods de mods\\ (e subpastas) que leem o controle por XInput recebem XInputGetState/XInputGetStateEx/XInputGetCapabilities do emulador: slot com controle XInput real responde igual; slot vazio entrega o DualShock 4/DualSense (ou Nintendo) no layout Xbox, sem vibracao. O jogo e o larp seguem com o XInput original.",
+   "read_at": "crates/larp-hle/src/modules/gameinput/mod_xinput.rs enabled/install, apps/larp/src/mods.rs load_mods (lane-U 0.4.2 G5; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "nenhum",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_PERF_PANEL_LOOK",
+   "group": "Idioma e HUD",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_PERF_PANEL_LOOK",
+   "env": "LARP_PERF_PANEL_LOOK",
+   "cli": null,
+   "type": "enum",
+   "values": [
+    "shieldsix",
+    "classic"
+   ],
+   "default": "shieldsix",
+   "description": "Visual do painel de desempenho medio: shieldsix (cores do ShieldSix, numeros ciano, cantos arredondados, fundo metalico) ou classic (o de antes).",
+   "read_at": "crates/larp-gpu/src/overlay.rs classic_corner, Look::corner_shieldsix (lane-U 0.4.2 G4; classic volta o antigo, outro valor = shieldsix)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "nenhum",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "select",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_RT_KEEP_INDICES",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_RT_KEEP_INDICES",
+   "env": "LARP_RT_KEEP_INDICES",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Updates de RT reaproveitam os indices decodificados no build completo e estruturas compactadas deixam de pedir tamanho a cada quadro (LarpCity 245c7f9d, #164).",
+   "read_at": "crates/larp-gpu/src/rt.rs keep_indices_on (lane-U 0.4.2 G6; 1/on liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "experimental: medir antes e depois",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_LOOSE_TAKEN_CLIP",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_LOOSE_TAKEN_CLIP",
+   "env": "LARP_LOOSE_TAKEN_CLIP",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Janelas soltas de memoria do jogo recortadas longe de buffers ja tomados (VODKA 0.6.0 ec760fe, TF-33, #137).",
+   "read_at": "crates/larp-gpu/src/shadow.rs taken_clip (lane-U B2 #137; 1/on liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "experimental: medir antes e depois",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_MIPS_UNLOCK_READ",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_MIPS_UNLOCK_READ",
+   "env": "LARP_MIPS_UNLOCK_READ",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Niveis de textura ainda nao enviados sao copiados depois de soltar o lock das texturas (LarpCity 13d9b4f1, #129).",
+   "read_at": "crates/larp-gpu/src/mips.rs unlock_read (lane-U B2 #129; 1/on liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "experimental: medir antes e depois",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_MIPS_PRECREATE",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_MIPS_PRECREATE",
+   "env": "LARP_MIPS_PRECREATE",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Texturas de mip-drop/upgrade criadas fora da thread de submit (LarpCity PR #2694, GF-01).",
+   "read_at": "crates/larp-gpu/src/texevents.rs precreate_on (lane-U 0.4.2 G6; 1/on liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "experimental: medir antes e depois",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_KEEP_SR_LAYOUT",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_KEEP_SR_LAYOUT",
+   "env": "LARP_KEEP_SR_LAYOUT",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Layout SHADER_RESOURCE do jogo mantido no host em vez de GENERIC_READ, com compressao DCC/HTILE (LarpCity PR #5502, GF-06).",
+   "read_at": "crates/larp-gpu/src/barriers.rs keep_shader_resource (lane-U 0.4.2 G6; 1/on liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "experimental: medir antes e depois",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_RTSHADOW_WAVEWIDE",
+   "group": "Gráficos",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_RTSHADOW_WAVEWIDE",
+   "env": "LARP_RTSHADOW_WAVEWIDE",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Os dois programas das sombras locais RT de custo constante saem wave-wide (VODKA 0.7.0 V70-G03, #468). So a chave desses dois programas no cache muda.",
+   "read_at": "crates/larp-shader/src/emit/by_hash.rs OptIn::RtShadowWaveWide (lane-U 0.4.2 B5 #171; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "sombras locais sem quadrados",
+    "performance": "igual",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental, so as sombras locais RT",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_SSR_WAVEWIDE",
+   "group": "Gráficos",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_SSR_WAVEWIDE",
+   "env": "LARP_SSR_WAVEWIDE",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Os dois pre-passes de SSR saem wave-wide e duas leituras de LDS ficam dentro do grupo (VODKA 0.7.0 V70-G04, larp PR #4059). So a chave desses quatro programas no cache muda.",
+   "read_at": "crates/larp-shader/src/emit/by_hash.rs OptIn::SsrWaveWide (lane-U 0.4.2 B5 #154; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "reflexos sem quadradinhos",
+    "performance": "igual",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental, so os reflexos em espaco de tela",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_REFLECT_RULES",
+   "group": "Gráficos",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_REFLECT_RULES",
+   "env": "LARP_REFLECT_RULES",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Regras CODE + LDS_BYTES dos reflexos com GI Ultra: resolves temporais com 16 entradas por coluna (4608 bytes de LDS) e filtros espaciais gravando no texel (VODKA 0.7.0 V70-G02, LarpCity #5225, VODKA #902). So a chave desses quatro programas no cache muda. Conferir a orla (VODKA #1224).",
+   "read_at": "crates/larp-shader/src/emit/by_hash.rs OptIn::ReflectRules (lane-U 0.4.2 B5 #175; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "reflexos sem listras nem pontilhado com iluminacao no ultra",
+    "performance": "igual",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental, so os reflexos com iluminacao global no ultra",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_IEEE_MUL",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_IEEE_MUL",
+   "env": "LARP_IEEE_MUL",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Multiplicacoes legadas do console viram produto IEEE simples (LarpCity PR #5136). Em SWITCHES: ligar ou desligar retraduz todos os shaders uma vez.",
+   "read_at": "crates/larp-shader/src/emit/lower.rs ieee_mul (lane-U 0.4.2 B5 GF-02; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "igual, salvo pixels raros",
+    "performance": "pode subir alguns quadros",
+    "latency": "nenhum"
+   },
+   "risk": "medio: experimental, pode mudar pixels raros",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_MESH_FOLD32",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_MESH_FOLD32",
+   "env": "LARP_MESH_FOLD32",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Mesh shaders sem troca entre lanes rodam como uma wave de 32 em placas de waves de 32 (LarpCity PR #5449). Em SWITCHES: ligar ou desligar retraduz todos os shaders uma vez.",
+   "read_at": "crates/larp-shader/src/emit/lower.rs mesh_fold32 (lane-U 0.4.2 B5 GF-03; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "igual",
+    "performance": "pode subir alguns quadros",
+    "latency": "nenhum"
+   },
+   "risk": "medio: experimental, muda a geometria em NVIDIA e Intel",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_PACKED_STORE_I32",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_PACKED_STORE_I32",
+   "env": "LARP_PACKED_STORE_I32",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "image_store de palavra empacotada vira textureStore.i32 com view U32 (GF-27, LarpCity PR #2098). Em SWITCHES: ligar ou desligar retraduz todos os shaders uma vez.",
+   "read_at": "crates/larp-shader/src/emit/lower.rs packed_store_i32 (lane-U 0.4.2 B5T GF-27; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "sem manchas pretas no antisserrilhado e no desfoque",
+    "performance": "nenhum",
+    "latency": "nenhum"
+   },
+   "risk": "medio: experimental, muda como algumas texturas sao gravadas",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_NORM_SPLIT",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_NORM_SPLIT",
+   "env": "LARP_NORM_SPLIT",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Codigos normalizados de ate 16 bits convertidos por FMad em duas operacoes (UM-43, LarpCity fd9ea6be). Em SWITCHES: ligar ou desligar retraduz todos os shaders uma vez.",
+   "read_at": "crates/larp-shader/src/emit/lower.rs norm_split (lane-U 0.4.2 B5T UM-43; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "igual",
+    "performance": "pode subir alguns quadros",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_EXEC_LOAD_SKIPS",
+   "group": "Gráficos",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_EXEC_LOAD_SKIPS",
+   "env": "LARP_EXEC_LOAD_SKIPS",
+   "cli": null,
+   "type": "enum",
+   "values": [
+    "0",
+    "1",
+    "all"
+   ],
+   "default": "desligado",
+   "description": "Pulos s_cbranch_execz sobre loads escalares viram codigo predicado (GF-26, LarpCity PR #2978); 1 so a familia de terreno em host wave32, all todo programa elegivel. Em SWITCHES: ligar ou desligar retraduz todos os shaders uma vez.",
+   "read_at": "crates/larp-shader/src/emit/lower.rs exec_load_skips (lane-U 0.4.2 B5T GF-26; 1/on/true/yes ou all)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "terreno do litoral sem lencol esticado",
+    "performance": "nenhum",
+    "latency": "nenhum"
+   },
+   "risk": "medio: experimental, all mexe em mais efeitos",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "select",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_FMA_SPLIT",
+   "group": "Gráficos",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_FMA_SPLIT",
+   "env": "LARP_FMA_SPLIT",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "v_fma_f32, v_fmaak, v_fmamk e v_fmac viram fmul e fadd separados em todo programa (NI-12, ideia do VODKA PR #1225). Em SWITCHES: ligar ou desligar retraduz todos os shaders uma vez.",
+   "read_at": "crates/larp-shader/src/emit/lower.rs fma_split (lane-U 0.4.2 B5T NI-12; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "sombras no rosto sem quadrados em NVIDIA",
+    "performance": "pode custar alguns quadros",
+    "latency": "nenhum"
+   },
+   "risk": "medio: experimental, vale para todos os efeitos",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_PHI_BATCH_RETRY",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_PHI_BATCH_RETRY",
+   "env": "LARP_PHI_BATCH_RETRY",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Retry de phi em lote na primeira traducao (#153 / GF-09, LarpCity PR #3426); desligado: um retry por phi como antes. Em SWITCHES: ligar ou desligar retraduz todos os shaders uma vez.",
+   "read_at": "crates/larp-shader/src/emit/lower.rs phi_batch_retry (lane-U 0.4.2 J2 #153; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "igual",
+    "performance": "primeira preparacao dos efeitos mais rapida",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_RECT_NO_GS",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_RECT_NO_GS",
+   "env": "LARP_RECT_NO_GS",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Retangulos do tiled lighting e da grade do DoF sem geometry shader nem input layout (0.4.2 #2 parcial, VODKA 0.7.0 zero-GS).",
+   "read_at": "crates/larp-gpu/src/shader_replace.rs rect_no_gs (lane-U 0.4.2 B5R #2; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "pode subir alguns quadros",
+    "latency": "nenhum"
+   },
+   "risk": "medio: experimental, muda o desenho da iluminacao",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_ALIAS_HDR_SPLIT",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_ALIAS_HDR_SPLIT",
+   "env": "LARP_ALIAS_HDR_SPLIT",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Membros HDR float 2D de formatos diferentes no pool de alias so se sobrepoem com todas as paginas em comum (VODKA 0.7.0 #729).",
+   "read_at": "crates/larp-gpu/src/poolheap.rs hdr_split (lane-U 0.4.2 B5 #184; 1/on/true/yes liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "vegetacao e agua sem brilhos nas bordas",
+    "performance": "um pouco mais de VRAM",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_COMPARE_RUNS",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_COMPARE_RUNS",
+   "env": "LARP_COMPARE_RUNS",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Pedacos declarados de um buffer que se tocam dividem um compare e um conjunto de flags (LarpCity 336c1906, #3392).",
+   "read_at": "crates/larp-gpu/src/host.rs compare_runs (lane-U 0.4.2 B5 #176; 1/on liga)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "experimental: medir antes e depois",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "experimental": true,
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
+   "source": "settings.ini",
+   "file": "data\\<id>\\settings.ini (id 7952987A); secao [picture] ou [untested]; F10 grava aqui",
+   "cli": null,
+   "precedence": "env (se a opcao tem variavel) > settings.ini (F10 escreve o mesmo arquivo) > valor do titulo/padrao da camada",
+   "apply": "proxima abertura",
+   "gpu": "qualquer",
+   "developer": false,
+   "f10": "F10 > Imagem (Picture)",
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "owner": "free",
+   "current": "default",
+   "id": "settings:depth_of_field",
+   "group": "Gráficos",
+   "key": "depth_of_field",
+   "env": "LARP_DEPTH_OF_FIELD",
+   "type": "enum",
+   "values": [
+    "off",
+    "on"
+   ],
+   "default": "on (do titulo)",
+   "description": "Profundidade de campo (desfoque do que esta longe ou fora de foco); off: os programas do circulo de confusao sao traduzidos com ele 0 (0.4.2 #24, VODKA 0.7.0 / Darner).",
+   "read_at": "crates/larp-game/src/settings.rs Target::PostFx(DepthOfField) (lane-U 0.4.2 B5R #24); larp-gpu shader_cache ask_depth_of_field",
+   "impact": {
+    "quality": "off = sem desfoque de distancia",
+    "performance": "off pode aliviar a placa",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "ui": "segmented",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela",
+   "experimental": true
+  },
+  {
+   "source": "settings.ini",
+   "file": "data\\<id>\\settings.ini (id 7952987A); secao [picture] ou [untested]; F10 grava aqui",
+   "cli": null,
+   "precedence": "env (se a opcao tem variavel) > settings.ini (F10 escreve o mesmo arquivo) > valor do titulo/padrao da camada",
+   "apply": "proxima abertura",
+   "gpu": "qualquer",
+   "developer": false,
+   "f10": "F10 > Imagem (Picture)",
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "owner": "free",
+   "current": "default",
+   "id": "settings:heat_haze",
+   "group": "Gráficos",
+   "key": "heat_haze",
+   "env": "LARP_HEAT_HAZE",
+   "type": "enum",
+   "values": [
+    "off",
+    "on"
+   ],
+   "default": "on (do titulo)",
+   "description": "Distorcao de calor; off: os programas HeatHaze tomam o caminho sem ondulacao, a nevoa da distancia fica (0.4.2 #24).",
+   "read_at": "crates/larp-game/src/settings.rs Target::PostFx(HeatHaze) (lane-U 0.4.2 B5R #24); larp-gpu shader_cache ask_heat_haze",
+   "impact": {
+    "quality": "off = sem ondulacao de calor",
+    "performance": "nenhum",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "ui": "segmented",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela",
+   "experimental": true
+  },
+  {
+   "source": "settings.ini",
+   "file": "data\\<id>\\settings.ini (id 7952987A); secao [picture] ou [untested]; F10 grava aqui",
+   "cli": null,
+   "precedence": "env (se a opcao tem variavel) > settings.ini (F10 escreve o mesmo arquivo) > valor do titulo/padrao da camada",
+   "apply": "proxima abertura",
+   "gpu": "qualquer",
+   "developer": false,
+   "f10": "F10 > Imagem (Picture)",
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "owner": "free",
+   "current": "default",
+   "id": "settings:dark_edges",
+   "group": "Gráficos",
+   "key": "dark_edges",
+   "env": "LARP_DARK_EDGES",
+   "type": "enum",
+   "values": [
+    "off",
+    "on"
+   ],
+   "default": "on (do titulo)",
+   "description": "Bordas escuras da tela; off: tira o gradiente da tela na composicao e na grade de exposicao local (0.4.2 #24).",
+   "read_at": "crates/larp-game/src/settings.rs Target::PostFx(DarkEdges) (lane-U 0.4.2 B5R #24); larp-gpu shader_cache ask_dark_edges",
+   "impact": {
+    "quality": "off = bordas da tela sem escurecer",
+    "performance": "nenhum",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: experimental",
+   "ui": "segmented",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela",
+   "experimental": true
   }
  ],
  "internal_not_options": [

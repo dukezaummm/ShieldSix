@@ -68,17 +68,17 @@ const PT: PageTxt = {
       ok: "NVIDIA {version}.", old: "NVIDIA {version}: anterior ao {min}. Atualize pelo app NVIDIA ou pelo site da NVIDIA.",
       other: "Versão {version}.", unknown: "Não deu para ler a versão do driver.",
     } },
-    pagefile: { title: "Arquivo de paginação", help: "Memória extra no disco que o Windows usa quando a RAM acaba. O preparo dos shaders e o jogo podem fechar sozinhos (0xC0000005, 0xC0000409) sem ela. O ideal é deixar \"gerenciado pelo sistema\".", codes: {
+    pagefile: { title: "Arquivo de paginação", help: "Memória extra no disco que o Windows usa quando a RAM acaba. O preparo dos shaders e o jogo podem fechar sozinhos sem ela. O ideal é deixar \"gerenciado pelo sistema\".", codes: {
       managed: "Gerenciado pelo sistema.", custom: "Tamanho fixo, até {max_gb} GB.",
       small: "Tamanho fixo e pequeno (até {max_gb} GB). Deixe gerenciado pelo sistema.", off: "Desligado. O jogo precisa dele: fechamentos sozinho são prováveis.",
       unknown: "Não deu para ler.",
     } },
-    heap: { title: "Heap de shader da NVIDIA", help: "O driver da NVIDIA guarda os shaders num espaço de 512 MB por padrão. No jogo isso causa o erro 0x887A0005 (dispositivo perdido). O perfil \"Larp (shader heap)\" sobe para 1024 MB (placas até 10 GB) ou 2048 MB (12 GB ou mais).", codes: {
+    heap: { title: "Heap de shader da NVIDIA", help: "O driver da NVIDIA guarda os shaders num espaço de 512 MB por padrão. No jogo isso pode fechar o jogo com erro da placa de vídeo. O perfil \"Larp (shader heap)\" sobe para 1024 MB (placas até 10 GB) ou 2048 MB (12 GB ou mais).", codes: {
       ok: "{mb} MB para o jogo.", low: "{mb} MB: pouco. Recomendado {rec} MB.",
       default: "No padrão do driver (512 MB). Recomendado {rec} MB.", unknown: "Não deu para ler (o driver NVIDIA não respondeu à consulta).",
       no_larp: "Escolha a pasta do jogo para conferir.",
     } },
-    gpu_pref: { title: "Placa de alto desempenho para o jogo", help: "Este PC tem mais de uma placa de vídeo. Sem a preferência \"Alto desempenho\" nas Configurações de gráficos do Windows, o jogo pode abrir na integrada (muito lento ou 0xC0000409).", codes: {
+    gpu_pref: { title: "Placa de alto desempenho para o jogo", help: "Este PC tem mais de uma placa de vídeo. Sem a preferência \"Alto desempenho\" nas Configurações de gráficos do Windows, o jogo pode abrir na integrada (muito lento ou fechando sozinho).", codes: {
       ok: "Alto desempenho.", not_set: "Não definida ({adapters} placas neste PC). Em Configurações > Sistema > Tela > Gráficos, escolha Alto desempenho para o jogo.",
     } },
     hags: { title: "Agendamento de GPU acelerado por hardware", help: "Opção do Windows (HAGS). A geração de quadros do DLSS só funciona com ela ligada. Fica em Configurações > Sistema > Tela > Gráficos; vale depois de reiniciar.", codes: {
@@ -98,7 +98,7 @@ const PT: PageTxt = {
       disk_low: "Só {disk_free_gb} GB livres no disco {drive} (cache de shaders). Deixe pelo menos 20 GB.",
       disk_critical: "Quase sem espaço: {disk_free_gb} GB livres no disco {drive}. O cache de shaders pode falhar.",
     } },
-    folders: { title: "Pastas da build e do jogo", help: "A pasta da build do ShieldSix e a pasta da sua cópia do jogo que o game-dir.txt aponta (com o game_scarlett_master.exe). Troque em Sobre.", codes: {
+    folders: { title: "Pastas da build e do jogo", help: "A pasta da build do ShieldSix e a pasta da sua cópia do jogo que ela usa (com o game_scarlett_master.exe). Troque em Sobre.", codes: {
       ok: "As duas pastas estão certas.", larp_none: "Pasta do jogo não escolhida. Escolha em Sobre.",
       larp_gone: "A pasta do jogo escolhida está incompleta. Reinstale o ShieldSix.",
       game_none: "Pasta do jogo não configurada (game-dir.txt). Escolha em Sobre.",
@@ -106,6 +106,8 @@ const PT: PageTxt = {
       game_exe_cloud: "O game_scarlett_master.exe em {game} está só na nuvem (OneDrive, arquivo sob demanda). Marque a pasta como \"Sempre manter neste dispositivo\" ou copie o jogo para fora do OneDrive.",
       game_exe_small: "O game_scarlett_master.exe em {game} tem menos de 1 MB: não é o programa do jogo. Copie o dump do jogo de novo.",
       game_files: "Faltam arquivos do jogo em {game}: {missing}. O jogo para na abertura sem eles: copie o dump de novo.",
+      game_exe_unreadable: "A pasta {game} não tem uma cópia do jogo que o ShieldSix consegue abrir. Escolha a pasta da sua cópia do jogo em Sobre.",
+      game_bracket: "O caminho {game} tem [ ou ]: o jogo não abre assim. Renomeie a pasta (sem colchetes) e escolha de novo em Sobre.",
     } },
   },
 };
@@ -144,17 +146,17 @@ const EN: PageTxt = {
       ok: "NVIDIA {version}.", old: "NVIDIA {version}: older than {min}. Update through the NVIDIA app or NVIDIA's site.",
       other: "Version {version}.", unknown: "Could not read the driver version.",
     } },
-    pagefile: { title: "Paging file", help: "Extra memory on disk Windows uses when RAM runs out. Shader preparation and the game can close by themselves (0xC0000005, 0xC0000409) without it. Best left \"system managed\".", codes: {
+    pagefile: { title: "Paging file", help: "Extra memory on disk Windows uses when RAM runs out. Shader preparation and the game can close by themselves without it. Best left \"system managed\".", codes: {
       managed: "System managed.", custom: "Fixed size, up to {max_gb} GB.",
       small: "Fixed and small (up to {max_gb} GB). Set it to system managed.", off: "Turned off. The game needs it: crashes are likely.",
       unknown: "Could not be read.",
     } },
-    heap: { title: "NVIDIA shader heap", help: "NVIDIA's driver keeps shaders in a 512 MB space by default. In the game that causes 0x887A0005 (device lost). The \"Larp (shader heap)\" profile raises it to 1024 MB (cards up to 10 GB) or 2048 MB (12 GB or more).", codes: {
+    heap: { title: "NVIDIA shader heap", help: "NVIDIA's driver keeps shaders in a 512 MB space by default. In the game that can close it with a graphics card error. The \"Larp (shader heap)\" profile raises it to 1024 MB (cards up to 10 GB) or 2048 MB (12 GB or more).", codes: {
       ok: "{mb} MB for the game.", low: "{mb} MB: too little. Recommended {rec} MB.",
       default: "At the driver's default (512 MB). Recommended {rec} MB.", unknown: "Could not be read (the NVIDIA driver did not answer the query).",
       no_larp: "Choose the game folder to check it.",
     } },
-    gpu_pref: { title: "High performance GPU for the game", help: "This PC has more than one graphics card. Without the \"High performance\" preference in Windows graphics settings the game may start on the integrated one (very slow, or 0xC0000409).", codes: {
+    gpu_pref: { title: "High performance GPU for the game", help: "This PC has more than one graphics card. Without the \"High performance\" preference in Windows graphics settings the game may start on the integrated one (very slow, or closing by itself).", codes: {
       ok: "High performance.", not_set: "Not set ({adapters} cards in this PC). In Settings > System > Display > Graphics, choose High performance for the game.",
     } },
     hags: { title: "Hardware-accelerated GPU scheduling", help: "A Windows option (HAGS). DLSS frame generation only works with it on. It is in Settings > System > Display > Graphics; applies after a restart.", codes: {
@@ -174,7 +176,7 @@ const EN: PageTxt = {
       disk_low: "Only {disk_free_gb} GB free on drive {drive} (shader cache). Keep at least 20 GB.",
       disk_critical: "Almost full: {disk_free_gb} GB free on drive {drive}. The shader cache can fail.",
     } },
-    folders: { title: "Build and game folders", help: "The ShieldSix build folder and the folder of your copy of the game that game-dir.txt names (with game_scarlett_master.exe). Change them in About.", codes: {
+    folders: { title: "Build and game folders", help: "The ShieldSix build folder and the folder of your copy of the game it uses (with game_scarlett_master.exe). Change them in About.", codes: {
       ok: "Both folders are fine.", larp_none: "No game folder chosen. Choose it in About.",
       larp_gone: "The chosen game folder is incomplete. Reinstall ShieldSix.",
       game_none: "Game folder not set (game-dir.txt). Choose it in About.",
@@ -182,6 +184,8 @@ const EN: PageTxt = {
       game_exe_cloud: "game_scarlett_master.exe in {game} is only in the cloud (OneDrive files on demand). Set the folder to \"Always keep on this device\" or copy the game out of OneDrive.",
       game_exe_small: "game_scarlett_master.exe in {game} is under 1 MB: it is not the game's program. Copy the game dump again.",
       game_files: "Game files missing in {game}: {missing}. The game stops at start without them: copy the dump again.",
+      game_exe_unreadable: "The folder {game} has no copy of the game ShieldSix can open. Choose the folder of your copy of the game in About.",
+      game_bracket: "The path {game} has [ or ]: the game does not start like that. Rename the folder (no brackets) and choose it again in About.",
     } },
   },
 };

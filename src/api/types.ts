@@ -29,6 +29,8 @@ export type AppInfo = {
   vram_mb: number | null;
   /** placa integrada (memoria compartilhada): sem geracao de quadros recomendada */
   gpu_integrated: boolean;
+  /** todas as placas de verdade (nome, em ordem, sem repetir): o par do notebook ou a integrada do processador */
+  gpus?: string[];
   cpu: string;
   threads: number;
   /** nucleos fisicos (0 quando o Windows nao disse) */
@@ -90,7 +92,22 @@ export type Prefs = {
   save_backup?: boolean;
   /** pasta do LarpCity que um ShieldSix antigo usava (so lida: saves e cache) */
   legacy_larp_dir?: string | null;
+  /** manda o relatorio de crash ao time sozinho (padrao ligado; ausente = ligado) */
+  crash_reports?: boolean;
+  /** "Ray tracing" (rt.rs): auto segue o modo do upscaler, on, off. So o rt_set_mode grava. */
+  rt_mode?: RtMode;
 };
+export type RtMode = "auto" | "on" | "off";
+
+/** Relatorios ao time (report.rs): available = o webhook veio na build (sem ele nao ha botao nem envio). */
+export type ReportInfo = { available: boolean; crash_reports: boolean; queued: number };
+/** O que houve com o relatorio de um crash: sent (enviado) ou queued (na fila, vai quando houver internet). */
+export type CrashReportState = { id: string; state: "sent" | "queued" };
+/** Botao de feedback: tipo, mensagem, contato opcional, logs e ate 3 imagens (base64 ou data URL, PNG/JPG). */
+export type FeedbackKind = "bug" | "idea" | "other";
+export type FeedbackIn = { kind: FeedbackKind; message: string; contact: string | null; include_logs: boolean; images: { data: string }[]; test?: boolean };
+/** files = imagens e logs foram junto (false: o servidor recusou e foi so o texto). */
+export type FeedbackSent = { files: boolean };
 
 export type CheckLevel = "ok" | "warn" | "fail" | "info";
 export type Check = { level: CheckLevel; text: string };
@@ -298,6 +315,8 @@ export type SessionSummary = {
   label: string;
   started_at: string;
   duration_s: number;
+  /** tempo jogado de verdade (abertura ate o fechamento do jogo), em s; ausente em sessoes antigas */
+  played_s?: number | null;
   build: string | null;
   tech: { upscaler: string | null; frame_generator: string | null; recording_threads: number | null };
   fps_avg: number;
@@ -400,17 +419,32 @@ export type LauncherUpdate = {
 };
 export type LauncherProgress = { bytes: number; total: number };
 
-export type PathWhich = "larp" | "kit" | "logs" | "sessions" | "docs" | "music";
+export type PathWhich = "larp" | "kit" | "logs" | "sessions" | "docs" | "music" | "game";
 
 // ---------- primeira execucao (assistente) ----------
 export type LarpFound = { dir: string; version: string | null; kit_found: boolean; configured: boolean };
 export type LarpDetect = { found: LarpFound | null; others: string[]; elapsed_ms: number; timed_out: boolean };
 /** exe = game_scarlett_master.exe (obrigatorio); config = MicrosoftGame.config (opcional). */
-export type GameCheck = { dir: string; exe: boolean; config: boolean; valid: boolean };
+/**
+ * Por que a pasta do jogo nao serve (onboard::verify e status no Rust):
+ * bracket ([ ou ] no caminho), exe_missing, exe_cloud (so na nuvem), exe_small (menos de 1 MB),
+ * exe_unreadable (nao abre ou nao e programa x64), files_missing (ver GameCheck.missing),
+ * launch_unreadable (game-dir.txt num formato que o script nao le), not_set.
+ */
+export type GameProblem =
+  | "bracket" | "exe_missing" | "exe_cloud" | "exe_small" | "exe_unreadable" | "files_missing" | "launch_unreadable" | "not_set";
+/** valid = sem problem: o jogo pode abrir desta pasta. */
+export type GameCheck = {
+  dir: string; exe: boolean; config: boolean; valid: boolean;
+  problem: GameProblem | null;
+  /** so com problem "files_missing": os arquivos que faltam ("appdata0.rpf, ...") */
+  missing: string | null;
+};
 export type GameDirStatus = {
   larp_dir: string | null; file: string | null; file_exists: boolean; saved: string | null; saved_check: GameCheck | null;
 };
-export type GameDetect = { status: GameDirStatus; candidates: GameCheck[]; elapsed_ms: number; timed_out: boolean };
+/** Sem busca no disco: candidates = a pasta salva quando valida; rejected = a salva quando nao passa (com problem). */
+export type GameDetect = { status: GameDirStatus; candidates: GameCheck[]; rejected: GameCheck[]; elapsed_ms: number; timed_out: boolean };
 export type GameDirSaved = { status: GameDirStatus; changed: boolean; backup: string | null };
 
 // ---------- mods (pacotes opcionais do kit: DUKE-LARP-XESS\Mods\<id>) ----------
@@ -465,9 +499,12 @@ export type ModRemote = {
   launcher_ok: boolean; larp_any: boolean; larp_compat: string[]; bytes: number; newer_than_kit: boolean; update: boolean;
 };
 /** Estado do catalogo: configurado, quando foi lido, offline (stale = usando a copia guardada). Nunca vira toast de erro. */
-export type ModCatalogStatus = { configured: boolean; checked_at: string | null; stale: boolean; error: string | null; skipped: string[] };
+/** error_kind: "offline" | "not_found" | "rate" | "other"; seeded: sem copia lida da rede, a lista embutida no launcher esta em uso. */
+export type ModCatalogStatus = { configured: boolean; checked_at: string | null; stale: boolean; error: string | null; skipped: string[]; error_kind?: string | null; seeded?: boolean };
 export type ModCatalogInfo = { catalog: ModCatalogStatus; updates: string[] };
 /** larp_version: a da build pelo hash (oficial ou nativa), null na personalizada; build_custom: compatibilidade nao verificada nesta build (aviso, nunca bloqueio). */
+/** O release do autor do Lafy, sem endereco nem nome do dono: com zip instala pelo catalogo; sem zip, o instalador dele. */
+export type LafyView = { version: string; has_zip: boolean; has_installer: boolean; installer_bytes: number; installer_checked: boolean };
 export type ModsList = { kit_found: boolean; larp_version: string | null; build_custom?: boolean; packages: ModPackage[]; errors: string[]; catalog: ModCatalogStatus };
 /** ActionResult + o que foi copiado, guardado, deixado e restaurado; `mod` = o pacote como ficou. */
 /** Arquivo que ficou na remocao porque outro mod instalado usa o mesmo arquivo (`with` = titulos). */
@@ -572,6 +609,22 @@ export type GameExit = {
   session_id: string | null;
   /** o jogo nem abriu (launch.ps1 falhou): texto em PT, varias linhas; a primeira e o resumo */
   error?: string | null;
+  /** o larp.exe rodou mas fechou em menos de 20 s sem mostrar a janela */
+  early?: EarlyExit | null;
+};
+/** Jogo que fechou ao abrir: o motivo mais concreto primeiro (pasta, causa conhecida, ultimo erro do log). */
+export type EarlyExit = {
+  secs: number;
+  /** problema atual da pasta do jogo salva, quando tem */
+  problem: GameProblem | null;
+  /** so com problem "files_missing": os arquivos que faltam */
+  missing?: string | null;
+  /** causa conhecida do relatorio de crash ("pagefile", "d3d12_runtime", ...) */
+  hint: string | null;
+  /** ultima linha de erro do play.log desta sessao (pastas do usuario apagadas) */
+  detail: string | null;
+  /** a mensagem inteira em PT, como saiu no log do launcher */
+  message: string;
 };
 
 export type EventMap = {
@@ -581,9 +634,15 @@ export type EventMap = {
   "game-exit": GameExit;
   /** o jogo fechou com erro (ou ficou sem janela): relatorio gravado, cartao calmo no Inicio */
   "game-crash": CrashBrief;
+  /** o relatorio do crash foi enviado ao time (ou ficou na fila sem internet) */
+  "crash-report": CrashReportState;
   "launcher-update-progress": LauncherProgress;
   /** a build do ShieldSix foi posta (ou conferida) na pasta e as preferencias apontam para ela */
   "dist-synced": DistStatus;
+  /** "Sair" da bandeja com o jogo aberto: a janela voltou e a tela pergunta antes */
+  "quit-ask": null;
+  /** o launcher voltou da bandeja quando o jogo fechou: a tela vai para o Inicio */
+  "show-home": null;
 };
 export type EventName = keyof EventMap;
 
@@ -633,6 +692,8 @@ export type DistStatus = {
   cpu_ok: boolean; cpu_lacks: string[]; problem: string | null; health: RootHealth | null;
   /** por que o kit nao conseguiu se preparar sozinho na pasta (texto PT do backend; o proximo perfil tenta de novo). null: tudo certo */
   kit_error: string | null;
+  /** o kit faltando depois da abertura: copia falhou (note = motivo), sumiu logo depois (antivirus) ou nao ha kit. null: kit no lugar */
+  kit_place?: { code: "failed" | "vanished" | "missing"; note: string | null } | null;
 };
 export type SyncReport = { up_to_date: boolean; written: number; removed: number; seeded: number; build: string };
 export type CacheMove = { moved_files: number; moved_mb: number; now: string };
@@ -661,7 +722,13 @@ export type MySetup = {
   gpu: string; vendor: string; vram_mb: number | null; integrated: boolean; driver: string | null;
   cpu: string; threads: number; cpu_ok: boolean; cpu_lacks: string[]; ram_gb: number; ram_low: boolean;
   techs: SetupTech[];
+  /** DirectX Raytracing da placa ("1.1"); null quando nao lido ou sem suporte */
+  dxr?: string | null;
 };
+/** A tela onde o launcher esta (tela Tela do assistente): nome do monitor (EDID, null sem nome), tamanho e Hz atuais. */
+export type DisplayInfo = { name: string | null; width: number; height: number; hz: number };
+/** Upscaler da tela Tela: DLSS, FSR, o do jogo (off) ou o padrao da camada (default: DLSS onde a placa tem, senao FSR). */
+export type ScreenUpscaler = "dlss" | "fsr" | "off" | "default";
 /** O heap de shader da NVIDIA lido agora (larp.exe nv-profile da build, so consulta). */
 export type HeapRead = {
   nvidia: boolean;
@@ -688,6 +755,9 @@ export type Commands = {
   heap_read: { args: NoArgs; ret: HeapRead };
   /** "Meu Setup": placa, processador, RAM e o veredito de cada tecnologia. So leitura. */
   my_setup: { args: NoArgs; ret: MySetup };
+  display_info: { args: NoArgs; ret: DisplayInfo | null };
+  /** tela Tela do assistente ao Concluir: null = nao mexe (saida em settings.ini, taxa em options.ini, upscaler em settings.ini) */
+  onboard_screen_apply: { args: { resolution: string | null; frameRate: string | null; upscaler: ScreenUpscaler | null }; ret: OptionsStatus };
   kit_bundle_info: { args: NoArgs; ret: KitBundle };
   /** zip null = o kit que vem com o launcher (SHA-256 obrigatorio) */
   kit_install: { args: { zip: string | null; setup: boolean }; ret: KitInstall };
@@ -700,6 +770,8 @@ export type Commands = {
   open_path: { args: { which: PathWhich }; ret: null };
   open_url: { args: { url: string }; ret: null };
   open_defender_settings: { args: NoArgs; ret: null };
+  /** "Sair mesmo assim" do aviso da bandeja: fecha o launcher (o jogo continua aberto) */
+  quit_app: { args: NoArgs; ret: null };
   export_pdf: { args: { path: string }; ret: PdfExported };
   /** Markdown com os dados brutos da sessao; `live` = a sessao em andamento da tela (sai como parcial). */
   export_md: { args: { id: string; path: string; live: Session | null }; ret: PdfExported };
@@ -751,6 +823,10 @@ export type Commands = {
   mods_catalog: { args: { force: boolean }; ret: ModCatalogInfo };
   /** Baixa a versao do catalogo (tamanho e SHA-256 conferidos) e instala por cima; falha = tudo volta. */
   mods_update: { args: { id: string }; ret: ModResult };
+  /** Lafy Music no release do autor (cache; force pergunta ao GitHub agora). null: nunca lido. */
+  lafy_upstream: { args: { force: boolean }; ret: LafyView | null };
+  /** Depois da confirmacao: baixa o instalador do autor, confere e abre. */
+  lafy_installer_open: { args: NoArgs; ret: string };
   /** Volta para a versao guardada pela ultima atualizacao. */
   mods_rollback: { args: { id: string }; ret: ModResult };
   /** PC Setup: checagens so de leitura do PC (nada muda; o heap se corrige por set_heap). */
@@ -771,6 +847,8 @@ export type Commands = {
   /** Passo "Controle" da configuracao inicial: controles ligados agora (HID, so leitura) e, para um
    *  PlayStation, o SDL3 do kit (versao, origem, sha256, onde esta). */
   pad_detect: { args: NoArgs; ret: PadDetect };
+  /** So os controles ligados agora (aba Mods: atalhos no tipo do controle). */
+  pads_now: { args: NoArgs; ret: Pad[] };
   /** No clique: o kit instala o SDL3.dll dele (registro antes, copia conferida, nunca por cima de outro)
    *  ou tira a copia dele pelo hash (a pasta volta como estava). */
   padsdl_set: { args: { on: boolean }; ret: ActionResult };
@@ -792,6 +870,8 @@ export type Commands = {
   options_status: { args: NoArgs; ret: OptionsStatus };
   /** Grava uma opcao (valor da lista branca do catalogo; jogo fechado; copia + valor anterior guardados). */
   options_set: { args: { id: string; value: string }; ret: OptionsStatus };
+  /** "Ray tracing": guarda a escolha e ja ajusta as linhas de ray tracing do settings.ini (e LARP_RT na etapa U). */
+  rt_set_mode: { args: { mode: RtMode }; ret: OptionsStatus };
   /** "default": padrao do LARP; "previous": desfaz a ultima mudanca do launcher. Uma opcao ou um grupo. */
   options_reset: { args: { ids: string[]; mode: "default" | "previous" }; ret: OptionsStatus };
   /** Varias opcoes de uma vez (predefinicao, limite de FPS): tudo ou nada, cada arquivo copiado e gravado uma vez. */
@@ -820,6 +900,10 @@ export type Commands = {
   /** Texto do relatorio de erro (para Copiar). */
   crash_report_text: { args: { id: string }; ret: string };
   crash_report_open: { args: { id: string }; ret: null };
+  /** Relatorios ao time: ha webhook, o ajuste e quantos crashes esperam na fila. */
+  report_info: { args: NoArgs; ret: ReportInfo };
+  /** Envia o feedback. Erros sao codigos: feedback:off, feedback:rate:<s>, feedback:offline, feedback:refused, feedback:empty, feedback:image. */
+  feedback_send: { args: { input: FeedbackIn }; ret: FeedbackSent };
 };
 export type CommandName = keyof Commands;
 export type Args<K extends CommandName> = Commands[K]["args"];
@@ -864,8 +948,12 @@ export type HwRec = {
   rebar: boolean | null;
   /** settings.ini crowd_density e traffic_density ("75%") num processador com menos de 8 threads; null: 100% do jogo. */
   world_density: string | null;
+  /** Linhas de imagem sem custo (nitidez 0.3 com upscaler, iluminacao global nunca baixa nem ultra, sombras RT
+   *  de luzes locais no maximo baixa, espelhos medios abaixo de 10 GB): so propostas fora de `keep` (null = padrao do jogo). */
+  picture: PicRec[];
   why: string[];
 };
+export type PicRec = { id: string; value: string; keep: (string | null)[] };
 export type PadSdl = {
   state: "absent" | "kit" | "same" | "foreign";
   installed: boolean;

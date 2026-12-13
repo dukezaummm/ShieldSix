@@ -1,14 +1,17 @@
-// Assistente de primeira execucao: idioma, Meu Setup (placa, processador, RAM e tecnologias), pasta do
-// pasta do jogo, arquivos de terceiros, heap (NVIDIA), seus saves, perfil, controle e resumo. A build do
-// ShieldSix ja vem na pasta onde ele foi instalado: o launcher so a poe no lugar sozinho (uma linha de progresso).
+// Assistente de primeira execucao: idioma, Placa (placa, VRAM e DXR, console Series X ou S, processador,
+// RAM e tecnologias), Tela (monitor, saida, taxa e upscaler, gravados ao Comecar), pasta do jogo
+// (obrigatoria pelo Procurar, sem busca no disco), arquivos de terceiros, heap (NVIDIA), seus saves, perfil,
+// controle e resumo. A build do ShieldSix ja vem na pasta onde ele foi instalado: o launcher so a poe no
+// lugar sozinho (uma linha de progresso).
 // Regra do dono: nenhum caminho do computador aparece na tela; so estado amigavel, cards e selos do app.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, Download, FolderOpen, Gamepad2, Gauge, RotateCcw, Undo2, X } from "lucide-react";
-import { api, quietApi, type ActionResult, type DistStatus, type GameCheck, type GameDetect, type HeapRead, type ImportDone, type MySetup, type PadDetect, type PkgItem, type Profile, type SavesCandidate, type SetupTech } from "../api";
+import { Check, CircleCheck, Download, FolderOpen, Gamepad2, Gauge, Monitor, RotateCcw, Undo2, X } from "lucide-react";
+import { api, quietApi, type ActionResult, type ConsoleChoice, type DisplayInfo, type DistStatus, type GameCheck, type HeapRead, type ImportDone, type MySetup, type OptionsStatus, type PadDetect, type PkgItem, type Profile, type SavesCandidate, type ScreenUpscaler, type SetupTech } from "../api";
+import { gameProblemText } from "../lib/gameProblem";
 import { humanizeKit } from "../lib/kitText";
 import { failWhy } from "../lib/result";
 import { tpl, useI18n } from "../i18n";
-import { profileRec } from "../lib/recommend";
+import { consoleRec, profileRec } from "../lib/recommend";
 import { recText } from "../lib/recText";
 import { RecBadge } from "./RecBadge";
 import { nativeGate, profileNum, profileShortName, byProfileNumber } from "../lib/tech";
@@ -20,10 +23,30 @@ import { pkgMissing, usePkgBadge, usePkgDownload, usePkgs } from "./PkgPane";
 import { Help, ListRow } from "./ListRow";
 import "../styles/onboarding.css";
 
-type StepId = "lang" | "setup" | "game" | "runtimes" | "heap" | "saves" | "pad" | "profile" | "done";
+type StepId = "lang" | "setup" | "screen" | "game" | "runtimes" | "heap" | "saves" | "pad" | "profile" | "done";
 // o controle vem depois do perfil: com o kit ja instalado, o suporte PlayStation entra com registro
-const ALL_STEPS: StepId[] = ["lang", "setup", "game", "runtimes", "heap", "saves", "profile", "pad", "done"];
-type Ring = "ok" | "seek" | "warn" | "fail";
+const ALL_STEPS: StepId[] = ["lang", "setup", "screen", "game", "runtimes", "heap", "saves", "profile", "pad", "done"];
+type Ring = "ok" | "seek" | "warn" | "fail" | "screen";
+
+/** Os tamanhos de saida da tela Tela (os 16:9 que o jogo le em settings.ini resolution). */
+const SIZES = [
+  { p: "1440p", res: "2560x1440", w: 2560, h: 1440 },
+  { p: "1080p", res: "1920x1080", w: 1920, h: 1080 },
+  { p: "936p", res: "1664x936", w: 1664, h: 936 },
+  { p: "720p", res: "1280x720", w: 1280, h: 720 },
+] as const;
+const FPS = ["30", "40", "60"] as const;
+const UPSCALERS: ScreenUpscaler[] = ["dlss", "fsr", "off", "default"];
+/** Nomes de produto dos upscalers que vem de um perfil e nao tem pilula aqui. */
+const UP_NAME: Record<string, string> = { xess: "XeSS", dittosr: "DittoSR", dlss: "DLSS", fsr: "FSR" };
+/** Problemas da pasta que sao do executavel (a marca "Executavel do jogo" fica apagada). */
+const EXE_PROBLEMS = ["bracket", "exe_missing", "exe_cloud", "exe_small", "exe_unreadable"];
+
+/** O maior tamanho de saida que cabe na tela (o menor quando nenhum cabe). */
+function fitSize(d: DisplayInfo | null | undefined) {
+  if (!d) return null;
+  return SIZES.find((x) => x.w <= d.width && x.h <= d.height) ?? SIZES[SIZES.length - 1];
+}
 type ChipState = "ok" | "off" | "pending";
 
 /** Idioma do Windows (o WebView2 segue o idioma de exibicao do sistema). */
@@ -45,7 +68,7 @@ function StatusRing({ kind }: { kind: Ring }) {
           <circle cx="40" cy="40" r="6" className="t-dot" />
           <circle cx="40" cy="40" r="37" className="t-arc" />
         </svg>
-      ) : kind === "ok" ? <Check size={34} strokeWidth={2.4} /> : kind === "fail" ? <X size={32} strokeWidth={2.4} /> : <span className="onb-bang">!</span>}
+      ) : kind === "screen" ? <Monitor size={34} strokeWidth={2.2} /> : kind === "ok" ? <Check size={34} strokeWidth={2.4} /> : kind === "fail" ? <X size={32} strokeWidth={2.4} /> : <span className="onb-bang">!</span>}
     </div>
   );
 }
@@ -75,7 +98,28 @@ function Chip({ state, label, tag, help }: { state: ChipState; label: string; ta
   );
 }
 
-/** Estado de um arquivo de terceiros na tela: o do disco, ou o do download em andamento nesta tela. */
+/** Escolha unica em pilulas com opcao desligada, selo e a explicacao da escolhida embaixo. */
+function OptGroup<T extends string>({ label, value, options, onChange, disabled, help }: {
+  label: string; value: T | null; onChange: (v: T) => void; disabled?: boolean; help?: ReactNode;
+  options: { value: T; label: string; tag?: ReactNode; off?: boolean; title?: string }[];
+}) {
+  return (
+    <div className="onb-opt">
+      <p className="onb-label">{label}</p>
+      <div className="onb-opt-row" role="radiogroup" aria-label={label}>
+        {options.map((x) => (
+          <button
+            key={x.value} type="button" role="radio" aria-checked={value === x.value} title={x.title}
+            className={`onb-opt-b${value === x.value ? " on" : ""}`} disabled={disabled || x.off} onClick={() => onChange(x.value)}
+          >
+            <span>{x.label}</span>{x.tag}
+          </button>
+        ))}
+      </div>
+      {help && <p className="onb-opt-d">{help}</p>}
+    </div>
+  );
+}
 
 export function Onboarding() {
   const { t, lang } = useI18n();
@@ -86,6 +130,9 @@ export function Onboarding() {
   const store = useStore();
   const { info, kit, profiles, profilesUnread, retryProfiles, setLang, run, track, refreshInfo, refreshKit, refreshProfiles, finishOnboarding, kitBusy } = store;
   const [step, setStep] = useState(0);
+  // aviso dos relatorios de crash no resumo final: so quando o webhook veio na build
+  const [reportsOn, setReportsOn] = useState(false);
+  useEffect(() => { quietApi.reportInfo().then((r) => setReportsOn(r.available && r.crash_reports), () => setReportsOn(false)); }, []);
   const [busy, setBusy] = useState(false);
   // heap so na NVIDIA
   const nvidiaCard = info?.gpu_vendor === "nvidia";
@@ -110,6 +157,70 @@ export function Onboarding() {
   const [setup, setSetup] = useState<MySetup | null>(null);
   useEffect(() => { void run(api.mySetup).then((s) => setSetup(s ?? null)); }, [run]);
 
+  // ---------- tela Placa: o console (Series S ou X), gravado pelo kit ao Comecar ----------
+  const consoleNow = kit?.console?.current ?? null;
+  const consoleRecd = useMemo(() => {
+    const k = consoleRec(kit, info, recText(lang));
+    if (k.v) return k;
+    if (!setup) return { v: null, why: "" };
+    // sem o kit ainda: a mesma regra do kit (Series X so em placa dedicada de 16 GB ou mais)
+    const x = !setup.integrated && (setup.vram_mb ?? 0) >= 16 * 1024 - 512;
+    return { v: (x ? "series-x" : "series-s") as ConsoleChoice, why: x ? o.consoleWhyX : o.consoleWhyS };
+  }, [kit, info, lang, setup, o.consoleWhyX, o.consoleWhyS]);
+  const xBlocked = !!setup?.integrated || kit?.console?.series_x_fit === "blocked";
+  const [consoleSel, setConsoleSel] = useState<ConsoleChoice | null>(null);
+  const consoleShown: ConsoleChoice = consoleSel ?? consoleNow ?? consoleRecd.v ?? "series-s";
+
+  // ---------- tela Tela: monitor, saida, taxa e upscaler (gravados ao Comecar, so o que o jogador marcou) ----------
+  const [disp, setDisp] = useState<DisplayInfo | null | undefined>(undefined);
+  const [optSt, setOptSt] = useState<OptionsStatus | null>(null);
+  const [outSel, setOutSel] = useState<string | null>(null);
+  const [fpsSel, setFpsSel] = useState<string | null>(null);
+  const [upSel, setUpSel] = useState<ScreenUpscaler | null>(null);
+  const fit = fitSize(disp);
+  const curRes = optSt?.values["settings:resolution"]?.current ?? null;
+  const curFps = optSt?.values["options:frame_rate"]?.current ?? null;
+  const curUp = optSt?.values["settings:upscaler"]?.current ?? null;
+  // sem linha (ou "default") a Saida fica em Auto e grava o tamanho que cabe; um valor que as Opcoes
+  // aceitam mas que nao e pilula daqui (ultrawide, 4K) fica sem pilula marcada e so muda se o jogador marcar
+  const resUnset = !curRes || curRes.trim().toLowerCase() === "default";
+  const resOther = !resUnset && !SIZES.some((x) => x.res === curRes);
+  const outShown: string | null = outSel ?? (resUnset || curRes === fit?.res ? "auto" : resOther ? null : curRes);
+  const resLabel = (r: string) => SIZES.find((x) => x.res === r)?.p ?? r.replace(/^(\d+)x(\d+)$/, "$1 × $2");
+  const fpsShown = fpsSel ?? (curFps && (FPS as readonly string[]).includes(curFps) ? curFps : null);
+  const upKnown = !curUp || curUp === "default" || (UPSCALERS as string[]).includes(curUp);
+  const upShown: ScreenUpscaler | null = upSel ?? (!curUp || curUp === "default" ? "default" : upKnown ? (curUp as ScreenUpscaler) : null);
+  const upCurName = curUp && !upKnown ? (UP_NAME[curUp.trim().toLowerCase()] ?? curUp) : null;
+  const upEff = upSel ?? curUp;
+  const curMode = optSt?.values["settings:upscaler_mode"]?.current?.trim().toLowerCase() ?? null;
+  // o modo native com o Series S trava (as Opcoes recusam): o assistente nao mexe no modo, so avisa
+  const nativeOnS = consoleShown === "series-s" && curMode === "native" && upEff?.trim().toLowerCase() !== "off";
+  const dlssOk = setup?.techs.some((x) => x.id === "dlss_sr" && x.status === "ok") ?? false;
+  /** Comecar: grava saida, taxa e upscaler (so o que o jogador marcou ou a Auto sem linha) e o console escolhido. */
+  const saveScreen = async () => {
+    if (!info?.larp_found) return;
+    const res = outSel ? (outSel === "auto" ? fit?.res ?? null : outSel) : resUnset ? fit?.res ?? null : null;
+    const wRes = res && res !== curRes ? res : null;
+    const wFps = fpsSel && fpsSel !== curFps ? fpsSel : null;
+    const wUp = upSel && upSel !== (curUp ?? "default") ? upSel : null;
+    let screenOk = true;
+    if (wRes || wFps || wUp) screenOk = !!(await run(() => api.onboardScreenApply(wRes, wFps, wUp)));
+    const wantConsole = !!consoleSel && consoleSel !== consoleNow;
+    let consoleOk = false;
+    if (wantConsole && kit?.console) {
+      const r = await track(() => api.kitConsole(consoleSel!));
+      consoleOk = !!r && r.outcome !== "fail";
+      await refreshKit();
+    } else if (wantConsole) {
+      // sem o kit (perfil nao aplicado) o console nao tem onde ser gravado: avisa em vez de sumir calado
+      store.toast(o.consoleLater, "warn");
+    }
+    const screenDone = !!(wRes || wFps || wUp) && screenOk;
+    if (screenDone && consoleOk) store.toast(o.screenSaved, "ok");
+    else if (screenDone) store.toast(o.screenOnlySaved, "ok");
+    else if (consoleOk) store.toast(o.consoleSaved, "ok");
+  };
+
   // ---------- 3. a build do ShieldSix: ja na pasta da instalacao, posta no lugar sozinha ----------
   const [dist, setDist] = useState<DistStatus | null>(null);
   const [retrying, setRetrying] = useState(false);
@@ -127,7 +238,6 @@ export function Onboarding() {
     if (!dist) return;
     if (dist.ready && wasReady.current === false) {
       void Promise.all([refreshInfo(), refreshKit(true), refreshProfiles(true)]);
-      setGame(null);
       void pkgs.load();
     }
     wasReady.current = dist.ready;
@@ -245,26 +355,22 @@ export function Onboarding() {
   };
 
   // ---------- pasta do jogo ----------
-  const [game, setGame] = useState<GameDetect | null>(null);
-  const [gameSearching, setGameSearching] = useState(false);
+  // escolha OBRIGATORIA pelo Procurar (sem busca no disco): a checagem funda acende as duas marcas
   const [picked, setPicked] = useState<GameCheck | null>(null);
+  const [checking, setChecking] = useState(false);
   const [gameBad, setGameBad] = useState(false);
-  const findGame = useCallback(async () => {
-    setGameSearching(true);
-    setPicked(null);
-    setGameBad(false);
-    const r = await run(api.detectGame);
-    setGame(r ?? null);
-    setGameSearching(false);
-  }, [run]);
+  const [gameSaved, setGameSaved] = useState(false);
   const pickGame = async () => {
     const dir = await run(() => api.pickFolder(o.gamePickTitle));
     if (!dir) return;
+    setChecking(true);
+    setGameSaved(false);
     const c = await run(() => api.checkGameDir(dir));
+    setChecking(false);
     setGameBad(!c);
-    if (c) setPicked(c);
+    setPicked(c ?? null);
   };
-  const gameChoice: GameCheck | null = picked ?? game?.candidates[0] ?? null;
+  const gameChoice: GameCheck | null = picked;
 
   // ---------- perfil ----------
   const active = profiles?.find((p) => p.active) ?? profiles?.find((p) => p.id === kit?.profile) ?? null;
@@ -311,11 +417,14 @@ export function Onboarding() {
 
   // busca ao entrar no passo
   useEffect(() => {
-    if (id === "game" && !game && !gameSearching && info?.larp_found) void findGame();
+    if (id === "screen" && disp === undefined) {
+      void api.displayInfo().then((d) => setDisp(d ?? null), () => setDisp(null));
+      if (info?.larp_found) void quietApi.optionsStatus().then(setOptSt, () => setOptSt(null));
+    }
     if (id === "saves" && !cands) void loadCands();
     if (id === "heap" && !heap && !heapLoading) void readHeap();
     if (id === "pad" && !pads && !padLoading) void detectPads();
-  }, [id, game, gameSearching, info?.larp_found, findGame, cands, loadCands, heap, heapLoading, readHeap, pads, padLoading, detectPads]);
+  }, [id, disp, info?.larp_found, cands, loadCands, heap, heapLoading, readHeap, pads, padLoading, detectPads]);
 
   // ---------- primeira abertura: sem data\<id>\settings.ini o perfil nao tem o que ajustar ----------
   const gameRun = store.game;
@@ -339,7 +448,7 @@ export function Onboarding() {
     switch (id) {
       // processador sem x86-64-v3: a build nao abre aqui, nao ha como seguir
       case "setup": return !!setup && setup.cpu_ok;
-      case "game": return !!gameChoice?.valid && !gameSearching;
+      case "game": return !!gameChoice?.valid && !checking;
       case "runtimes": return !rtBusy;
       case "heap": return !busy;
       case "profile": return !kitBusy && !firstRun && !profLoading;
@@ -351,13 +460,13 @@ export function Onboarding() {
   const lockedRef = useRef(false);
   const next = async () => {
     if (!valid || busy || lockedRef.current) return;
-    if (id === "game" && gameChoice && gameChoice.dir !== game?.status.saved) {
+    if (id === "game" && gameChoice?.valid && !gameSaved) {
       setBusy(true);
       const r = await run(() => api.setGameDir(gameChoice.dir));
       setBusy(false);
       if (!r) return;
-      setGame((g) => (g ? { ...g, status: r.status, candidates: [gameChoice] } : g));
-      setPicked(null);
+      setGameSaved(true);
+      store.dismissNotice();
     }
     if (id === "profile" && sel && willApply) {
       const sp = profiles?.find((p) => p.id === sel);
@@ -373,7 +482,13 @@ export function Onboarding() {
       if (!r || r.outcome === "fail") { setApplyFail(true); if (r) setApplied({ id: sel, r }); return; }
       setApplied({ id: sel, r });
     }
-    if (id === "done") { void finishOnboarding(); return; }
+    if (id === "done") {
+      setBusy(true);
+      await saveScreen();
+      setBusy(false);
+      void finishOnboarding();
+      return;
+    }
     advance();
   };
   const back = () => { if (!lockedRef.current) setStep((s) => Math.max(0, s - 1)); };
@@ -401,20 +516,30 @@ export function Onboarding() {
     sub = lang === detected ? o.langHello : o.langChosen;
     body = <RowCard title={o.langNot} help={o.hLang} action={o.langSwitch} onAction={switchLang} />;
   } else if (id === "setup") {
+    // tela Placa: check grande, a placa, "12 GB VRAM · DXR 1.2" e o console logo abaixo
     ring = !setup ? "seek" : setup.cpu_ok ? "ok" : "fail";
-    title = o.setupTitle;
-    sub = setup ? <span className="onb-hl">{setup.gpu}</span> : o.setupLoading;
+    title = setup ? setup.gpu : o.setupTitle;
+    const vram = setup?.vram_mb && setup.vram_mb >= 1024 ? Math.round(setup.vram_mb / 1024) : null;
+    sub = !setup ? o.setupLoading : (
+      <span className="onb-hl">{[vram == null ? o.gpuNoVram : tpl(o.cardVram, { vram }), setup.dxr ? tpl(o.cardDxr, { v: setup.dxr }) : null].filter(Boolean).join(" · ")}</span>
+    );
     if (setup) {
-      const vram = setup.vram_mb ? Math.round(setup.vram_mb / 1024) : null;
-      const gpuSub = vram == null ? o.gpuNoVram : setup.driver ? tpl(o.gpuLineDriver, { vram, driver: setup.driver }) : tpl(o.gpuLine, { vram });
       const techBadge = (x: SetupTech): { text: string; kind: BadgeKind } =>
         x.status === "ok" ? { text: o.techSt.ok, kind: "ok" }
         : x.status === "need" ? { text: x.code === "driver" ? tpl(o.techNeedDriver, { min: x.min_driver ?? "" }) : x.code === "unlocker" ? o.techNeedUnlocker : o.techNeedHags, kind: "warn" }
         : { text: o.techSt.no, kind: "muted" };
+      const consoleName = (v: ConsoleChoice) => (v === "series-x" ? o.consoleX : o.consoleS);
       body = (
         <>
+          <OptGroup<ConsoleChoice>
+            label={o.consoleLabel} value={consoleShown} onChange={setConsoleSel} disabled={!setup.cpu_ok}
+            options={(["series-x", "series-s"] as ConsoleChoice[]).map((v) => ({
+              value: v, label: consoleName(v), off: v === "series-x" && xBlocked, title: v === "series-x" && xBlocked ? o.consoleXBlocked : undefined,
+              tag: consoleRecd.v === v ? <RecBadge why={consoleRecd.why} /> : undefined,
+            }))}
+            help={<>{o.consoleD}{xBlocked && <> {o.consoleXBlocked}</>}</>}
+          />
           <div className="onb-list">
-            <ListRow name={o.cardGpu} sub={<>{setup.gpu}<br />{gpuSub}</>} badge={setup.vendor ? o.okPill : o.techSt.no} kind={setup.vendor ? "ok" : "bad"} />
             <ListRow
               name={o.cardCpu} sub={`${setup.cpu} · ${tpl(o.cpuLine, { threads: setup.threads })}`}
               badge={setup.cpu_ok ? o.cpuOk : o.cpuBadPill} kind={setup.cpu_ok ? "ok" : "bad"}
@@ -435,6 +560,33 @@ export function Onboarding() {
         </>
       );
     }
+  } else if (id === "screen") {
+    // tela Tela: o monitor onde o launcher esta (sem nome: so os seletores)
+    ring = disp === undefined ? "seek" : "screen";
+    title = disp?.name ?? o.screenTitle;
+    sub = disp ? <span className="onb-hl">{tpl(o.screenLine, { w: disp.width, h: disp.height, hz: disp.hz })}</span> : disp === undefined ? "" : o.screenUnknown;
+    const big = (x: (typeof SIZES)[number]) => !!disp && (x.w > disp.width || x.h > disp.height);
+    body = disp === undefined ? null : (
+      <>
+        {fit && <p className="onb-fit" role="status"><CircleCheck size={15} aria-hidden />{tpl(o.screenMax, { p: fit.p })}</p>}
+        <OptGroup<string>
+          label={o.outLabel} value={outShown} onChange={setOutSel}
+          options={[{ value: "auto", label: o.outAuto, off: !fit }, ...SIZES.map((x) => ({ value: x.res as string, label: x.p, off: big(x) }))]}
+          help={outShown === null && curRes ? tpl(o.outCur, { res: resLabel(curRes) }) : o.outD}
+        />
+        <OptGroup<string> label={o.fpsLabel} value={fpsShown} onChange={setFpsSel} options={FPS.map((v) => ({ value: v as string, label: v }))} help={o.fpsD} />
+        <OptGroup<ScreenUpscaler>
+          label={o.upLabel} value={upShown} onChange={setUpSel}
+          options={UPSCALERS.map((v) => ({
+            value: v, label: v === "dlss" ? o.upDlss : v === "fsr" ? o.upFsr : v === "off" ? o.upGame : o.upDefault,
+            off: v === "dlss" && !dlssOk, title: v === "dlss" && !dlssOk ? o.upNoDlss : o.upD[v],
+          }))}
+          help={upShown ? <>{o.upD[upShown]}{upSel && <> {o.upOverProfile}</>}</> : upCurName ? tpl(o.upCur, { name: upCurName }) : o.upD.default}
+        />
+        {nativeOnS && <p className="onb-help is-bad" role="alert">{o.upNativeS}</p>}
+        <p className="onb-help">{o.screenHelp}</p>
+      </>
+    );
   } else if (id === "runtimes") {
     const noRoot = !buildReady;
     const items: PkgItem[] = (pkgs.items ?? []).filter((i) => i.required);
@@ -585,22 +737,29 @@ export function Onboarding() {
       </>
     );
   } else if (id === "game") {
+    // tela Jogo: escolha obrigatoria pelo Procurar; as marcas acendem com a checagem funda
     const noLarp = !buildReady;
-    const searching = gameSearching || (!game && !noLarp);
     const c = gameChoice;
-    ring = noLarp ? "warn" : searching ? "seek" : c?.valid ? "ok" : "warn";
-    title = searching ? o.gameSearching : c?.valid ? o.gameFound : o.gameMissing;
-    sub = noLarp ? o.gameNeedLarp : searching ? o.gameSearchingD : c?.valid
-      ? (c.dir === game?.status.saved && !picked ? o.gameSaved : o.gameFoundD) : o.gameMissingD;
+    const bad = !!c && !c.valid;
+    ring = noLarp ? "warn" : checking ? "seek" : c?.valid ? "ok" : bad ? "fail" : "warn";
+    title = checking ? o.gameChecking : c?.valid ? o.gameFound : o.gameChoose;
+    sub = noLarp ? o.gameNeedLarp : checking ? "" : c?.valid ? o.gameOkD
+      : bad ? <span className="onb-bad">{gameProblemText(c.problem ?? "other", c.missing, t)}</span> : o.gameChooseD;
+    const exeOk = !!c && c.exe && !EXE_PROBLEMS.includes(c.problem ?? "");
+    // so o nome da pasta na tela (nunca o caminho do computador)
+    const folder = c ? c.dir.split(/[\\/]/).filter(Boolean).pop() ?? c.dir : null;
     body = (
       <>
-        <RowCard title={c?.valid ? o.gameRow : o.gameRowMissing} desc={o.gameRowD} action={o.pick} onAction={() => void pickGame()} busy={busy || searching || noLarp} />
+        <div className={`onb-pick${c?.valid ? " is-ok" : bad ? " is-bad" : ""}`}>
+          <FolderOpen size={16} aria-hidden />
+          <span className="onb-pick-v" title={folder ?? undefined}>{folder ?? o.gameNone}</span>
+          <button type="button" className="onb-card-btn is-primary" onClick={() => void pickGame()} disabled={busy || checking || noLarp}>{o.gameBrowse}</button>
+        </div>
         <div className="onb-chips">
-          <Chip state={searching ? "pending" : c?.exe ? "ok" : "off"} label={o.chipGameExe} help={o.hGameExe} />
-          <Chip state={searching ? "pending" : c?.config ? "ok" : "off"} label={o.chipGameConfig} help={o.hGameConfig} />
+          <Chip state={checking ? "pending" : c?.valid ? "ok" : "off"} label={o.chipFiles} help={o.hFiles} />
+          <Chip state={checking ? "pending" : exeOk ? "ok" : "off"} label={o.chipExe} help={o.hExe} />
         </div>
         <p className={`onb-help${gameBad ? " is-bad" : ""}`}>{gameBad ? o.gameBad : o.gameHelp}</p>
-        {!searching && !noLarp && !c?.valid && <button type="button" className="onb-link" onClick={() => void findGame()}>{o.again}</button>}
       </>
     );
   } else if (firstRun) {
@@ -669,7 +828,8 @@ export function Onboarding() {
       { label: o.sSetup, value: setup ? (setup.cpu_ok ? setup.gpu : o.sCpuBad) : "-", ok: !!setup?.cpu_ok },
       { label: o.sRoot, value: buildReady ? `${tpl(t.upd.nativeStage, { s: __APP_VERSION__ })} · ${o.sReady}` : o.sMissing, ok: buildReady },
       { label: o.sRuntimes, value: pkgMissing(pkgs.items).length ? o.rtMissing : o.sReady, ok: !!pkgs.items && pkgMissing(pkgs.items).length === 0 },
-      { label: o.sGame, value: game?.status.saved_check?.valid ? o.sReady : o.sPending, ok: !!game?.status.saved_check?.valid },
+      { label: o.sScreen, value: [outShown === "auto" ? (fit ? `${o.outAuto} (${fit.p})` : o.outAuto) : outShown ? resLabel(outShown) : curRes ? resLabel(curRes) : null, fpsShown ? `${fpsShown} FPS` : null].filter(Boolean).join(" · "), ok: true },
+      { label: o.sGame, value: gameSaved ? o.sReady : o.sPending, ok: gameSaved },
       { label: o.sSaves, value: imported ? o.sImported : fresh || (cands && cands.length === 0) ? o.sFresh : o.sPending, ok: true },
       { label: o.sPad, value: pads?.pads.length ? pads.pads.map((p) => p.name).join(", ") : o.sPadNone, ok: true },
       {
@@ -691,6 +851,7 @@ export function Onboarding() {
           ))}
         </div>
         <p className="onb-help onb-left">{o.savesAuto}</p>
+        {reportsOn && <p className="onb-help onb-left">{o.crashNotice}</p>}
       </>
     );
   }

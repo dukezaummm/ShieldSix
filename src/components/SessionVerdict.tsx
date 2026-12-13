@@ -7,6 +7,7 @@ import { differingFields, type Caveat, type DiffKey, type MetricKey, type Reason
 import { sessionDisplayName } from "../lib/sessionName";
 import { SERIES } from "./charts/common";
 import { Tooltip } from "./Tooltip";
+import { playedSeconds } from "../lib/sessionTime";
 import "../styles/compare.css";
 
 const letter = (i: number) => String.fromCharCode(65 + i);
@@ -63,7 +64,8 @@ export function SessionVerdict({ sessions, verdict }: { sessions: Session[]; ver
   ].join("\n");
 
   const diffs = differingFields(sessions);
-  const showDur = new Set(sessions.map((s) => Math.round(s.summary.duration_s / 60))).size > 1;
+  // tempo jogado de cada sessao (as antigas caem no tempo medido): sempre visivel no Comparar
+  const showDur = sessions.length > 0;
   const diffVal = (v: string | null) => v ?? c.none;
   const warned = verdict.caveats.length > 0;
 
@@ -162,7 +164,7 @@ export function SessionVerdict({ sessions, verdict }: { sessions: Session[]; ver
             {showDur && (
               <div>
                 <dt>{c.diff.duration}</dt>
-                <dd>{sessions.map((s, i) => <span key={i}><b style={{ color: SERIES[i] }}>{letter(i)}</b> {f.dur(s.summary.duration_s)}</span>)}</dd>
+                <dd>{sessions.map((s, i) => <span key={i}><b style={{ color: SERIES[i] }}>{letter(i)}</b> {f.hm(playedSeconds(s.summary))}</span>)}</dd>
               </div>
             )}
           </dl>

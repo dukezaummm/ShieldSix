@@ -48,12 +48,9 @@ pub const REMAPPERS: &[(&str, &str)] = &[
     ("joytokey.exe", "JoyToKey"),
     ("antimicrox.exe", "AntiMicroX"),
 ];
-/// Files of the game dump the title asserts on at start, beside game_scarlett_master.exe (VODKA
-/// 0.4.14 launcher pcsetup.rs:373-376, GPL-3.0; V18-03).
-pub const GAME_FILES: &[&str] = &["appdata0.rpf", r"data\ttdb\graphics\ttdb_graphics.ttpf"];
-/// A game program smaller than this is a placeholder, not the dump's exe (Clancy launcher
-/// apps-larp-launcher.patch:543-577, GPL-3.0; C01-07).
-const GAME_EXE_MIN: u64 = 1024 * 1024;
+// the game folder's files and size floor live with the one deep check (onboard::verify)
+#[cfg(test)]
+use crate::onboard::GAME_EXE_MIN;
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -391,35 +388,22 @@ fn row_remappers(f: &Facts) -> Option<Row> {
     (!found.is_empty()).then(|| Row::new("remappers", Status::Warn, "running").with("names", found.join(", ")))
 }
 
-/// What is wrong with a game folder that has game_scarlett_master.exe, read without opening it:
-/// the exe only in the cloud (OneDrive "files on demand": the start would wait for the download or
-/// fail), an exe under 1 MB (a placeholder), or a file of [`GAME_FILES`] missing.
+/// What is wrong with a game folder that has game_scarlett_master.exe, from [`onboard::verify`]
+/// (the same check as the wizard, Sobre and Jogar), as this page's row code: the exe only in the
+/// cloud, under 1 MB, unreadable or not a program, a file of
+/// [`onboard::GAME_FILES`] missing. None when the exe is missing (`game_bad` says it) or nothing is wrong.
 pub fn game_problem(dir: &Path) -> Option<(&'static str, String)> {
-    let exe = dir.join(onboard::TITLE_EXE);
-    let meta = std::fs::metadata(&exe).ok()?;
-    if cloud_only(&meta) {
-        return Some(("game_exe_cloud", String::new()));
-    }
-    if meta.len() < GAME_EXE_MIN {
-        return Some(("game_exe_small", String::new()));
-    }
-    let missing: Vec<&str> = GAME_FILES.iter().copied().filter(|p| !dir.join(p).is_file()).collect();
-    (!missing.is_empty()).then(|| ("game_files", missing.join(", ")))
-}
-
-/// The file is a cloud placeholder (recall on open or offline): its attributes only, never its data.
-#[cfg(windows)]
-fn cloud_only(meta: &std::fs::Metadata) -> bool {
-    use std::os::windows::fs::MetadataExt;
-    const OFFLINE: u32 = 0x1000;
-    const RECALL_ON_OPEN: u32 = 0x4_0000;
-    const RECALL_ON_DATA_ACCESS: u32 = 0x40_0000;
-    meta.file_attributes() & (OFFLINE | RECALL_ON_OPEN | RECALL_ON_DATA_ACCESS) != 0
-}
-
-#[cfg(not(windows))]
-fn cloud_only(_meta: &std::fs::Metadata) -> bool {
-    false
+    let (code, missing) = onboard::verify(dir);
+    let row = match code? {
+        "exe_missing" => return None,
+        "exe_cloud" => "game_exe_cloud",
+        "exe_small" => "game_exe_small",
+        "exe_unreadable" => "game_exe_unreadable",
+        "files_missing" => "game_files",
+        "bracket" => "game_bracket",
+        _ => "game_bad",
+    };
+    Some((row, missing.unwrap_or_default()))
 }
 
 fn row_memory(f: &Facts) -> Row {
@@ -543,7 +527,8 @@ pub fn gather(larp_pref: Option<&str>) -> Facts {
     let gpu_pref = larp.as_ref().and_then(|l| reg_sz(HKCU, GPU_PREFS_KEY, &l.exe().to_string_lossy()));
     let (ram_total_mb, ram_free_mb) = ram_mb();
     let game = larp.as_ref().and_then(|l| onboard::read_game_dir(&l.root));
-    let game_valid = game.as_deref().is_some_and(|g| onboard::check(Path::new(g)).valid);
+    // game_valid: the program is there; game_problem: what the deep check still finds wrong
+    let game_valid = game.as_deref().is_some_and(|g| Path::new(g).join(onboard::TITLE_EXE).is_file());
     let game_problem = game.as_deref().filter(|_| game_valid).and_then(|g| game_problem(Path::new(g)));
     Facts {
         adapters: adapters.len(),
@@ -583,7 +568,7 @@ const GPU_PREFS_KEY: &str = r"Software\Microsoft\DirectX\UserGpuPreferences";
 use windows::Win32::System::Registry::{HKEY, HKEY_CURRENT_USER as HKCU, HKEY_LOCAL_MACHINE as HKLM};
 
 /// Raw bytes of a registry value of the given type flags.
-fn reg_raw(root: HKEY, key: &str, name: &str, flags: windows::Win32::System::Registry::REG_ROUTINE_FLAGS) -> Option<Vec<u8>> {
+pub(crate) fn reg_raw(root: HKEY, key: &str, name: &str, flags: windows::Win32::System::Registry::REG_ROUTINE_FLAGS) -> Option<Vec<u8>> {
     use windows::core::HSTRING;
     use windows::Win32::System::Registry::RegGetValueW;
     let (k, n) = (HSTRING::from(key), HSTRING::from(name));
@@ -1459,7 +1444,10 @@ mod tests {
         assert_eq!(game_problem(&d), None, "no exe: game_bad says it");
         std::fs::write(d.join(onboard::TITLE_EXE), b"MZ tiny").unwrap();
         assert_eq!(game_problem(&d).map(|p| p.0), Some("game_exe_small"));
+        // 1 MB of zeros: big enough, but not a program (an encrypted or renamed file)
         std::fs::write(d.join(onboard::TITLE_EXE), vec![0u8; GAME_EXE_MIN as usize]).unwrap();
+        assert_eq!(game_problem(&d).map(|p| p.0), Some("game_exe_unreadable"));
+        std::fs::write(d.join(onboard::TITLE_EXE), onboard::fake_pe64(GAME_EXE_MIN as usize)).unwrap();
         assert_eq!(game_problem(&d), Some(("game_files", r"appdata0.rpf, data\ttdb\graphics\ttdb_graphics.ttpf".to_string())));
         std::fs::write(d.join("appdata0.rpf"), b"x").unwrap();
         std::fs::write(d.join("data").join("ttdb").join("graphics").join("ttdb_graphics.ttpf"), b"x").unwrap();

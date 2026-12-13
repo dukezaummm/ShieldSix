@@ -25,7 +25,7 @@
 /* texto do estado: até 2 linhas dentro da linha, nunca passa da borda (texto inteiro no title) */
 .xr-s { flex: 1 1 auto; min-width: 0; font-size: 12.5px; line-height: 1.35; color: var(--txt2); overflow: hidden; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-.xr-s > svg { display: inline-block; vertical-align: -2px; margin-right: 5px; }
+.xr-s > svg { display: inline-block; margin-right: 5px; }
 .xr-alt { color: var(--muted); }
 .xr-no { background: rgba(22, 22, 28, .35); border-style: dashed; }
 .xr-no .xr-n, .xr-no .xr-s { color: var(--muted); }

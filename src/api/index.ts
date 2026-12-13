@@ -1,6 +1,6 @@
 import { tauriBackend } from "./tauri";
 import type {
-  Args, Backend, CommandName, EventMap, EventName, ExportExt, HeapMb, KitAction, OptChange, PathWhich, PlayMode, Prefs, Ret, Session, StreamBudget, ConsoleChoice, TweakName,
+  Args, Backend, CommandName, EventMap, EventName, ExportExt, FeedbackIn, HeapMb, KitAction, OptChange, PathWhich, PlayMode, Prefs, Ret, RtMode, Session, StreamBudget, ConsoleChoice, ScreenUpscaler, TweakName,
 } from "./types";
 
 export * from "./types";
@@ -54,6 +54,16 @@ export const quietApi = {
   hwRecommend: () => call("hw_recommend", none, true),
   /** linha "kit ainda nao se preparou" de Tecnologias: falha so no console */
   distStatus: () => call("dist_status", none, true),
+  /** kit do launcher na aba Mods sem kit: sem toast */
+  kitBundleInfo: () => call("kit_bundle_info", none, true),
+  /** controles ligados agora (atalhos dos mods no tipo do controle): sem toast */
+  padsNow: () => call("pads_now", none, true),
+  /** relatorios ao time (Sobre, assistente, botao de feedback): sem toast */
+  reportInfo: () => call("report_info", none, true),
+  /** feedback: o modal mostra o erro com as palavras dele (sem internet, espere, recusado), nunca o toast vermelho */
+  feedbackSend: (input: FeedbackIn) => call("feedback_send", { input }, true),
+  /** release do autor do Lafy (card do Lafy): sem toast */
+  lafyUpstream: (force: boolean) => call("lafy_upstream", { force }, true),
   modsList: () => call("mods_list", none, true),
   /** releituras automaticas (fim do jogo, build posta, tentativas do assistente): sem toast a cada falha */
   kitStatus: () => call("kit_status", none, true),
@@ -85,6 +95,9 @@ export const api = {
   setHeap: (mb: HeapMb) => call("set_heap", { mb }),
   heapRead: () => call("heap_read", none),
   mySetup: () => call("my_setup", none),
+  displayInfo: () => call("display_info", none, true),
+  onboardScreenApply: (resolution: string | null, frameRate: string | null, upscaler: ScreenUpscaler | null) =>
+    call("onboard_screen_apply", { resolution, frameRate, upscaler }),
   pcsetupStatus: () => call("pcsetup_status", none),
   pcsetupFix: (fix: string) => call("pcsetup_fix", { fix }),
   pcsetupUndo: (fix: string) => call("pcsetup_undo", { fix }),
@@ -98,6 +111,7 @@ export const api = {
   componentsOpen: (folder: string) => call("components_open", { folder }),
   optionsStatus: () => call("options_status", none),
   optionsSet: (id: string, value: string) => call("options_set", { id, value }),
+  rtSetMode: (mode: RtMode) => call("rt_set_mode", { mode }),
   optionsReset: (ids: string[], mode: "default" | "previous") => call("options_reset", { ids, mode }),
   optionsApply: (changes: OptChange[]) => call("options_apply", { changes }),
   componentsRestorePlan: (paths: string[]) => call("components_restore_plan", { paths }),
@@ -128,6 +142,7 @@ export const api = {
   openPath: (which: PathWhich) => call("open_path", { which }),
   openUrl: (url: string) => call("open_url", { url }),
   openDefenderSettings: () => call("open_defender_settings", none),
+  quitApp: () => call("quit_app", none),
   exportPdf: (path: string) => call("export_pdf", { path }),
   exportMd: (id: string, path: string, live: Session | null) => call("export_md", { id, path, live }),
   exportLog: (path: string) => call("export_log", { path }),
@@ -162,6 +177,7 @@ export const api = {
   modsOpenLicenses: (id: string) => call("mods_open_licenses", { id }),
   modsCatalog: (force: boolean) => call("mods_catalog", { force }),
   modsUpdate: (id: string) => call("mods_update", { id }),
+  lafyInstallerOpen: () => call("lafy_installer_open", none),
   modsRollback: (id: string) => call("mods_rollback", { id }),
   async pickFolder(title: string): Promise<string | null> {
     const b = await backendP;

@@ -95,13 +95,14 @@
   --lw: 186px;
   display: grid; grid-template-columns: var(--lw) minmax(0, 1fr); align-items: center; gap: 4px 18px; min-height: 34px;
 }
-.opt-l { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13.5px; font-weight: 700; color: var(--txt); }
+.opt-l { display: flex; align-items: flex-start; gap: 6px; min-width: 0; font-size: 13.5px; font-weight: 700; color: var(--txt); line-height: 1.3; }
 .opt-name { min-width: 0; line-height: 1.3; overflow-wrap: break-word; }
 /* "?" e marcador seguem a ultima palavra do rotulo (nao ficam soltos na borda da coluna) */
-.opt-tail { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; vertical-align: -2px; white-space: nowrap; }
+/* a base do inline-flex e o pe do "?" (1o item, sem texto): centro do "?" no centro da linha, como os icones */
+.opt-tail { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; vertical-align: calc(var(--ico-c) - 6.5px); white-space: nowrap; }
 .opt-row.ro .opt-name { color: var(--txt2); }
 .opt-l .help { margin-left: 0; vertical-align: baseline; }
-.opt-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); flex: none; box-shadow: 0 0 0 3px rgba(0,211,243,.14); }
+.opt-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); flex: none; box-shadow: 0 0 0 3px rgba(0,211,243,.14); margin-top: calc((1lh - 6px) / 2); }
 /* etiquetas de impacto: texto curto em vez de ícone (relógio/alerta confundiam) */
 .opt-mk { display: inline-flex; align-items: center; flex: none; cursor: help; height: 18px; padding: 0 7px; border-radius: 999px;
   font-size: 10.5px; font-weight: 600; line-height: 1; letter-spacing: .01em; white-space: nowrap; vertical-align: middle; margin-left: 6px;
@@ -109,7 +110,8 @@
 .opt-mk.lat { color: var(--txt2); }
 .opt-mk.low { color: var(--txt2); }
 /* reinicia: só o ícone, do tamanho e da cor do "?" ao lado */
-.opt-mk.rs { height: auto; padding: 0; border: 0; background: none; color: var(--faint); }
+/* font-size do texto em volta: o icone centra como os outros icones da linha */
+.opt-mk.rs { height: auto; padding: 0; border: 0; background: none; color: var(--faint); font-size: inherit; }
 .opt-mk.rs:hover { color: var(--muted); }
 .opts-legend .opt-mk { margin-left: 0; cursor: default; }
 /* "build nativa": so na build nativa do kit (XeSS), nao no LARP 1.3.0 oficial */
@@ -118,7 +120,7 @@
   font-size: 10px; font-weight: 600; letter-spacing: .02em; color: var(--cyan);
   background: rgba(0,211,243,.10); border: 1px solid rgba(0,211,243,.28); cursor: help;
 }
-.opt-acts { margin-left: auto; display: inline-flex; gap: 2px; flex: none; opacity: 0; transition: opacity .15s; }
+.opt-acts { margin-left: auto; display: inline-flex; gap: 2px; flex: none; opacity: 0; transition: opacity .15s; align-self: center; }
 .opt-row:hover .opt-acts, .opt-row:focus-within .opt-acts, .opt-acts:focus-within { opacity: 1; }
 .opt-c { min-width: 0; display: flex; align-items: center; }
 .opt-c > * { flex: 1 1 auto; min-width: 0; }
@@ -131,7 +133,7 @@
 .opt-link:hover { text-decoration: underline; }
 .opt-link:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; border-radius: 4px; }
 .opt-row:has(.pathbox) { align-items: start; }
-.opt-row:has(.pathbox) .opt-l { min-height: 40px; }
+.opt-row:has(.pathbox) .opt-l { min-height: 40px; align-items: center; }
 
 /* pilulas: altura e fonte iguais em todas as linhas, esticadas ate a borda */
 .opt-pills { width: 100%; gap: 6px; flex-wrap: nowrap; }

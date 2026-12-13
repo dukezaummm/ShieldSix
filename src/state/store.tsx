@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  api, on, quietApi, setErrorSink, type AppInfo, type CrashBrief, type GameState, type KitOutputEvent, type KitStatus, type PlayMode,
+  api, on, quietApi, setErrorSink, type AppInfo, type CrashBrief, type CrashReportState, type GameState, type KitOutputEvent, type KitStatus, type PlayMode,
   type Prefs, type Profile, type RebuildInfo, type RebuildResult, type Sample, type SessionSummary, type UpdateInfo,
 } from "../api";
 import type { KitAction, Lang } from "../api/types";
 import { DICTS } from "../i18n";
+import { earlyExitText, gameDirErrorCode, gameProblemText, missingFromMessage } from "../lib/gameProblem";
 import { humanizeKit } from "../lib/kitText";
 import { kitFilesChanged } from "../lib/kitEvents";
 import { invalidateOptions, optLabelsIn } from "../lib/larpOptions";
@@ -13,6 +14,10 @@ export type Tab = "home" | "tech" | "perf" | "tests" | "kit" | "mods" | "updates
 export type ToastKind = "info" | "ok" | "warn" | "error";
 export type ToastAction = { label: string; run: () => void };
 export type ToastItem = { id: number; text: string; kind: ToastKind; action?: ToastAction };
+/** Aviso fixo do Inicio: a pasta do jogo recusada no Jogar ("game_dir") ou o jogo que fechou ao abrir ("early"). */
+export type HomeNotice = { kind: "game_dir" | "early"; text: string; /** oferece "Escolher a pasta do jogo" */ pick: boolean };
+/** O aviso como fica guardado: o texto e montado no idioma da tela a cada troca. */
+type NoticeSrc = Omit<HomeNotice, "text"> & { text: (d: (typeof DICTS)[Lang]) => string };
 
 type Store = {
   tab: Tab;
@@ -58,6 +63,13 @@ type Store = {
   /** O jogo fechou com erro (ou ficou sem janela): o cartao calmo do Inicio. Some no proximo Jogar. */
   crash: CrashBrief | null;
   dismissCrash: () => void;
+  /** O relatorio do ultimo crash foi enviado ao time (ou ficou na fila sem internet). */
+  crashReport: CrashReportState | null;
+  /** Aviso fixo do Inicio (pasta do jogo recusada, fechou ao abrir). Some no X, no proximo Jogar ou com a pasta trocada. */
+  notice: HomeNotice | null;
+  dismissNotice: () => void;
+  /** Abre o seletor, confere a pasta (checagem funda) e salva; o motivo se ela nao serve. */
+  pickGameDir: () => Promise<void>;
   /** Estado da reconstrucao da build nativa (reconstruir.ps1). */
   rebuild: RebuildInfo | null;
   refreshRebuild: () => Promise<void>;
@@ -138,6 +150,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [lastExitSession, setLastExit] = useState<string | null>(null);
   const [crash, setCrash] = useState<CrashBrief | null>(null);
   const dismissCrash = useCallback(() => setCrash(null), []);
+  const [crashReport, setCrashReport] = useState<CrashReportState | null>(null);
+  // o aviso guarda como montar o texto, nao o texto pronto: trocar PT/EN com ele aberto troca o cartao junto
+  const [noticeRaw, setNotice] = useState<NoticeSrc | null>(null);
+  const notice = useMemo<HomeNotice | null>(() => (noticeRaw ? { kind: noticeRaw.kind, pick: noticeRaw.pick, text: noticeRaw.text(DICTS[lang]) } : null), [noticeRaw, lang]);
+  const dismissNotice = useCallback(() => setNotice(null), []);
+  const pickGameDirRef = useRef<() => Promise<void>>(async () => {});
+  const pickGameDir = useCallback(() => pickGameDirRef.current(), []);
   const [rebuild, setRebuild] = useState<RebuildInfo | null>(null);
   const [rebuildingLocal, setRebuilding] = useState(false);
   const [rebuildResult, setRebuildResult] = useState<RebuildResult | null>(null);
@@ -162,12 +181,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const id = ++toastId.current;
     setToasts((p) => [...p.slice(-3), { id, text, kind, action }]);
     // com acao (ex.: Abrir o PDF) o toast fica mais tempo para dar tempo de clicar
-    window.setTimeout(() => setToasts((p) => p.filter((x) => x.id !== id)), kind === "error" ? 7000 : kind === "warn" || action ? 12000 : 4500);
+    window.setTimeout(() => setToasts((p) => p.filter((x) => x.id !== id)), kind === "error" && !action ? 7000 : kind === "warn" || action ? 12000 : 4500);
   }, []);
 
   useEffect(() => {
+    // Jogar com a pasta salva invalida: "[game_dir:<codigo>] ..." (onboard::ready_to_play). O codigo vira o
+    // motivo no idioma da tela e o toast oferece escolher a pasta ali mesmo (nunca o codigo cru na tela)
+    const pickGameDir = async () => {
+      const d = DICTS[langRef.current];
+      const dir = await api.pickFolder(d.onboard.gamePickTitle).catch(() => null);
+      if (!dir) return;
+      const c = await api.checkGameDir(dir).catch(() => null);
+      if (!c) return;
+      if (!c.valid) { setNotice({ kind: "game_dir", text: (dd) => gameProblemText(c.problem ?? "other", c.missing, dd), pick: true }); setTab("home"); return; }
+      const r = await api.setGameDir(c.dir).catch(() => null);
+      if (r) { setNotice(null); toast(d.toast.gameDirSaved, "ok"); }
+    };
+    pickGameDirRef.current = pickGameDir;
     setErrorSink((e) => {
       const d = DICTS[langRef.current];
+      const code = gameDirErrorCode(e.message);
+      if (code) {
+        // aviso fixo no Inicio (nao um toast que some), com o botao de escolher a pasta
+        const missing = missingFromMessage(e.message);
+        setNotice({ kind: "game_dir", text: (dd) => gameProblemText(code, missing, dd), pick: true });
+        setTab("home");
+        return;
+      }
       // nunca a pasta do usuario nem o nome interno do comando no toast; frases do kit e do backend viram
       // texto da tela, e o que ficaria no outro idioma vira um aviso neutro
       // e o id interno de uma opcao ("settings:upscaler_mode") vira o rotulo que a tela mostra
@@ -380,6 +420,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           setLastExit(null);
           // um Jogar novo: o cartao do erro anterior sai (o relatorio continua na pasta)
           setCrash((c) => (c?.kind === "headless" ? c : null));
+          setNotice(null);
           window.setTimeout(() => setSplash(null), 1800);
         } else {
           setSplash(null);
@@ -403,8 +444,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })();
       }),
       on("game-crash", (c) => setCrash(c)),
+      // voltou da bandeja quando o jogo fechou (inclusive um jogo aberto fora do launcher): sempre no Inicio
+      on("show-home", () => setTab("home")),
+      on("crash-report", (r) => setCrashReport(r)),
       on("game-exit", (x) => {
         setGame(idleGame);
+        // o launcher reaparece no Inicio, onde ficam o resultado da sessao e os avisos
+        setTab("home");
         setLastExit(x.session_id);
         void refreshSessions();
         void refreshInfo();
@@ -417,6 +463,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const d = DICTS[langRef.current];
           const first = x.error.split(/\r?\n/).find((l) => l.trim()) ?? x.error;
           toast(humanizeKit(optLabelsIn(first.trim(), langRef.current), d.tech.caps as Record<string, string>, d.kitText), "error");
+        } else if (x.early) {
+          // fechou ao abrir (menos de 20 s, sem janela): o motivo no Inicio, nao o "Sessao gravada"
+          const early = x.early;
+          setNotice({ kind: "early", text: (dd) => earlyExitText(early, dd), pick: !!early.problem });
         } else if (x.session_id) toast(DICTS[langRef.current].toast.newSession, "ok");
       }),
     ];
@@ -458,11 +508,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (heapPending !== null && kit?.heap_mb === heapPending) setHeapPending(null); }, [kit?.heap_mb, heapPending, setHeapPending]);
   const value = useMemo<Store>(() => ({
     tab, setTab, lang, setLang, info, prefs, kit, profiles, sessions, update, game, splash, hideSplash: () => setSplash(null), toasts, toast, dismissToast,
-    run, refreshInfo, refreshKit, refreshProfiles, profilesUnread, retryProfiles, refreshSessions, refreshPrefs, checkUpdate, setUpdate, modUpdates, setModUpdates, checkMods, savePrefs, play, lastExitSession, crash, dismissCrash,
+    run, refreshInfo, refreshKit, refreshProfiles, profilesUnread, retryProfiles, refreshSessions, refreshPrefs, checkUpdate, setUpdate, modUpdates, setModUpdates, checkMods, savePrefs, play, lastExitSession, crash, dismissCrash, crashReport, notice, dismissNotice, pickGameDir,
     rebuild, refreshRebuild, rebuilding, rebuildResult, runRebuild, kitBusy, track, heapPending, setHeapPending,
     onboardingOpen, setOnboardingOpen, openOnboarding, finishOnboarding, afterLarpChanged, kitAsk, setKitAsk, kitReapply, setKitReapply,
   }), [kitAsk, kitReapply, afterLarpChanged, kitBusy, track, heapPending, setHeapPending, refreshPrefs, tab, lang, setLang, info, prefs, kit, profiles, sessions, update, game, splash, toasts, toast,
-    dismissToast, run, refreshInfo, refreshKit, refreshProfiles, profilesUnread, retryProfiles, refreshSessions, checkUpdate, modUpdates, checkMods, savePrefs, play, lastExitSession, crash, dismissCrash,
+    dismissToast, run, refreshInfo, refreshKit, refreshProfiles, profilesUnread, retryProfiles, refreshSessions, checkUpdate, modUpdates, checkMods, savePrefs, play, lastExitSession, crash, dismissCrash, crashReport, notice, dismissNotice, pickGameDir,
     rebuild, refreshRebuild, rebuilding, rebuildResult, runRebuild, onboardingOpen, openOnboarding, finishOnboarding]);
 
   const clearKitLog = useCallback(() => setKitLog([]), []);

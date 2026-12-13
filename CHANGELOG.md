@@ -3,6 +3,84 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem
 [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.4.2] - 2026-12-13
+
+Versão grande sobre a 0.4.1: launcher com assistente refeito, relatórios ao time, ajuste de Ray tracing e muitas
+opções novas, e a build própria do ShieldSix atualizada. Na primeira abertura depois de atualizar, o jogo prepara os
+shaders de novo (uma vez só); nas aberturas seguintes ele usa o cache normal.
+
+### Novo
+
+- **Ajuste Ray tracing** nos Essenciais (Opções do jogo e topo de Tecnologias) com três modos. Automático (padrão)
+  segue a qualidade do upscaler: em Ultra qualidade e Qualidade fica como no console; em Equilibrado e nos modos de
+  desempenho só as sombras do sol baixam, e os interiores mantêm a luz. Ligado usa os valores do console uma vez e
+  depois respeita o que você mudar à mão. Desligado tira o ray tracing, com aviso de que interiores podem ficar mais
+  escuros.
+- **DLSS com preset K por padrão:** mais leve que o M. O M e os outros presets continuam na lista e valem quando
+  escolhidos.
+- **Aplicar RECOMENDADAS com ajustes de imagem sem custo:** nitidez do upscaler, iluminação global, sombras de luzes
+  locais e espelhos entram na lista só quando o valor de agora está fora do ideal, cada um com Desfazer próprio.
+- **Assistente do primeiro uso refeito:** telas Placa (console Series X ou Series S com selo do recomendado pela
+  memória da placa), Tela (nome do monitor, resolução e Hz atuais, Saída, Taxa e Upscaler com explicação) e Jogo.
+  Nada é regravado sem toque: uma resolução escolhida antes nas Opções continua como estava.
+- **Pasta do jogo conferida a fundo** no assistente, no Sobre e no Jogar: caminho com colchetes, programa ausente,
+  arquivo só na nuvem, pasta de pacote do sistema e arquivos faltando. O motivo aparece em linguagem de jogador, com o
+  botão "Escolher a pasta do jogo" num aviso fixo do Início.
+- **Cartão "O jogo fechou ao abrir":** quando o jogo fecha em segundos sem mostrar a janela, o Início diz o tempo e o
+  motivo mais provável e oferece trocar a pasta quando a causa é ela.
+- **Sobre com as duas pastas:** "Pasta do jogo" (a sua cópia do jogo) e "Pasta do ShieldSix", cada uma com caminho,
+  estado, Abrir pasta e Trocar.
+- **Relatórios ao time:** um crash é enviado sozinho, sem clique, com os dados da placa, do PC e o fim dos logs, tudo
+  limpo de nome de usuário, nome do PC e pastas. Sem internet o relatório espera e vai no próximo início. Uma linha no
+  assistente e no Sobre avisa, e um botão no Sobre desliga. O cartão de crash do Início mostra "Relatório enviado".
+- **Botão de feedback no topo:** Bug, Sugestão ou Outro, com até 3 imagens (Anexar ou Ctrl+V), logs opcionais e
+  contato opcional. Sem internet o texto fica guardado.
+- **Limpar log:** botão vermelho na aba Log, com confirmação. Limpa só a tela; o log do jogo fica intacto.
+- **Apoie o projeto:** caixa no Sobre e no Início, com botão que abre o link no navegador. No Início ela fecha no X
+  até o launcher fechar.
+- **Tempo jogado:** cada partida grava o tempo real de jogo, em destaque no topo do Desempenho, na lista de sessões,
+  no Comparar e nos relatórios em PDF e Markdown.
+- **Janela ao jogar:** com "Minimizar ao jogar" desligado o launcher não minimiza; fechar no X com o jogo aberto
+  manda para a bandeja. Ao fechar o jogo o launcher volta na frente, sempre na aba Início.
+- **Avisos do pré-voo dispensáveis:** cada aviso do Início tem "Entendi, não mostrar de novo" (volta se a placa
+  mudar) e, quando dá, um botão que leva direto para a correção.
+- **Aba Mods:** atalhos mostrados no tipo do controle ligado (com PlayStation, R1, Cruz, Quadrado e os demais);
+  "Instalar o kit" direto pela aba; catálogo que já vem dentro do launcher e mensagens separadas para sem conexão,
+  catálogo não encontrado e pausa do GitHub.
+- **Lafy Music direto do repositório do autor:** a versão mais nova aparece no card, com instalação conferida por
+  SHA-256 e os atalhos de teclado novos (T liga a rádio).
+- **Opções novas da build** no catálogo, todas com texto de jogador em PT e EN: profundidade de campo, distorção de
+  calor e bordas escuras (ligadas, como no jogo, e desligáveis) e várias correções e ajustes de desempenho opcionais,
+  desligados por padrão, para você ligar e comparar.
+
+### Corrigido
+
+- **Ícones alinhados ao texto** em toda a interface, sem ficar 1 a 2 px altos.
+- **Textos técnicos fora da tela:** a ajuda das Opções não mostra mais nomes de variável, de arquivo nem campos de
+  bastidor; quase 100 textos reescritos para o jogador.
+- **Kit:** a abertura não para quando a cópia do kit falha; se arquivos do kit sumirem, a tela avisa que um antivírus
+  pode tê-los apagado e mostra como restaurar.
+- **Aviso de duas placas:** aparece só para quem tem de fato duas placas em uso, por par de placas, e pode ser
+  dispensado.
+
+### Build do jogo
+
+- **Shaders preparados de novo uma vez:** o cache de shaders mudou de versão. A primeira abertura depois de atualizar
+  leva mais tempo enquanto prepara; depois volta ao normal.
+- **Painel de FPS do F3 no visual do ShieldSix** e, como opção, uma tela de carregamento nova enquanto o jogo prepara
+  os shaders antes da partida.
+- **F10:** profundidade de campo, distorção de calor e bordas escuras desligáveis em Imagem; V-Sync ao vivo; tempo de
+  jogo; Controles traduzidos nos 11 idiomas; teclas de pontuação como o seu teclado imprime; F10 mais rápido em 4K.
+- **Correções de imagem:** reflexos, sombras de luzes locais, iluminação em blocos, cubos com gradiente e várias
+  instruções de shader traduzidas com mais fidelidade.
+- **Menos crashes:** montagem de pipeline que falhava agora vira um pipeline falho em vez de fechar o jogo; saves
+  gravados em fila e drenados ao fechar; guardas novas em geração de quadros e em leituras do disco.
+- **Controles, como opções para ligar:** rótulos Nintendo, entrada PlayStation nativa, vibração desligável, roda
+  radial com mouse, direção progressiva no teclado e gatilho parcial no teclado e mouse.
+- **Placas AMD e Intel Arc:** a build usa ajustes próprios de runtime quando detecta essas placas.
+- **Ajustes de desempenho e de travadas opcionais, todos desligados por padrão:** computação assíncrona, prioridade
+  das threads, AMD Anti-Lag 2, escolha do monitor, reaproveitamento de memória da placa e dezenas de outros. Sem ligar nenhum, o jogo roda como antes.
+
 ## [0.4.1] - 2026-12-12
 
 Versão de correções sobre a 0.4.0, com a build própria do ShieldSix atualizada. Os fundos do launcher, o seletor de

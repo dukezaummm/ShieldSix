@@ -26,6 +26,7 @@ export type RecTxt = {
     btn: string; title: string; lead: string; none: string; noneLead: string;
     colWhat: string; colNow: string; colNext: string;
     profile: string; console: string; stream: string; heap: string; world: string; worldNote: string;
+    picNote: string; picWhy: Record<string, string>; picVal: Record<string, string>;
     lower: string; consoleLower: string; nativeNote: string; heapNote: string; profileNote: string;
     apply: string; applying: string; done: string; doneFail: string; gameOpen: string; safety: string; unknown: string; noProfile: string;
     big: string; tweakOff: string; quality: string; qualityNote: string; undo: string; undoTitle: string; undoLead: string; undoApply: string; undone: string; undoPart: string; undoSkip: string; applyFail: string;
@@ -44,7 +45,7 @@ const PT: RecTxt = {
     profOther: "fora da RTX o kit recomenda FSR com geração de quadros do FSR, que a placa roda sozinha.",
     profIgpu: "em gráficos integrados o kit recomenda o mais leve, sem geração de quadros.",
     profKit: "é o perfil que o kit recomenda para esta placa.",
-    consoleS: "abaixo de 16 GB o guia oficial pede Series S (Series X pode dar Device Lost ou WaterTarget).",
+    consoleS: "abaixo de 16 GB o guia oficial pede Series S: o Series X pode fechar o jogo por falta de memória de vídeo.",
     consoleX: "16 GB ou mais: o Series X cabe, pelo guia oficial.",
     streamDefault: "12 GB ou mais: o orçamento do próprio jogo cabe, nada precisa abaixar.",
     stream3000: "10 GB: o guia oficial pede um orçamento da linha de 12 GB (3000 MB).",
@@ -89,7 +90,15 @@ const PT: RecTxt = {
     noneLead: "Perfil, qualidade, console, memória de streaming e heap já estão no recomendado para este PC.",
     colWhat: "O quê", colNow: "Agora", colNext: "Sugerido",
     profile: "Perfil", console: "Console", stream: "Memória de streaming", heap: "Heap de shader (NVIDIA)", world: "Pessoas e trânsito",
-    worldNote: "Densidade de pessoas e de trânsito no settings.ini (Gráficos > Mundo e desempenho). Vale ao vivo; Desfazer volta o valor de antes.",
+    worldNote: "Densidade de pessoas e de trânsito nas configurações do jogo (Gráficos > Mundo e desempenho). Vale ao vivo; Desfazer volta o valor de antes.",
+    picNote: "Opção de imagem do jogo (Gráficos). Desfazer volta o valor de antes.",
+    picWhy: {
+      "settings:upscaler_sharpening": "nitidez leve devolve o detalhe que o upscaler suaviza, sem o contorno claro dos níveis altos.",
+      "settings:global_illumination_quality": "iluminação global baixa deixa a luz errada e ultra custa muito para quase nada de diferença.",
+      "settings:rt_local_shadows": "sombras de luzes locais acima de baixa pesam em interiores e quase não mudam a imagem.",
+      "settings:mirror_quality": "abaixo de 10 GB de memória de vídeo, espelhos em média liberam memória para o resto.",
+    },
+    picVal: { off: "Desligada", low: "Baixa", medium: "Média", high: "Alta", ultra: "Ultra", default: "Padrão do jogo" },
     lower: "Abaixa a memória de streaming: texturas e objetos distantes podem carregar mais tarde. Evita estouro de memória da placa.",
     consoleLower: "Series S streama menos que o Series X: alguns detalhes ficam mais simples, com menos risco de estouro de memória.",
     nativeNote: "Instala a build do ShieldSix (o executável anterior fica guardado) e os arquivos do XeSS com hash.",
@@ -126,7 +135,7 @@ const EN: RecTxt = {
     profOther: "off RTX the kit recommends FSR with FSR frame generation, which the card runs on its own.",
     profIgpu: "on integrated graphics the kit recommends the lightest one, without frame generation.",
     profKit: "it is the profile the kit recommends for this card.",
-    consoleS: "under 16 GB the official guide asks for Series S (Series X can hit Device Lost or WaterTarget).",
+    consoleS: "under 16 GB the official guide asks for Series S: Series X can close the game for lack of video memory.",
     consoleX: "16 GB or more: Series X fits, by the official guide.",
     streamDefault: "12 GB or more: the game's own budget fits, nothing needs lowering.",
     stream3000: "10 GB: the official guide asks for a budget from the 12 GB row (3000 MB).",
@@ -171,7 +180,15 @@ const EN: RecTxt = {
     noneLead: "Profile, quality, console, streaming memory and heap already match the recommendation for this PC.",
     colWhat: "What", colNow: "Now", colNext: "Suggested",
     profile: "Profile", console: "Console", stream: "Streaming memory", heap: "Shader heap (NVIDIA)", world: "Crowd and traffic",
-    worldNote: "Crowd and traffic density in settings.ini (Graphics > World and performance). Applies live; Undo puts the previous value back.",
+    worldNote: "Crowd and traffic density in the game's settings (Graphics > World and performance). Applies live; Undo puts the previous value back.",
+    picNote: "Game picture option (Graphics). Undo puts the previous value back.",
+    picWhy: {
+      "settings:upscaler_sharpening": "light sharpening gives back the detail the upscaler softens, without the bright outline of the high steps.",
+      "settings:global_illumination_quality": "low global illumination makes the light wrong and ultra costs a lot for almost no difference.",
+      "settings:rt_local_shadows": "local light shadows above low weigh on interiors and barely change the picture.",
+      "settings:mirror_quality": "under 10 GB of video memory, medium mirrors free memory for everything else.",
+    },
+    picVal: { off: "Off", low: "Low", medium: "Medium", high: "High", ultra: "Ultra", default: "Game default" },
     lower: "Lowers the streaming memory: textures and far objects may load later. Avoids running out of card memory.",
     consoleLower: "Series S streams less than Series X: some details get simpler, with less risk of running out of memory.",
     nativeNote: "Installs the ShieldSix build (the previous game executable is kept) and the XeSS files with hashes.",

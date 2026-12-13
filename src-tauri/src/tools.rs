@@ -51,7 +51,7 @@ struct Line {
 }
 
 fn current() -> Result<Larp, String> {
-    larp::resolve(crate::prefs::load().larp_dir.as_deref()).ok_or_else(|| "Escolha a pasta do jogo (com bin\\larp.exe e bin\\launch.ps1).".to_string())
+    larp::resolve(crate::prefs::load().larp_dir.as_deref()).ok_or_else(|| "Escolha a pasta do jogo em Sobre.".to_string())
 }
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
@@ -147,7 +147,7 @@ pub async fn zip_logs(app: AppHandle) -> Result<ZipLogs, String> {
     blocking(move || {
         let l = current()?;
         if !l.exe().is_file() {
-            return Err("bin\\larp.exe nao encontrado na pasta do jogo.".into());
+            return Err("O programa do jogo não foi encontrado na pasta do jogo. Escolha a pasta de novo em Sobre.".into());
         }
         let emit = |line: String| {
             let _ = app.emit("kit-output", Line { action: "zip_logs", line });

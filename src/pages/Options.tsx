@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import {
   ArrowRight, Cpu, FlaskConical, FolderOpen, Gamepad2, Image, Languages, Monitor, Mouse, RefreshCw, RotateCcw, RotateCw,
   Search, SlidersHorizontal, Sparkles, Timer, TriangleAlert, Undo2, Volume2, Wrench, Loader2, type LucideIcon } from "lucide-react";
-import { api, type Lang, type OptChange, type OptionsStatus, type PadSdl } from "../api";
+import { api, type Lang, type OptChange, type OptionsStatus, type PadSdl, type RtMode } from "../api";
 import { Dropdown } from "../components/Dropdown";
 import { ApplyRecommended, OPTIONS_CHANGED } from "../components/ApplyRecommended";
 import { Modal } from "../components/Modal";
@@ -39,11 +39,12 @@ type PageTxt = {
   profileNote: string; kitNote: Record<"tweak" | "stream" | "console" | "heap", string>; goTech: string;
   /** A escolha do tweak com ele desligado; o modo do upscaler sem upscaler (off). */
   kitFree: string; noUpscaler: string; noFgLibs: string;
-  help: { apply: string; prec: string; gpu: string; f10: string; risk: string; conf: string; impact: string; q: string; p: string; l: string; env: string; values: string };
+  help: { apply: string; gpu: string; f10: string; risk: string; conf: string; impact: string; q: string; p: string; l: string; env: string; values: string };
   invalid: string; saved: string; savedEnv: string; restored: string; undone: string; modifiedN: string; pathPick: string;
   on: string; off: string; auto: string; dflt: string; inUse: string; legend: string; mkLat: string; mkLow: string; allRestart: string; envSub: string;
   words: Record<string, string>; mipSoft: string;
   fps: { other: string; custom: string; apply: string; envNote: string; saved: string };
+  rt: { label: string; auto: string; on: string; off: string; help: string; nowFull: string; nowLow: string; offWarn: string; saved: string };
   ult: { btn: string; undo: string; title: string; lead: string; impact: string; ok: string; none: string; undoTitle: string; undoLead: string; done: string; undone: string; titleDef: string };
   resNow: string; resTitle: string; ultra: string; superUltra: string; fixedPath: string; tabs: string; general: string; reference: string; atStart: string;
   alsoFrom: string; defPh: string; defMark: string; defTitle: string; streamGame: string; streamFrom: string; tabsPrev: string; tabsNext: string; resDef: string; resDefSub: string;
@@ -61,7 +62,7 @@ const LANGS: Record<string, string> = {
 
 const PT: PageTxt = {
   ess: {
-    title: "Essenciais", hint: "Resolução, janela, upscaler, qualidade e limite de FPS. A qualidade muda direto aqui, sem trocar de tecnologia.",
+    title: "Essenciais", hint: "Resolução, janela, upscaler, qualidade, limite de FPS e ray tracing. A qualidade muda direto aqui, sem trocar de tecnologia.",
     tweakLine: "Hoje o ajuste desempenho do kit escolhe a qualidade. Escolher aqui desliga o ajuste (pergunta antes).",
     qTitle: "Mudar a qualidade do upscaler",
     qLead: "O ajuste desempenho do kit segura a qualidade. Para gravar {v}, ele desliga primeiro: a qualidade e a distância de detalhe voltam ao que eram antes do ajuste (com cópia do arquivo) e depois a qualidade fica em {v}. Dá para religar o ajuste em Tecnologias.",
@@ -72,11 +73,11 @@ const PT: PageTxt = {
   search: "Buscar opção", refresh: "Atualizar", results: "{n} opções encontradas", noResults: "Nenhuma opção com esse nome.",
   running: "O jogo está aberto: feche para mudar opções (o jogo regravaria os arquivos).",
   noKit: "As opções de abertura ficam nos registros do kit: instale o kit para usá-las.",
-  noMedir: "Falta o Installer\\medir.ps1 do kit, que aplica as opções de abertura.",
+  noMedir: "Falta a parte do kit que aplica as opções de abertura: reinstale o kit.",
   busy: "Aguarde: uma ação do kit está rodando. As opções liberam sozinhas quando ela terminar.",
   warmTitle: "Opções de abertura deixam a próxima abertura mais lenta",
-  warm: "Toda opção de abertura entra na identidade do cache de pipelines (warm manifest): ao mudar uma delas, a próxima abertura prepara os shaders de novo antes de pular. Depois volta ao normal. Com alguma ativa, o Jogar abre pelo medir.ps1 do kit (mesmo jogo e mesmas pastas do launch.ps1, mais as variáveis).",
-  warmOk: "Entendi", envLine: "Próxima abertura passa: {list}", envNone: "Nenhuma opção de abertura ativa: o Jogar usa o launch.ps1 do pacote.",
+  warm: "Ao mudar uma opção de abertura, a próxima abertura prepara os shaders de novo antes de chegar ao menu. Depois volta ao normal. Com alguma ativa, o Jogar abre o mesmo jogo, com as mesmas pastas, levando essas opções.",
+  warmOk: "Entendi", envLine: "Próxima abertura passa: {list}", envNone: "Nenhuma opção de abertura ativa: o Jogar abre o jogo do jeito padrão.",
   current: "Agora", def: "Padrão", larpDefault: "padrão do jogo", notSet: "não definido", undo: "Desfazer", reset: "Restaurar padrão",
   resetGroup: "Restaurar padrão da aba", apply: "Aplicar", browse: "Procurar",
   resetGroupTitle: "Restaurar o padrão da aba", resetGroupLead: "Volta {n} opções mudadas de \"{g}\" ao padrão do jogo. Cada arquivo é copiado antes e o valor anterior fica guardado.",
@@ -98,8 +99,8 @@ const PT: PageTxt = {
   keysHint: "Teclas do jogo: letra ou número, MOUSE1 a MOUSE5, SPACE, SHIFT, CTRL, ALT, TAB, F1 a F12, NUM0 a NUM9, 0xNN... separadas por vírgula (até 6), ou none.",
   prof: {
     title: "Trocar o perfil de teclas", ok: "Trocar perfil",
-    classic: "Como no F10 > Controles: grava todas as teclas do Classic PC no controls.ini, no lugar das atuais (sensibilidade e outras opções ficam).",
-    modern: "Como no F10 > Controles: tira todas as linhas de tecla do controls.ini e o jogo usa as teclas do Modern PC (sensibilidade e outras opções ficam).",
+    classic: "Como no F10 > Controles: grava todas as teclas do Classic PC no arquivo de controles, no lugar das atuais (sensibilidade e outras opções ficam).",
+    modern: "Como no F10 > Controles: tira todas as teclas do arquivo de controles e o jogo usa as teclas do Modern PC (sensibilidade e outras opções ficam).",
     custom: "Só marca o perfil como personalizado: as teclas ficam como estão.",
   },
   undoHint: "O arquivo é copiado antes e \"Desfazer\" volta o arquivo inteiro.",
@@ -108,7 +109,7 @@ const PT: PageTxt = {
   noFgLibs: "Nem FSR nem DLSS estão na pasta bin: sem um deles a geração de quadros e a nitidez podem não ter efeito. Instale em Componentes.",
   kitNote: { tweak: "Escolha do kit (tweak desempenho).", stream: "Escolha do kit (orçamento de streaming). Perfis não sobrescrevem depois de escolhido.", console: "Escolha do kit (console Series S ou X).", heap: "Escolha do kit (heap de shader da NVIDIA), também no PC Setup." },
   goTech: "Abrir Tecnologias",
-  help: { apply: "Quando vale", prec: "Quem vence", gpu: "Placa", f10: "No jogo", risk: "Risco", conf: "Conflitos", impact: "Impacto", q: "imagem", p: "desempenho", l: "latência", env: "Variável", values: "Valores" },
+  help: { apply: "Quando vale", gpu: "Placa", f10: "No jogo", risk: "Risco", conf: "Conflitos", impact: "Impacto", q: "imagem", p: "desempenho", l: "latência", env: "Variável", values: "Valores" },
   invalid: "Valor fora do que o jogo aceita", saved: "Salvo: {o} = {v}", savedEnv: "Salvo: {o} = {v} (vale na próxima abertura)", restored: "Padrão restaurado", undone: "Desfeito",
   modifiedN: "{n} mudadas", pathPick: "Escolha a pasta",
   on: "Ligado", off: "Desligado", auto: "Auto", dflt: "Padrão", mipSoft: "Suave",
@@ -120,26 +121,33 @@ const PT: PageTxt = {
     ...LANGS }, inUse: "Em uso: {v}",
   legend: "vale ao reabrir o jogo · muda o atraso dos comandos · troca qualidade por FPS", mkLat: "latência", mkLow: "qualidade", allRestart: "vale ao reabrir o jogo",
   envSub: "Opções de abertura: valem na próxima abertura do jogo pelo Jogar.",
-  fps: { other: "Outro", custom: "Outro limite (1 a 1000)", apply: "Aplicar", envNote: "30, 40, 60, 120 e 240 ficam no options.ini; outro valor (144, por exemplo) vai como opção de abertura. Com geração de quadros o ritmo do jogo vai até 250 FPS de base.", saved: "Limite de FPS: {v}" },
+  rt: {
+    label: "Ray tracing", auto: "Automático", on: "Ligado", off: "Desligado",
+    help: "Automático segue a qualidade do upscaler: em Ultra qualidade e Qualidade o ray tracing fica nos valores do console; em Equilibrado, Desempenho e Ultra desempenho as sombras do sol em ray tracing vão para o mínimo e o resto fica como está, então os interiores mantêm a luz.\n\nLigado: sempre nos valores do console.\n\nDesligado: sem ray tracing (sombras do sol e de luzes no mínimo, luzes distantes e objetos em movimento sem sombra). Mais FPS e menos memória de vídeo.\n\nVale na próxima abertura do jogo. O Jogar confere de novo antes de abrir, inclusive o que mudou no F10. Uma sombra de ray tracing mudada à mão depois continua como você deixou.",
+    nowFull: "Agora: ray tracing nos valores do console.", nowLow: "Agora: sombras do sol no mínimo, porque a qualidade do upscaler está abaixo de Qualidade.",
+    offWarn: "Sem ray tracing a iluminação de alguns interiores pode ficar errada (mais escura ou com luz vazando). Se notar, volte para Automático.",
+    saved: "Ray tracing: {v}",
+  },
+  fps: { other: "Outro", custom: "Outro limite (1 a 1000)", apply: "Aplicar", envNote: "30, 40, 60, 120 e 240 ficam salvos no launcher; outro valor (144, por exemplo) vai como opção de abertura. Com geração de quadros o ritmo do jogo vai até 250 FPS de base.", saved: "Limite de FPS: {v}" },
   ult: {
     btn: "Qualidade ultra", undo: "Desfazer ultra", title: "Aplicar Qualidade ultra",
     lead: "Põe {n} opções de qualidade do jogo em ultra (sombras, iluminação, reflexos, água, texturas e outras). São opções experimentais: o efeito não foi medido nesta build.",
-    impact: "Impacto: mais carga na GPU e mais VRAM. O FPS pode cair, e em placas de 6 a 8 GB pode faltar memória de vídeo (travadas ou Device Lost). Cada arquivo é copiado antes e \"Desfazer ultra\" volta tudo de uma vez.",
+    impact: "Impacto: mais carga na GPU e mais VRAM. O FPS pode cair, e em placas de 6 a 8 GB pode faltar memória de vídeo (travadas ou o jogo fechando com erro da placa). Cada arquivo é copiado antes e \"Desfazer ultra\" volta tudo de uma vez.",
     ok: "Aplicar ultra", none: "Todas as opções de qualidade já estão em ultra.",
     undoTitle: "Desfazer Qualidade ultra", undoLead: "Volta {n} opções ao valor de antes do ultra.", done: "Qualidade ultra aplicada ({n} opções)", undone: "Qualidade ultra desfeita",
     titleDef: "padrão do título",
   },
   resNow: "O jogo abre em {v}", resTitle: "a do título (2160p no Series X, 1080p no Series S)", ultra: "ultrawide", superUltra: "super ultrawide",
-  fixedPath: "Fixa do pacote: o launch.ps1 define.", tabs: "Grupos de opções", general: "Geral", reference: "Referência", atStart: "Ao abrir o jogo",
+  fixedPath: "Fixa do pacote: a build define sozinha.", tabs: "Grupos de opções", general: "Geral", reference: "Referência", atStart: "Ao abrir o jogo",
   alsoFrom: "Também pode vir de", defPh: "padrão: {v}", defMark: "padrão", defTitle: "Padrão do jogo: {d}. Escolher esta volta ao padrão.",
   streamGame: "Do jogo (6236 MB, Series S 3977)", streamFrom: "{v} MB ({f})", tabsPrev: "Abas anteriores", tabsNext: "Mais abas",
   resDef: "Padrão", resDefSub: "do título: 2160p (Series X), 1080p (Series S)",
-  pad: { ok: "Suporte a controle PlayStation instalado (SDL3 {v}).", okNoVer: "Suporte a controle PlayStation instalado.", foreign: "Controle PlayStation: já existe outro SDL3.dll em bin, o launcher não mexe nele e não instala o do kit." },
+  pad: { ok: "Suporte a controle PlayStation instalado (SDL3 {v}).", okNoVer: "Suporte a controle PlayStation instalado.", foreign: "Controle PlayStation: já existe outro SDL3 na pasta do jogo, o launcher não mexe nele e não instala o do kit." },
 };
 
 const EN: PageTxt = {
   ess: {
-    title: "Essentials", hint: "Resolution, window, upscaler, quality and FPS limit. Quality changes right here, without switching technology.",
+    title: "Essentials", hint: "Resolution, window, upscaler, quality, FPS limit and ray tracing. Quality changes right here, without switching technology.",
     tweakLine: "The kit's performance tweak picks the quality now. Choosing here turns the tweak off (asks first).",
     qTitle: "Change the upscaler quality",
     qLead: "The kit's performance tweak holds the quality. To save {v} it turns off first: quality and detail distance go back to what they were before the tweak (with a copy of the file), then quality is set to {v}. You can turn the tweak back on in Technologies.",
@@ -150,11 +158,11 @@ const EN: PageTxt = {
   search: "Search options", refresh: "Refresh", results: "{n} options found", noResults: "No option with that name.",
   running: "The game is open: close it to change options (the game would write the files again).",
   noKit: "Start options live in the kit's records: install the kit to use them.",
-  noMedir: "The kit's Installer\\medir.ps1, which applies the start options, is missing.",
+  noMedir: "The part of the kit that applies the start options is missing: reinstall the kit.",
   busy: "Please wait: a kit action is running. Options unlock by themselves when it finishes.",
   warmTitle: "Start options make the next start slower",
-  warm: "Every start option is part of the pipeline cache identity (warm manifest): after you change one, the next start prepares the shaders again before skipping. Then it is back to normal. With any set, Play starts through the kit's medir.ps1 (same game and folders as launch.ps1, plus the variables).",
-  warmOk: "Got it", envLine: "Next start passes: {list}", envNone: "No start option set: Play uses the package's launch.ps1.",
+  warm: "After you change a start option, the next start prepares the shaders again before reaching the menu. Then it is back to normal. With any set, Play starts the same game, with the same folders, carrying those options.",
+  warmOk: "Got it", envLine: "Next start passes: {list}", envNone: "No start option set: Play starts the game the standard way.",
   current: "Now", def: "Default", larpDefault: "game default", notSet: "not set", undo: "Undo", reset: "Restore default",
   resetGroup: "Restore tab defaults", apply: "Apply", browse: "Browse",
   resetGroupTitle: "Restore the tab's defaults", resetGroupLead: "Puts {n} changed options of \"{g}\" back to the game's default. Each file is copied first and the previous value is kept.",
@@ -176,8 +184,8 @@ const EN: PageTxt = {
   keysHint: "Game keys: a letter or digit, MOUSE1 to MOUSE5, SPACE, SHIFT, CTRL, ALT, TAB, F1 to F12, NUM0 to NUM9, 0xNN... comma separated (up to 6), or none.",
   prof: {
     title: "Switch the key profile", ok: "Switch profile",
-    classic: "As in F10 > Controls: writes every Classic PC key to controls.ini in place of the current ones (sensitivity and other options stay).",
-    modern: "As in F10 > Controls: takes every key line out of controls.ini and the game uses the Modern PC keys (sensitivity and other options stay).",
+    classic: "As in F10 > Controls: writes every Classic PC key to the controls file in place of the current ones (sensitivity and other options stay).",
+    modern: "As in F10 > Controls: takes every key out of the controls file and the game uses the Modern PC keys (sensitivity and other options stay).",
     custom: "Only marks the profile as custom: the keys stay as they are.",
   },
   undoHint: "The file is copied first and \"Undo\" puts the whole file back.",
@@ -186,7 +194,7 @@ const EN: PageTxt = {
   noFgLibs: "Neither FSR nor DLSS is in the bin folder: without one of them frame generation and sharpening may have no effect. Install them in Components.",
   kitNote: { tweak: "Kit choice (performance tweak).", stream: "Kit choice (streaming budget). Profiles do not overwrite it once chosen.", console: "Kit choice (Series S or X console).", heap: "Kit choice (NVIDIA shader heap), also in PC Setup." },
   goTech: "Open Technologies",
-  help: { apply: "Takes effect", prec: "Who wins", gpu: "Card", f10: "In game", risk: "Risk", conf: "Conflicts", impact: "Impact", q: "picture", p: "performance", l: "latency", env: "Variable", values: "Values" },
+  help: { apply: "Takes effect", gpu: "Card", f10: "In game", risk: "Risk", conf: "Conflicts", impact: "Impact", q: "picture", p: "performance", l: "latency", env: "Variable", values: "Values" },
   invalid: "Value outside what the game accepts", saved: "Saved: {o} = {v}", savedEnv: "Saved: {o} = {v} (takes effect at the next start)", restored: "Default restored", undone: "Undone",
   modifiedN: "{n} changed", pathPick: "Choose the folder",
   on: "On", off: "Off", auto: "Auto", dflt: "Default", mipSoft: "Soft",
@@ -198,21 +206,28 @@ const EN: PageTxt = {
     ...LANGS }, inUse: "In use: {v}",
   legend: "applies on the next start · changes input delay · trades quality for FPS", mkLat: "latency", mkLow: "quality", allRestart: "takes effect on the next start",
   envSub: "Start options: take effect the next time Play starts the game.",
-  fps: { other: "Other", custom: "Other limit (1 to 1000)", apply: "Apply", envNote: "30, 40, 60, 120 and 240 are kept in options.ini; any other value (144, for example) goes as a start option. With frame generation the game's pacing tops out at 250 base FPS.", saved: "FPS limit: {v}" },
+  rt: {
+    label: "Ray tracing", auto: "Automatic", on: "On", off: "Off",
+    help: "Automatic follows the upscaler quality: on Ultra quality and Quality ray tracing stays at the console's values; on Balanced, Performance and Ultra performance the sun's ray-traced shadows go to the lowest step and everything else stays as it is, so interiors keep their light.\n\nOn: always at the console's values.\n\nOff: no ray tracing (sun and light shadows at the lowest step, no shadows from distant lights and moving objects). More FPS and less video memory.\n\nTakes effect on the next game start. Play checks again before starting, including what changed in F10. A ray-traced shadow you change by hand afterwards stays as you left it.",
+    nowFull: "Now: ray tracing at the console's values.", nowLow: "Now: sun shadows at the lowest step, because the upscaler quality is below Quality.",
+    offWarn: "Without ray tracing some interiors may light wrong (darker, or light leaking). If you notice it, go back to Automatic.",
+    saved: "Ray tracing: {v}",
+  },
+  fps: { other: "Other", custom: "Other limit (1 to 1000)", apply: "Apply", envNote: "30, 40, 60, 120 and 240 are saved in the launcher; any other value (144, for example) goes as a start option. With frame generation the game's pacing tops out at 250 base FPS.", saved: "FPS limit: {v}" },
   ult: {
     btn: "Ultra quality", undo: "Undo ultra", title: "Apply Ultra quality",
     lead: "Sets {n} game quality options to ultra (shadows, lighting, reflections, water, textures and more). These are experimental options: the effect was not measured in this build.",
-    impact: "Impact: more GPU load and more VRAM. FPS may drop, and 6 to 8 GB cards may run out of video memory (stutter or Device Lost). Each file is copied first and \"Undo ultra\" puts everything back at once.",
+    impact: "Impact: more GPU load and more VRAM. FPS may drop, and 6 to 8 GB cards may run out of video memory (stutter, or the game closing with a graphics card error). Each file is copied first and \"Undo ultra\" puts everything back at once.",
     ok: "Apply ultra", none: "Every quality option is already at ultra.",
     undoTitle: "Undo Ultra quality", undoLead: "Puts {n} options back to their value before ultra.", done: "Ultra quality applied ({n} options)", undone: "Ultra quality undone",
     titleDef: "game default",
   },
   resNow: "The game opens at {v}", resTitle: "the game's own (2160p on Series X, 1080p on Series S)", ultra: "ultrawide", superUltra: "super ultrawide",
-  fixedPath: "Fixed by the package: launch.ps1 sets it.", tabs: "Option groups", general: "General", reference: "Reference", atStart: "At game start",
+  fixedPath: "Fixed by the package: the build sets it on its own.", tabs: "Option groups", general: "General", reference: "Reference", atStart: "At game start",
   alsoFrom: "Can also come from", defPh: "default: {v}", defMark: "default", defTitle: "Game default: {d}. Picking this goes back to the default.",
   streamGame: "The game's own (6236 MB, Series S 3977)", streamFrom: "{v} MB ({f})", tabsPrev: "Previous tabs", tabsNext: "More tabs",
   resDef: "Default", resDefSub: "the game's own: 2160p (Series X), 1080p (Series S)",
-  pad: { ok: "PlayStation controller support installed (SDL3 {v}).", okNoVer: "PlayStation controller support installed.", foreign: "PlayStation controller: another SDL3.dll is already in bin, the launcher leaves it alone and does not install the kit's." },
+  pad: { ok: "PlayStation controller support installed (SDL3 {v}).", okNoVer: "PlayStation controller support installed.", foreign: "PlayStation controller: another SDL3 is already in the game folder, the launcher leaves it alone and does not install the kit's." },
 };
 
 const TXT: Record<Lang, PageTxt> = { pt: PT, en: EN };
@@ -420,7 +435,7 @@ function helpText(o: OptDef, lang: Lang, x: PageTxt, cur: string | null, showCur
   const vals = o.rule?.values?.length ? o.rule.values.join(", ") : o.rule?.num ? rangeText(o.rule, lang) : o.rule?.keys ? x.keysHint : "";
   const marks = [o.native && x.b.native, o.restart && x.b.restart, o.nvidia && x.b.nvidia, o.store === "env" && x.b.env, o.latency && x.b.latency, o.lowers && x.b.lowers, o.section === "experimental" && x.b.exp].filter(Boolean).join(" · ");
   const alias = (ALIAS[o.id] ?? []).map((id) => OPT_BY_ID.get(id)).filter((a): a is OptDef => !!a)
-    .map((a) => `${tx(a.label, lang)} (${a.src === "cli" ? `CLI ${a.key}` : a.src === "launch.ps1" ? `launch.ps1 ${a.key}` : `${a.src} ${a.key}`})`);
+    .map((a) => tx(a.label, lang));
   const c = chosen(o, cur);
   return [
     tx(o.desc, lang),
@@ -428,11 +443,11 @@ function helpText(o: OptDef, lang: Lang, x: PageTxt, cur: string | null, showCur
     alias.length > 0 && `${x.alsoFrom}: ${alias.join("; ")}`,
     o.apply && `${h.apply}: ${tx(o.apply, lang)}`,
     imp && `${h.impact}: ${imp}`,
-    o.prec && `${h.prec}: ${tx(o.prec, lang)}`,
     vals && `${h.values}: ${vals}`,
     o.gpu && `${h.gpu}: ${tx(o.gpu, lang)}`,
     o.f10 && `${h.f10}: ${tx(o.f10, lang)}`,
-    // a variavel de abertura (LARP_*) e nome interno: nao vai para o jogador (o selo "opcao de abertura" ja diz)
+    // bastidor fica fora: variavel de abertura (LARP_*), chave de linha de comando, arquivo e ordem de quem vale
+    // (o campo prec do catalogo) nao vao para o jogador; o selo "opcao de abertura" ja diz o que importa
     o.risk && `${h.risk}: ${tx(o.risk, lang)}`,
     o.conf && `${h.conf}: ${tx(o.conf, lang)}`,
     marks,
@@ -466,7 +481,8 @@ function resName(v: string, x: PageTxt): { n: string; d: string } {
 /** `essentialsOnly`: so o topo "Essenciais" (com o Aplicar RECOMENDADAS), para o topo de Tecnologias. */
 export function LarpOptions({ essentialsOnly = false }: { essentialsOnly?: boolean } = {}) {
   const { lang } = useI18n();
-  const { toast, setTab, kitBusy, game, track, refreshKit } = useStore();
+  const { toast, setTab, kitBusy, game, track, refreshKit, prefs, refreshPrefs } = useStore();
+  const rtMode: RtMode = prefs?.rt_mode ?? "auto";
   const x = TXT[lang];
   const [stRaw, setSt] = useState<OptionsStatus | null>(null);
   // ação do kit ou jogo abertos agora (estado ao vivo do launcher): trava os controles na hora, sem esperar erro do backend
@@ -670,6 +686,8 @@ export function LarpOptions({ essentialsOnly = false }: { essentialsOnly?: boole
             }
             return <OptRow key={o.id} o={o} hideRestart={false} {...rowProps} />;
           })}
+          <RtRow st={st} x={x} busy={busy !== null} mode={rtMode}
+            onPick={(m) => void run("rt", () => api.rtSetMode(m), tpl(x.rt.saved, { v: x.rt[m] })).then(() => refreshPrefs())} />
         </div>
       </div>
     </section>
@@ -777,7 +795,7 @@ export function LarpOptions({ essentialsOnly = false }: { essentialsOnly?: boole
         )}
         {st && (envAny || query) && (
           <span className={`opts-envline${st.kit_state ? "" : " warn"}`}>
-            {!st.kit_state ? x.noKit : st.env_active.length ? tpl(x.envLine, { list: st.env_active.join("  ") }) : x.envNone}
+            {!st.kit_state ? x.noKit : st.env_active.length ? tpl(x.envLine, { list: st.env_active.map((e) => envLabel(e, lang)).join(" · ") }) : x.envNone}
           </span>
         )}
         {!query && st && tabIds.length > 0 && (
@@ -919,6 +937,35 @@ function OptRow({ o, st, x, lang, busy, onSet, onClear, onAsk, goTech, hideResta
 /** Limite de FPS: 30/40/60/120/240 no options.ini (o launch.ps1 do pacote so aceita esses) ou um valor
  *  livre (1 a 1000) como LARP_FRAME_RATE na abertura, que vence o options.ini. Trocar de volta para
  *  uma escolha do arquivo tira a variavel no mesmo lote. */
+/** "Ray tracing" (rt.rs): Automatico (padrao, segue a qualidade do upscaler), Ligado, Desligado. A escolha fica
+ *  no launcher; o backend ajusta as linhas de ray tracing do jogo agora e de novo a cada Jogar. */
+function RtRow({ st, x, busy, mode, onPick }: { st: OptionsStatus; x: PageTxt; busy: boolean; mode: RtMode; onPick: (m: RtMode) => void }) {
+  const why = st.running ? x.running : st.kit_busy ? x.busy : null;
+  const up = st.values["settings:upscaler"]?.current ?? null;
+  const um = st.values["settings:upscaler_mode"]?.current ?? null;
+  // como rt.rs auto_lowers: upscaler ligado em equilibrado/desempenho (ou no modo do jogo, desempenho)
+  const lowers = up !== "off" && (um === null || ["", "default", "balanced", "performance", "ultra performance"].includes(um));
+  const opts: PillOpt[] = (["auto", "on", "off"] as const).map((v) => ({ v, l: x.rt[v], dis: !!why || busy, d: v === "auto", title: x.rt[v] }));
+  return (
+    <div className={`opt-row${mode !== "auto" ? " mod" : ""}`}>
+      <div className="opt-l">
+        {mode !== "auto" && <span className="opt-dot" title={x.b.modified} aria-label={x.b.modified} />}
+        <span className="opt-name">
+          {x.rt.label}
+          <span className="opt-tail"><Tooltip text={x.rt.help} label={x.rt.label} /></span>
+        </span>
+      </div>
+      <div className="opt-c" title={why ?? undefined}>
+        <Pills label={x.rt.label} defLabel={x.defMark} disabled={false} value={mode} options={opts} onPick={(v) => { if (v !== mode) onPick(v as RtMode); }} />
+      </div>
+      <div className="opt-sub">
+        {mode === "off" ? <span className="warn"><TriangleAlert size={12} aria-hidden /> {x.rt.offWarn}</span>
+          : mode === "auto" ? <span>{lowers ? x.rt.nowLow : x.rt.nowFull}</span> : <span>{x.rt.nowFull}</span>}
+      </div>
+    </div>
+  );
+}
+
 function FpsRow({ st, x, lang, busy, onAsk, onBatch }: RowProps) {
   const oO = OPT_BY_ID.get(FPS_OPT)!;
   const oE = OPT_BY_ID.get(FPS_ENV)!;
@@ -995,7 +1042,7 @@ function ReadOnly({ o, cur, x, st, lang }: { o: OptDef; cur: string | null; x: P
     if (o.id === "options:stream_budget") {
       // o orcamento de streaming: options.ini (o do kit, vira --stream-budget), senao a linha do F10, senao o do jogo
       const menu = chosen(o, st.values["menu:stream_budget"]?.current);
-      shown = c && /^\d+$/.test(c) ? `${c} MB` : menu && /^\d+$/.test(menu) ? tpl(x.streamFrom, { v: menu, f: "menu_style.ini" }) : x.streamGame;
+      shown = c && /^\d+$/.test(c) ? `${c} MB` : menu && /^\d+$/.test(menu) ? tpl(x.streamFrom, { v: menu, f: "F10" }) : x.streamGame;
     } else shown = known && c ? fmtNum(valLabel(c, x, false), lang) : o.access === "profile" ? x.b.profile : x.b.kit;
     return <div className="pills opt-pills opt-fake"><button type="button" className="on" disabled>{shown}</button></div>;
   }
@@ -1011,6 +1058,16 @@ function ReadOnly({ o, cur, x, st, lang }: { o: OptDef; cur: string | null; x: P
 
 /** A variavel de abertura que fixa a saida, na ordem do LARP (larp-hle settings.rs:239-245):
  *  LARP_NATIVE_OUTPUT, depois LARP_NATIVE_SIZE, depois LARP_RESOLUTION; todas vencem o settings.ini. */
+/** "LARP_X=v" das opcoes de abertura ativas, como o jogador ve: o nome da opcao e o valor (nunca a variavel). */
+function envLabel(e: string, lang: Lang): string {
+  const i = e.indexOf("=");
+  const name = i < 0 ? e : e.slice(0, i);
+  const o = OPT_BY_ID.get(`env:${name}`);
+  const v = i < 0 ? "" : e.slice(i + 1);
+  const label = o ? tx(o.label, lang) : lang === "pt" ? "outra opção" : "other option";
+  return v ? `${label}: ${v}` : label;
+}
+
 function resOverride(st: OptionsStatus): { name: string; v: string } | null {
   for (const name of ["LARP_NATIVE_OUTPUT", "LARP_NATIVE_SIZE", "LARP_RESOLUTION"]) {
     const v = st.values[`env:${name}`]?.current ?? st.env_active.find((e) => e.startsWith(`${name}=`))?.slice(name.length + 1);
@@ -1024,7 +1081,7 @@ function ResHint({ o, st, x, lang, busy, onAsk }: { o: OptDef } & RowProps) {
   const c = chosen(o, cur);
   const why = blocked(o, st, x);
   const env = resOverride(st);
-  const shownRes = env ? `${resName(env.v, x).n} (${env.name})` : c ? resName(c, x).n : x.resTitle;
+  const shownRes = env ? `${resName(env.v, x).n} (${x.b.env})` : c ? resName(c, x).n : x.resTitle;
   return (
     <>
       <span className="lbl-hint">{tpl(x.resNow, { v: shownRes })}</span>

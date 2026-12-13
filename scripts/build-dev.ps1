@@ -11,6 +11,9 @@ $env:CARGO_ENCODED_RUSTFLAGS = @(
   "--remap-path-prefix=$rustupHome=/rustup",
   "--remap-path-prefix=$root=/src"
 ) -join $sep
+# webhook dos relatorios so no ambiente desta build (nunca no git nem no log)
+. (Join-Path $PSScriptRoot "fluxer-env.ps1")
+Enable-FluxerEnv
 Push-Location $root
 try {
   # o tauri escreve "Info ..." no stderr: com Stop o PowerShell 5.1 trata isso como erro
@@ -18,5 +21,6 @@ try {
   & npx tauri build --no-bundle
   if ($LASTEXITCODE -ne 0) { throw "tauri build falhou (codigo $LASTEXITCODE)." }
 } finally {
+  Disable-FluxerEnv
   Pop-Location
 }

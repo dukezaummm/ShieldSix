@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, ChevronRight, FolderInput, RefreshCw, TriangleAlert } from "lucide-react";
 import { api, type DistStatus } from "../api";
 import { buildVersion } from "../components/BuildBadge";
+import { KitPlaceNote } from "../components/KitPlaceNote";
 import { KitPrepNote } from "../components/KitPrepNote";
 import { LauncherPane } from "../components/LauncherPane";
 import { PageHead, Pane, Row } from "../components/Panel";
@@ -103,6 +104,7 @@ export function Updates() {
             {h?.brackets && <p className="warn small"><TriangleAlert size={12} aria-hidden /> {u.brackets}</p>}
             {dist && !dist.cpu_ok && <p className="warn small"><TriangleAlert size={12} aria-hidden /> {tpl(u.cpuBad, { list: dist.cpu_lacks.join(", ") })}</p>}
             {dist?.problem && <p className="warn small"><TriangleAlert size={12} aria-hidden /> {tpl(u.problem, { p: why(dist.problem) })}</p>}
+            {dist?.ready && <KitPlaceNote place={dist.kit_place ?? null} />}
             {dist?.ready && <KitPrepNote err={dist.kit_error ?? null} />}
             {dist?.legacy && <p className="sub small">{u.legacy}</p>}
             {update?.error && <p className="sub small">{u.error}</p>}

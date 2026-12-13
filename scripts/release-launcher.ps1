@@ -131,6 +131,8 @@ if (-not $SkipBuild -and $Local) {
     "--remap-path-prefix=$rustupHome=/rustup",
     "--remap-path-prefix=$root=/src"
   ) -join $sep
+  . (Join-Path $PSScriptRoot "fluxer-env.ps1")
+  Enable-FluxerEnv   # webhook dos relatorios so no ambiente desta build
   Push-Location $root
   try {
     $ErrorActionPreference = 'Continue'
@@ -138,6 +140,7 @@ if (-not $SkipBuild -and $Local) {
     if ($LASTEXITCODE -ne 0) { throw "tauri build falhou (codigo $LASTEXITCODE)." }
   } finally {
     $ErrorActionPreference = 'Stop'
+    Disable-FluxerEnv
     Pop-Location
     Remove-Item -LiteralPath $overLocal -ErrorAction SilentlyContinue
   }
@@ -172,12 +175,15 @@ if (-not $SkipBuild) {
     "--remap-path-prefix=$rustupHome=/rustup",
     "--remap-path-prefix=$root=/src"
   ) -join $sep
+  . (Join-Path $PSScriptRoot "fluxer-env.ps1")
+  Enable-FluxerEnv   # webhook dos relatorios so no ambiente desta build
   Push-Location $root
   try {
     $ErrorActionPreference = 'Continue'   # o tauri escreve "Info ..." no stderr
     & npx tauri build --config $over
     if ($LASTEXITCODE -ne 0) { throw "tauri build falhou (codigo $LASTEXITCODE)." }
   } finally {
+    Disable-FluxerEnv
     Pop-Location
     Remove-Item -LiteralPath $over -ErrorAction SilentlyContinue
   }

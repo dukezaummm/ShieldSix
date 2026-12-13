@@ -18,6 +18,9 @@ pub struct Hardware {
     pub vram_mb: Option<u64>,
     /// An integrated card (shares system memory): no frame generation is recommended on it.
     pub gpu_integrated: bool,
+    /// Every real card's name, sorted and without repeats (the pair of a laptop or a desktop with
+    /// processor graphics): a warning dismissed on screen comes back when one of them changes.
+    pub gpus: Vec<String>,
     pub cpu: String,
     pub threads: u32,
     /// Physical cores (0 when Windows did not say).
@@ -86,7 +89,8 @@ fn adapter_rank(vendor_id: u32, name: &str, vram: u64) -> (bool, u64) {
 pub fn hardware() -> &'static Hardware {
     static HW: OnceLock<Hardware> = OnceLock::new();
     HW.get_or_init(|| {
-        let (gpu, vram_gb, gpu_vendor, gpu_vendor_id, vram_mb, gpu_integrated) = match dxgi_gpu() {
+        let (best, gpus) = dxgi_gpu();
+        let (gpu, vram_gb, gpu_vendor, gpu_vendor_id, vram_mb, gpu_integrated) = match best {
             Some(a) => (
                 a.name.clone(),
                 Some((a.vram as f64 / (1u64 << 30) as f64 * 10.0).round() / 10.0),
@@ -104,6 +108,7 @@ pub fn hardware() -> &'static Hardware {
             gpu_vendor_id,
             vram_mb,
             gpu_integrated,
+            gpus,
             cpu: cpu_name().unwrap_or_else(|| "processador nao identificado".into()),
             threads: std::thread::available_parallelism().map(|n| n.get() as u32).unwrap_or(0),
             cores: physical_cores().unwrap_or(0),
@@ -118,12 +123,14 @@ struct Adapter {
     vendor_id: u32,
 }
 
-/// The hardware adapter with the most dedicated memory (skips software adapters).
-fn dxgi_gpu() -> Option<Adapter> {
+/// The hardware adapter with the most dedicated memory (skips software adapters), and every real
+/// adapter's name (sorted, no repeats).
+fn dxgi_gpu() -> (Option<Adapter>, Vec<String>) {
     use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE};
     // SAFETY: plain COM factory creation; DXGI does not need CoInitialize.
-    let factory: IDXGIFactory1 = unsafe { CreateDXGIFactory1() }.ok()?;
+    let Ok(factory) = (unsafe { CreateDXGIFactory1::<IDXGIFactory1>() }) else { return (None, Vec::new()) };
     let mut best: Option<Adapter> = None;
+    let mut names: Vec<String> = Vec::new();
     for i in 0u32.. {
         // SAFETY: enumeration ends with an error past the last adapter.
         let Ok(adapter) = (unsafe { factory.EnumAdapters1(i) }) else { break };
@@ -139,11 +146,14 @@ fn dxgi_gpu() -> Option<Adapter> {
         let len = desc.Description.iter().position(|&c| c == 0).unwrap_or(desc.Description.len());
         let name = String::from_utf16_lossy(&desc.Description[..len]).trim().to_string();
         let vram = desc.DedicatedVideoMemory as u64;
+        names.push(name.clone());
         if best.as_ref().is_none_or(|b| adapter_rank(desc.VendorId, &name, vram) > adapter_rank(b.vendor_id, &b.name, b.vram)) {
             best = Some(Adapter { name, vram, vendor_id: desc.VendorId });
         }
     }
-    best
+    names.sort();
+    names.dedup();
+    (best, names)
 }
 
 fn cpu_name() -> Option<String> {

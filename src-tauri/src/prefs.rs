@@ -12,6 +12,10 @@ fn pt() -> String {
     "pt".into()
 }
 
+fn auto() -> String {
+    "auto".into()
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Prefs {
     #[serde(default = "pt")]
@@ -43,11 +47,19 @@ pub struct Prefs {
     /// ShieldSix root (dist::migrate_prefs): offered for saves and cache, only read, never written.
     #[serde(default)]
     pub legacy_larp_dir: Option<String>,
+    /// Send a crash report to the team on its own after a crash (report.rs). On by default; the
+    /// first-run steps and About say so, About turns it off.
+    #[serde(default = "yes")]
+    pub crash_reports: bool,
+    /// The "Ray tracing" choice (rt.rs): auto (follows the upscaler's mode), on or off. Owned by
+    /// `rt_set_mode`: the settings screen's copy never writes it back.
+    #[serde(default = "auto")]
+    pub rt_mode: String,
 }
 
 impl Default for Prefs {
     fn default() -> Self {
-        Prefs { lang: pt(), close_on_play: false, live_monitor: true, larp_dir: None, check_updates: true, vault_dir: None, onboarded: false, mods_catalog_url: None, save_backup: true, legacy_larp_dir: None }
+        Prefs { lang: pt(), close_on_play: false, live_monitor: true, larp_dir: None, check_updates: true, vault_dir: None, onboarded: false, mods_catalog_url: None, save_backup: true, legacy_larp_dir: None, crash_reports: true, rt_mode: auto() }
     }
 }
 
@@ -69,6 +81,7 @@ impl Prefs {
         if self.legacy_larp_dir.as_deref().is_some_and(|d| d.trim().is_empty()) {
             self.legacy_larp_dir = None;
         }
+        self.rt_mode = crate::rt::normal_mode(&self.rt_mode).to_string();
         self
     }
 }
@@ -114,7 +127,7 @@ pub fn write_lock() -> std::sync::MutexGuard<'static, ()> {
 /// folders; only `finish_onboarding` sets onboarded (the migration clears it to reopen the first-run
 /// steps, and a screen holding a copy read before that would otherwise write true back).
 pub fn merge_screen(screen: Prefs, disk: &Prefs) -> Prefs {
-    Prefs { larp_dir: disk.larp_dir.clone(), legacy_larp_dir: disk.legacy_larp_dir.clone(), onboarded: disk.onboarded, ..screen }.normalized()
+    Prefs { larp_dir: disk.larp_dir.clone(), legacy_larp_dir: disk.legacy_larp_dir.clone(), onboarded: disk.onboarded, rt_mode: disk.rt_mode.clone(), ..screen }.normalized()
 }
 
 /// The first-run steps were finished or skipped: the only way `onboarded` becomes true.
@@ -154,6 +167,9 @@ mod tests {
         let p: Prefs = serde_json::from_str(r#"{"lang":"en"}"#).unwrap();
         assert_eq!(p, Prefs { lang: "en".into(), ..Prefs::default() });
         assert!(p.check_updates && p.live_monitor && !p.close_on_play);
+        assert!(p.crash_reports, "crash reports on by default");
+        let off: Prefs = serde_json::from_str(r#"{"crash_reports":false}"#).unwrap();
+        assert!(!off.crash_reports);
     }
 
     #[test]

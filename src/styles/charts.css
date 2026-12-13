@@ -23,7 +23,7 @@
 .ccard.rows2 { min-height: 340px; }
 .ccard.tall { min-height: 280px; }
 .ccard-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; flex-wrap: wrap; }
-.ccard-head h3 { font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.ccard-head h3 { font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); --ico-opt: .35em; }
 .ccard-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .ccard-pills .seg { padding: 2px; }
 .ccard-pills .seg button { padding: 3px 10px; font-size: 11.5px; }
@@ -44,6 +44,8 @@
 }
 .bignum small { font-size: 13px; letter-spacing: 0; color: var(--faint); font-weight: 500; }
 .bignum.dim { color: var(--faint); font-size: 30px; }
+/* Tempo jogado: faixa larga no topo do bento, numero grande */
+.played-card .played-num { font-size: 40px; }
 .chint { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; line-height: 1.45; }
 .chint.center { text-align: center; }
 

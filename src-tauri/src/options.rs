@@ -713,7 +713,7 @@ pub enum Op {
 /// Why a write cannot happen now (None: it can).
 pub fn refuse_now(running: bool, kit_busy: bool) -> Option<String> {
     if running {
-        return Some("Feche o jogo antes de mudar opções do jogo: o larp.exe está aberto e regravaria os arquivos.".into());
+        return Some("Feche o jogo antes de mudar opções do jogo: o jogo está aberto e regravaria os arquivos.".into());
     }
     if kit_busy {
         return Some("Uma ação do kit está rodando: espere terminar para mudar opções do jogo.".into());
@@ -825,7 +825,7 @@ pub fn apply(ctx: &Ctx, changes: &[(String, Op)]) -> Result<usize, String> {
                 return Err("Não deu para preparar as opções do jogo nesta pasta. Escolha a pasta de novo em Sobre.".into())
             }
             "env" | "intro" if state.is_none() => return Err("As opções de abertura ficam nos registros do kit (Backups\\state.json): instale o kit (Kit > Instalar) primeiro.".into()),
-            "env" if !ctx.larp.medir_ps1().is_file() => return Err("Falta o Installer\\medir.ps1 do kit, que aplica as variáveis de abertura.".into()),
+            "env" if !ctx.larp.medir_ps1().is_file() => return Err("Falta a parte do kit que aplica as opções de abertura: reinstale o kit.".into()),
             _ => {}
         }
         plan.push((o, new, restore));
@@ -1067,8 +1067,8 @@ pub fn status(ctx: &Ctx, running: bool, kit_busy: bool) -> Status {
             };
             if let Some(n) = names.into_iter().find(|n| env.contains_key(n)) {
                 notes.insert(o.id.clone(), txt(
-                    format!("{n} = {} está nas opções de abertura e vence esta linha (e o F10).", env[&n]),
-                    format!("{n} = {} is set in the start options and wins over this line (and F10).", env[&n]),
+                    format!("Uma opção de abertura ({}) vale no lugar desta linha e da do F10.", env[&n]),
+                    format!("A start option ({}) takes the place of this row and the F10 one.", env[&n]),
                 ));
             }
         }
@@ -1077,8 +1077,8 @@ pub fn status(ctx: &Ctx, running: bool, kit_busy: bool) -> Status {
             if let Some(c) = all().iter().find(|c| c.src == "controls.ini" && c.env.as_deref().is_some_and(|e| larp_names(e).iter().any(|n| n == o.var()))) {
                 if let Some(v) = texts.get("controls").and_then(|t| controls_get(t, c.ini_key())) {
                     notes.insert(o.id.clone(), txt(
-                        format!("controls.ini tem {} = {v}, que vence esta variável.", c.ini_key()),
-                        format!("controls.ini has {} = {v}, which wins over this variable.", c.ini_key()),
+                        format!("O arquivo de controles já fixa {v} aqui, e isso vale no lugar desta opção (aba Mouse e teclado, {}).", c.ini_key()),
+                        format!("The controls file already sets {v} here, and that takes the place of this option (Mouse and keyboard tab, {}).", c.ini_key()),
                     ));
                 }
             }
@@ -1086,15 +1086,15 @@ pub fn status(ctx: &Ctx, running: bool, kit_busy: bool) -> Status {
     }
     if intro_choice(state.as_ref()).as_deref() == Some("1") && !env.is_empty() {
         notes.insert("launch:-Intro".into(), txt(
-            "Com opções de abertura ativas o jogo abre pelo medir.ps1 do kit, que sempre pula a intro.".into(),
-            "With start options set the game starts through the kit's medir.ps1, which always skips the intro.".into(),
+            "Com opções de abertura ativas o jogo sempre pula a intro.".into(),
+            "With start options set the game always skips the intro.".into(),
         ));
     }
     if let (Some(sb), Some(_)) = (texts.get("options").and_then(|t| ini_get(t, "stream_budget")), texts.get("menu").and_then(|t| menu_get(t, "stream_budget"))) {
         if sb != "default" {
             notes.insert("menu:stream_budget".into(), txt(
-                format!("options.ini stream_budget = {sb} vira --stream-budget e vence esta linha do F10."),
-                format!("options.ini stream_budget = {sb} becomes --stream-budget and wins over this F10 line."),
+                format!("A memória de streaming do launcher ({sb}) vale no lugar desta linha do F10."),
+                format!("The launcher's streaming memory ({sb}) takes the place of this F10 row."),
             ));
         }
     }
@@ -1191,6 +1191,21 @@ fn profile_fg_env_of(menu_text: &str) -> Vec<(String, String)> {
     out
 }
 
+/// The DLSS model preset asked by default: K (lighter than M, the transformer preset the builds before
+/// stage U ask by themselves). Only with DLSS as the upscaler (settings.ini `upscaler` dlss or the
+/// game's own choice, DLSS where there is one) and only when the player did not pick one: their
+/// LARP_DLSS_PRESET (M included) goes as chosen. bin\launch.ps1 of the ShieldSix build passes the same
+/// K on a plain start.
+pub const DLSS_PRESET_DEFAULT: &str = "K";
+
+fn dlss_preset_env(ctx: &Ctx) -> Vec<(String, String)> {
+    let up = read_ini(&ctx.settings()).and_then(|(t, _)| ini_get(&t, "upscaler")).map(|u| u.trim().to_ascii_lowercase());
+    if up.as_deref().is_some_and(|u| !matches!(u, "" | "default" | "dlss")) {
+        return Vec::new();
+    }
+    vec![("LARP_DLSS_PRESET".to_string(), DLSS_PRESET_DEFAULT.to_string())]
+}
+
 /// powershell.exe arguments for a start: the start variables (if any) through the kit's medir.ps1
 /// -Extra (bin\launch.ps1 clears every LARP_* and takes none), with the same console; else
 /// `larp::play_args` as before, plus -Intro when the player asked for the intro.
@@ -1203,7 +1218,7 @@ pub fn launch_args(ctx: &Ctx, mode: PlayMode, series_x: bool) -> Vec<String> {
     let medir = ctx.larp.medir_ps1();
     if !env.is_empty() && medir.is_file() {
         // medir.ps1 clears every LARP_* like bin\launch.ps1: the profile's 0/ngx go in so many words too
-        for (k, v) in profile_fg_env(ctx) {
+        for (k, v) in profile_fg_env(ctx).into_iter().chain(dlss_preset_env(ctx)) {
             if !env.iter().any(|(e, _)| *e == k) {
                 env.push((k, v));
             }
@@ -1234,7 +1249,7 @@ pub fn launch_args(ctx: &Ctx, mode: PlayMode, series_x: bool) -> Vec<String> {
 // ------------------------------------------------------------------ commands
 
 fn current() -> Result<Larp, String> {
-    crate::larp::resolve(crate::prefs::load().larp_dir.as_deref()).ok_or_else(|| "Escolha a pasta do jogo (com bin\\larp.exe e bin\\launch.ps1).".to_string())
+    crate::larp::resolve(crate::prefs::load().larp_dir.as_deref()).ok_or_else(|| "Escolha a pasta do jogo em Sobre.".to_string())
 }
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
@@ -1258,6 +1273,10 @@ pub async fn options_status() -> Result<Status, String> {
 fn change(changes: Vec<(String, Op)>) -> Result<Status, String> {
     let ctx = Ctx::real(current()?);
     change_in(&ctx, &changes, crate::game::running, crate::kit::hold_patient)?;
+    // the upscaler or its mode changed: "Ray tracing" in Automático follows now (rt.rs; Jogar does it again)
+    if changes.iter().any(|(id, _)| id == "settings:upscaler_mode" || id == "settings:upscaler") {
+        let _ = crate::rt::reconcile_now(&ctx);
+    }
     // settings.ini changed under the kit: its status (tweak values, quality, console) is read again
     crate::kit::invalidate_status();
     // PlayStation prompts chosen: the kit's SDL3.dll goes beside larp.exe now (padsdl decides; never
@@ -1337,6 +1356,70 @@ pub async fn options_apply(changes: Vec<OptChange>) -> Result<Status, String> {
     blocking(move || change(batch_ops(changes)?)).await
 }
 
+// ------------------------------------------------------------------ assistant: tela Tela
+
+/// Os upscalers que a tela Tela do assistente grava: DLSS, FSR, o do jogo (`off`) ou o padrao da
+/// camada (`default`: DLSS onde a placa tem, senao FSR).
+pub const SCREEN_UPSCALERS: [&str; 4] = ["dlss", "fsr", "off", "default"];
+
+/// O upscaler escolhido no assistente em settings.ini ([picture] upscaler). A chave e do perfil (as
+/// Opcoes so leem): o assistente grava so ela, com copia antes, como o F10. true = o arquivo mudou.
+pub fn set_screen_upscaler(ctx: &Ctx, up: &str) -> Result<bool, String> {
+    let v = up.trim().to_ascii_lowercase();
+    if !SCREEN_UPSCALERS.contains(&v.as_str()) {
+        return Err(format!("Upscaler desconhecido: {v}."));
+    }
+    let file = ctx.settings();
+    let (text, crlf) = read_ini(&file).ok_or("Não deu para preparar as opções do jogo nesta pasta. Escolha a pasta de novo em Sobre.")?;
+    let new = ini_set(&text, "upscaler", &v, Some("picture"));
+    if same_text(&text, &new) {
+        return Ok(false);
+    }
+    backup(ctx, &file)?;
+    let out = if crlf { new.replace("\r\n", "\n").replace('\n', "\r\n") } else { new };
+    crate::prefs::write_atomic(&file, out.as_bytes())?;
+    Ok(true)
+}
+
+/// A tela Tela do assistente ao Concluir: saida e taxa pelo mesmo caminho das Opcoes ([`apply`]) e o
+/// upscaler por [`set_screen_upscaler`], tudo sob a mesma trava do kit e com o jogo fechado.
+pub fn screen_apply_in<H>(ctx: &Ctx, changes: &[(String, Op)], upscaler: Option<&str>, running: impl Fn() -> bool, hold: impl FnOnce() -> Option<H>) -> Result<usize, String> {
+    if let Some(why) = refuse_now(running(), false) {
+        return Err(why);
+    }
+    let _held = hold().ok_or_else(|| refuse_now(false, true).unwrap_or_default())?;
+    if let Some(why) = refuse_now(running(), false) {
+        return Err(why);
+    }
+    ensure_default_settings(&ctx.larp)?;
+    let mut n = if changes.is_empty() { 0 } else { apply(ctx, changes)? };
+    if let Some(u) = upscaler {
+        n += usize::from(set_screen_upscaler(ctx, u)?);
+    }
+    Ok(n)
+}
+
+/// A tela Tela do assistente: `resolution` (settings.ini), `frame_rate` (options.ini, o limite que o
+/// pacote passa ao jogo) e `upscaler` (dlss, fsr, off ou default). None = nao mexe.
+#[tauri::command]
+pub async fn onboard_screen_apply(resolution: Option<String>, frame_rate: Option<String>, upscaler: Option<String>) -> Result<Status, String> {
+    blocking(move || {
+        let mut changes = Vec::new();
+        if let Some(r) = resolution {
+            changes.push(("settings:resolution".to_string(), Op::Set(r)));
+        }
+        if let Some(f) = frame_rate {
+            changes.push(("options:frame_rate".to_string(), Op::Set(f)));
+        }
+        let ctx = Ctx::real(current()?);
+        screen_apply_in(&ctx, &changes, upscaler.as_deref(), crate::game::running, crate::kit::hold_patient)?;
+        crate::kit::invalidate_status();
+        crate::vault::sync_soon();
+        Ok(status(&ctx, crate::game::running(), false))
+    })
+    .await
+}
+
 // ------------------------------------------------------------------ tests
 
 #[cfg(test)]
@@ -1369,6 +1452,27 @@ mod tests {
             std::fs::write(root.join("DUKE-LARP-XESS").join("Backups").join("state.json"), "\u{feff}{\"profile\":\"7-intel-nativo\",\"choices\":{\"console\":{\"value\":\"series-s\"}},\"edits\":[1,2]}").unwrap();
         }
         Ctx { larp: Larp::new(root), store: d.join("store"), native: Some(false), builds: Some(Vec::new()), series_s: Some(false) }
+    }
+
+    #[test]
+    fn screen_step_writes_output_rate_and_upscaler() {
+        let ctx = fake("screen", true);
+        let ch = vec![("settings:resolution".to_string(), Op::Set("2560x1440".into())), ("options:frame_rate".to_string(), Op::Set("40".into()))];
+        let n = screen_apply_in(&ctx, &ch, Some("dlss"), || false, || Some(())).unwrap();
+        assert_eq!(n, 3);
+        let st = std::fs::read_to_string(ctx.settings()).unwrap();
+        assert!(st.contains("resolution = 2560x1440") && st.contains("upscaler = dlss"), "{st}");
+        // o resto do arquivo e o CRLF ficam
+        assert!(st.contains("reflex = boost ; mine") && st.contains("\r\n"));
+        assert!(std::fs::read_to_string(ctx.options()).unwrap().contains("frame_rate = 40"));
+        // Padrao: a linha vira `default`; o mesmo valor de novo nao regrava
+        assert!(set_screen_upscaler(&ctx, "default").unwrap());
+        assert!(std::fs::read_to_string(ctx.settings()).unwrap().contains("upscaler = default"));
+        assert!(!set_screen_upscaler(&ctx, "default").unwrap());
+        // fora da lista, jogo aberto: nada muda
+        assert!(set_screen_upscaler(&ctx, "xess; rm").is_err());
+        assert!(screen_apply_in(&ctx, &[], Some("fsr"), || true, || Some(())).is_err());
+        assert!(std::fs::read_to_string(ctx.settings()).unwrap().contains("upscaler = default"));
     }
 
     #[test]
@@ -1590,7 +1694,8 @@ mod tests {
         let a = launch_args(&ctx, PlayMode::Normal, true);
         assert_eq!(a[3], "-Command");
         assert!(a[4].contains("medir.ps1' -NoCardTimes -LarpDir '"), "{}", a[4]);
-        assert!(a[4].ends_with("-Extra 'LARP_HDR=1','LARP_PROMPTS=playstation' -SeriesX; exit $LASTEXITCODE"), "{}", a[4]);
+        // DLSS (the game's own choice here) and no preset picked: K goes with them
+        assert!(a[4].ends_with("-Extra 'LARP_HDR=1','LARP_PROMPTS=playstation','LARP_DLSS_PRESET=K' -SeriesX; exit $LASTEXITCODE"), "{}", a[4]);
         // a value edited by hand outside the white list is dropped at start
         let mut s: Value = serde_json::from_str(&std::fs::read_to_string(ctx.state()).unwrap()).unwrap();
         s["choices"]["env"]["LARP_HDR"] = Value::String("1'; calc; '".into());
@@ -1614,12 +1719,32 @@ mod tests {
         assert!(t.iter().any(|x| x == "LARP_SUBRENDER_WORKERS=6"));
     }
 
+    /// DLSS preset K by default on a start through medir.ps1, never over the player's pick (M stays an
+    /// option) and never with another upscaler.
+    #[test]
+    fn dlss_preset_k_by_default_and_the_players_pick_kept() {
+        let ctx = fake("dlss-k", true);
+        apply(&ctx, &[("env:LARP_HDR".into(), Op::Set("1".into()))]).unwrap();
+        let line = || launch_args(&ctx, PlayMode::Normal, false)[4].clone();
+        assert!(line().contains("'LARP_DLSS_PRESET=K'"), "{}", line());
+        apply(&ctx, &[("env:LARP_DLSS_PRESET".into(), Op::Set("M".into()))]).unwrap();
+        assert!(line().contains("'LARP_DLSS_PRESET=M'") && !line().contains("LARP_DLSS_PRESET=K"), "{}", line());
+        apply(&ctx, &[("env:LARP_DLSS_PRESET".into(), Op::Default)]).unwrap();
+        let t = std::fs::read_to_string(ctx.settings()).unwrap();
+        std::fs::write(ctx.settings(), ini_set(&t, "upscaler", "fsr", Some("picture"))).unwrap();
+        assert!(!line().contains("LARP_DLSS_PRESET"), "FSR: no preset: {}", line());
+        // the catalog's default reads K
+        assert!(find("env:LARP_DLSS_PRESET").is_some_and(|o| o.rule.as_ref().is_some_and(|r| r.values.iter().any(|v| v == "M"))), "M still offered");
+    }
+
     #[test]
     fn notes_show_precedence() {
         let ctx = fake("notes", true);
         apply(&ctx, &[("env:LARP_NATIVE_OUTPUT".into(), Op::Set("2560x1440".into()))]).unwrap();
         let st = status(&ctx, false, false);
-        assert!(st.notes["settings:resolution"].pt.contains("LARP_NATIVE_OUTPUT"));
+        // the note says what wins in player words: the value, never the variable
+        let n = &st.notes["settings:resolution"];
+        assert!(n.pt.contains("2560x1440") && !n.pt.contains("LARP_") && !n.en.contains("LARP_"), "{n:?}");
         std::fs::write(ctx.options(), "stream_budget = 3000\n").unwrap();
         std::fs::write(ctx.menu(), "stream_budget = 5000\n").unwrap();
         assert!(status(&ctx, false, false).notes.contains_key("menu:stream_budget"));
@@ -1791,8 +1916,9 @@ mod tests {
         let natives: Vec<&str> = all().iter().filter(|o| o.native).map(|o| o.id.as_str()).collect();
         // 6 of stage C (XeSS) + 7 of stages D/E + 2 of stage F + 7 of stage J + 4 of stage I + 37 of stage Z
         // + 4 of stage U + 6 of the final stage U (world and density, preload_threads, wheel_radial_panels,
-        // LARP_RT), gated by build as well
-        assert_eq!(natives.len(), 73, "{natives:?}");
+        // LARP_RT) + 16 of the 0.4.2 lots on stage U (G1-G6) + 5 of lot B5 + 11 of lots B5T/B5R/J2 (8 start
+        // variables, 3 F10 picture rows), gated by build as well
+        assert_eq!(natives.len(), 105, "{natives:?}");
         let mut ctx = fake("native", true);
         let d = tmp("native-dir");
         let p = d.to_string_lossy().into_owned();
@@ -1831,7 +1957,7 @@ mod tests {
     #[test]
     fn options_gated_by_build_need_that_build() {
         let gated: Vec<(&str, Vec<&str>)> = all().iter().filter(|o| !o.builds.is_empty()).map(|o| (o.id.as_str(), o.builds.iter().map(String::as_str).collect())).collect();
-        assert_eq!(gated.len(), 78, "{gated:?}");
+        assert_eq!(gated.len(), 110, "{gated:?}"); // + 5 of lot B5, + 11 of lots B5T/B5R/J2
         // the final stage U: world and density rows, ray tracing off, preload_threads and the wheel
         for id in ["settings:draw_scale", "settings:crowd_density", "settings:traffic_density", "settings:preload_threads", "controls:wheel_radial_panels", "env:LARP_RT"] {
             assert_eq!(find(id).map(|o| o.builds.clone()), Some(vec!["U".to_string()]), "{id}");
@@ -2200,7 +2326,7 @@ mod tests {
             assert!(keys.insert(k.to_string()), "{k} twice");
         }
         assert_eq!(sections, ["[picture]", "[untested]", "[layer]"]);
-        assert_eq!(keys.len(), 121);
+        assert_eq!(keys.len(), 124);
         for o in all().iter().filter(|o| o.src == "settings.ini" && o.store.as_deref() != Some("env")) {
             assert!(keys.contains(o.ini_key()) || ini_get(t, o.ini_key()).is_some(), "{} missing from the default settings.ini", o.id);
         }

@@ -1935,10 +1935,10 @@
   "env:LARP_DLSS_PRESET": {
    "label_pt": "Preset do modelo DLSS",
    "label_en": "DLSS model preset",
-   "desc_pt": "Preset do modelo DLSS pedido ao NGX (K, L, M = transformer).",
-   "desc_en": "DLSS model preset requested from NGX (K, L, M = transformer).",
-   "default_pt": "M",
-   "default_en": "M"
+   "desc_pt": "Preset do modelo DLSS pedido ao NGX (K, L, M = transformer). Padrão K, mais leve que o M; o M continua disponível.",
+   "desc_en": "DLSS model preset requested from NGX (K, L, M = transformer). Default K, lighter than M; M is still available.",
+   "default_pt": "K",
+   "default_en": "K"
   },
   "env:LARP_DLSS_PATH": {
    "label_pt": "Pasta dos arquivos DLSS",
@@ -4045,6 +4045,270 @@
    "default_en": "on (hardware)",
    "risk_pt": "baixo; abaixa gráficos",
    "risk_en": "low; lowers graphics"
+  },
+  "env:LARP_TEX_READ_GIVE_BACK": {
+   "label_pt": "Texturas: devolver bytes de leitura cancelada",
+   "label_en": "Textures: give back bytes of a cancelled read",
+   "desc_pt": "Experimental: quando uma textura é liberada no meio da leitura, os bytes dela voltam na hora para a fila de envio e não seguram os próximos envios.",
+   "desc_en": "Experimental: when a texture is freed in the middle of its read, its bytes go back to the upload queue at once and no longer hold the next uploads.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_PIPELINE_STUCK_LIMIT": {
+   "label_pt": "Pipelines: parar de esperar após 180 s sem progresso",
+   "label_en": "Pipelines: stop waiting after 180 s without progress",
+   "desc_pt": "Experimental: se nenhuma pipeline for montada por 180 s com outras na fila, o menu deixa de esperar por elas e a partida segue; evita ficar preso na primeira compilação.",
+   "desc_en": "Experimental: if no pipeline is built for 180 s with others queued, the menu stops waiting for them and play goes on; avoids being stuck on the first compile.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_ASYNC_COMPUTE": {
+   "label_pt": "Placa: computação assíncrona",
+   "label_en": "Card: async compute",
+   "desc_pt": "Experimental: o trabalho de compute do jogo roda numa fila própria da placa, ao lado do gráfico; pode melhorar as quedas de quadro (1% low). Fica desligado sozinho em Radeon RX 6000.",
+   "desc_en": "Experimental: the game's compute work runs on the card's own compute queue, beside graphics; can improve frame drops (1% low). Stays off by itself on Radeon RX 6000.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_SECONDARY_BIAS": {
+   "label_pt": "Texturas: nitidez pedida pelo jogo com upscaler",
+   "label_en": "Textures: sharpness the game asks for with an upscaler",
+   "desc_pt": "Experimental: usa o ajuste de nitidez que o próprio jogo pede para o upscaler (DLSS, FSR ou XeSS): texturas no detalhe da tela, não da resolução interna. Com \"Nitidez das texturas\" em Suave ou Forte, os dois não se somam.",
+   "desc_en": "Experimental: uses the sharpness adjustment the game itself asks for its upscaler (DLSS, FSR or XeSS): textures at the screen's detail, not the internal resolution's. With \"Texture sharpness\" on Soft or Strong, the two do not add up.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_ANISOTROPY": {
+   "label_pt": "Filtro anisotrópico mínimo",
+   "label_en": "Minimum anisotropic filtering",
+   "desc_pt": "Experimental: as texturas que o jogo já filtra de forma anisotrópica passam a usar pelo menos este nível; chão e asfalto mais nítidos em ângulo raso. Desligado: os níveis do jogo. A primeira abertura depois de mudar pode preparar alguns shaders de novo.",
+   "desc_en": "Experimental: textures the game already filters anisotropically use at least this level; sharper ground and roads at flat angles. Off: the game's levels. The first launch after a change may prepare some shaders again.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_VIEW_SECOND_CHANCE": {
+   "label_pt": "Texturas: manter as que voltam a ser usadas",
+   "label_en": "Textures: keep the ones used again",
+   "desc_pt": "Experimental: ao voltar a uma área já vista, as texturas que o jogo pede de novo não são as primeiras a sair; menos texturas em baixa resolução na volta. Não usa mais memória.",
+   "desc_en": "Experimental: when coming back to an area seen before, the textures the game asks for again are not the first to go; fewer low-resolution textures on the way back. Uses no more memory.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_DLAA_EXACT": {
+   "label_pt": "DLAA: tamanho exato da tela",
+   "label_en": "DLAA: exact screen size",
+   "desc_pt": "Experimental: com DLSS em modo DLAA, a imagem interna tem o tamanho exato da tela (1920x1080 e não 1920x1072, sem linhas esticadas). Os outros modos não mudam.",
+   "desc_en": "Experimental: with DLSS in DLAA mode, the internal image has the screen's exact size (1920x1080, not 1920x1072, no stretched lines). The other modes do not change.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_NGX_MODE_BY_RECT": {
+   "label_pt": "DLSS: modo pela resolução interna",
+   "label_en": "DLSS: mode by internal resolution",
+   "desc_pt": "Experimental: o DLSS recebe o modo de qualidade da resolução interna em uso (Qualidade, Equilibrado ou Desempenho), em vez de sempre o do maior tamanho. Muda o perfil padrão do DLSS quando nenhum é escolhido.",
+   "desc_en": "Experimental: DLSS gets the quality mode of the internal resolution in use (Quality, Balanced or Performance), instead of always the largest size's. Changes DLSS's default profile when none is chosen.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_LOADING_SCREEN": {
+   "label_pt": "Tela de carregamento nova",
+   "label_en": "New loading screen",
+   "desc_pt": "Experimental: enquanto o jogo prepara os shaders no início, mostra uma tela escura com um círculo girando, a porcentagem e quantos já foram carregados, no lugar da barra no topo. Durante o jogo a barra continua igual.",
+   "desc_en": "Experimental: while the game prepares its shaders at the start, shows a dark screen with a spinning circle, the percentage and how many are loaded, instead of the bar at the top. In game the bar stays the same.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_PERF_PANEL_LOOK": {
+   "label_pt": "Visual do painel de desempenho",
+   "label_en": "Performance panel look",
+   "desc_pt": "O visual do painel de FPS: \"shieldsix\" usa as cores do ShieldSix, números em ciano, cantos arredondados e fundo metálico; \"classic\" volta o visual antigo. Os números mostrados são os mesmos.",
+   "desc_en": "The FPS panel's look: \"shieldsix\" uses ShieldSix's colours, cyan numbers, rounded corners and a metallic background; \"classic\" brings back the old look. The numbers shown are the same.",
+   "default_pt": "ShieldSix",
+   "default_en": "ShieldSix"
+  },
+  "env:LARP_MOD_XINPUT": {
+   "label_pt": "Controle PlayStation nos mods",
+   "label_en": "PlayStation controller in mods",
+   "desc_pt": "Experimental: mods que leem só controle Xbox (como o Lafy) passam a ouvir também o DualShock 4 ou DualSense, com os botões no padrão Xbox (R1 = RB, L1 = LB, Cruz = A, Círculo = B, Quadrado = X, Triângulo = Y). O jogo e um controle Xbox continuam iguais.",
+   "desc_en": "Experimental: mods that only read an Xbox controller (such as Lafy) also hear a DualShock 4 or DualSense, with the buttons in Xbox's layout (R1 = RB, L1 = LB, Cross = A, Circle = B, Square = X, Triangle = Y). The game and an Xbox controller stay the same.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_RT_KEEP_INDICES": {
+   "label_pt": "Ray tracing: reaproveitar índices nas atualizações",
+   "label_en": "Ray tracing: reuse indices on updates",
+   "desc_pt": "Experimental: as atualizações das estruturas de ray tracing usam os índices já preparados na criação, em vez de prepará-los de novo a cada quadro. Menos trabalho na placa com ray tracing ligado.",
+   "desc_en": "Experimental: ray tracing structure updates use the indices prepared when the structure was made instead of preparing them again every frame. Less work on the card with ray tracing on.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_LOOSE_TAKEN_CLIP": {
+   "label_pt": "Memória: recortar janelas soltas",
+   "label_en": "Memory: clip loose windows",
+   "desc_pt": "Experimental: as cópias de memória do jogo deixam de trazer pedaços que já pertencem a outro objeto. Pode reduzir travadas curtas ao andar pela cidade.",
+   "desc_en": "Experimental: the game's memory copies stop bringing pieces that already belong to another object. May reduce short hitches while moving around the city.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_MIPS_UNLOCK_READ": {
+   "label_pt": "Texturas: copiar níveis sem segurar as outras",
+   "label_en": "Textures: copy levels without holding the others",
+   "desc_pt": "Experimental: uma textura grande copiada antes de ir para a placa deixa de segurar as outras texturas enquanto copia. Pode reduzir travadas ao mirar ou dar zoom.",
+   "desc_en": "Experimental: a large texture copied before it goes to the card no longer holds the other textures while it copies. May reduce hitches when aiming or zooming.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_MIPS_PRECREATE": {
+   "label_pt": "Texturas: preparar níveis antes do envio",
+   "label_en": "Textures: prepare levels before sending",
+   "desc_pt": "Experimental: as texturas que trocam de nível de detalhe são criadas antes, em outra linha de execução, e o envio do quadro não espera por elas. Pode reduzir travadas ao trocar de bairro.",
+   "desc_en": "Experimental: textures that change their level of detail are created earlier on another thread, and the frame's send no longer waits for them. May reduce hitches when moving between neighbourhoods.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_KEEP_SR_LAYOUT": {
+   "label_pt": "Placa: manter compressão das texturas lidas",
+   "label_en": "Card: keep read textures compressed",
+   "desc_pt": "Experimental: as texturas que os shaders do jogo leem ficam no modo de leitura próprio delas, e a placa não precisa descomprimi-las a cada troca. Pode dar mais FPS, sobretudo em placas AMD. Se aparecer defeito com geração de quadros ligada, desligue.",
+   "desc_en": "Experimental: textures the game's shaders read stay in their own read mode, so the card need not decompress them at each change. May give more FPS, mostly on AMD cards. If a glitch shows up with frame generation on, turn it off.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_RTSHADOW_WAVEWIDE": {
+   "label_pt": "Sombras RT: corrige quadrados em interiores",
+   "label_en": "RT shadows: fixes squares indoors",
+   "desc_pt": "Experimental: as sombras locais com ray tracing (médio para cima) deixam de mostrar quadrados de 16 x 16 pixels em interiores. Na primeira abertura com ela ligada ou desligada, duas sombras são preparadas de novo.",
+   "desc_en": "Experimental: ray traced local shadows (medium and above) stop showing 16 x 16 pixel squares indoors. On the first launch after turning it on or off, two shadow effects are prepared again.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_SSR_WAVEWIDE": {
+   "label_pt": "Reflexos: corrige quadradinhos em pintura e vidro",
+   "label_en": "Reflections: fixes small squares on paint and glass",
+   "desc_pt": "Experimental: os reflexos de pintura de carro e de vidro deixam de mostrar quadradinhos de 4 x 4 pixels. Na primeira abertura com ela ligada ou desligada, quatro efeitos são preparados de novo.",
+   "desc_en": "Experimental: car paint and glass reflections stop showing small 4 x 4 pixel squares. On the first launch after turning it on or off, four effects are prepared again.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_REFLECT_RULES": {
+   "label_pt": "Reflexos: corrige listras com iluminação no ultra",
+   "label_en": "Reflections: fixes stripes with ultra lighting",
+   "desc_pt": "Experimental: com a iluminação global no ultra, os reflexos deixam de mostrar listras escuras a cada 8 pixels e pontilhado. Na primeira abertura com ela ligada ou desligada, quatro efeitos são preparados de novo.",
+   "desc_en": "Experimental: with global illumination on ultra, reflections stop showing dark stripes every 8 pixels and dots. On the first launch after turning it on or off, four effects are prepared again.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_IEEE_MUL": {
+   "label_pt": "Placa: multiplicação simples nos efeitos",
+   "label_en": "Card: plain multiply in effects",
+   "desc_pt": "Experimental: uma conta repetida em quase todos os efeitos fica mais leve, o que pode dar alguns quadros a mais. Pode mudar pixels raros no céu ou à noite. Na primeira abertura com ela ligada ou desligada, os efeitos são preparados de novo.",
+   "desc_en": "Experimental: a math step repeated in almost every effect gets lighter, which can give a few more frames. It may change rare pixels in the sky or at night. On the first launch after turning it on or off, the effects are prepared again.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_MESH_FOLD32": {
+   "label_pt": "Placa: geometria em grupos menores",
+   "label_en": "Card: geometry in smaller groups",
+   "desc_pt": "Experimental: em placas NVIDIA e Intel, parte da geometria do mundo roda em grupos menores, o que pode dar alguns quadros a mais. Na primeira abertura com ela ligada ou desligada, os efeitos são preparados de novo.",
+   "desc_en": "Experimental: on NVIDIA and Intel cards, part of the world geometry runs in smaller groups, which can give a few more frames. On the first launch after turning it on or off, the effects are prepared again.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_PACKED_STORE_I32": {
+   "label_pt": "Placa: texturas compactadas sem perder cor",
+   "label_en": "Card: packed textures without losing colour",
+   "desc_pt": "Experimental: algumas texturas que guardam a cor compactada passam a ser gravadas sem perda, o que tira manchas pretas no antisserrilhado e no desfoque de distância em placas NVIDIA. Na primeira abertura com ela ligada ou desligada, os efeitos são preparados de novo.",
+   "desc_en": "Experimental: some textures that keep their colour packed are written without loss, which removes black spots in anti-aliasing and distance blur on NVIDIA cards. On the first launch after turning it on or off, the effects are prepared again.",
+   "default_pt": "desligado",
+   "default_en": "off",
+   "risk_pt": "médio: experimental, muda como algumas texturas são gravadas",
+   "risk_en": "medium: experimental, changes how some textures are written"
+  },
+  "env:LARP_NORM_SPLIT": {
+   "label_pt": "Placa: conversão mais leve de valores dos efeitos",
+   "label_en": "Card: lighter conversion of effect values",
+   "desc_pt": "Experimental: uma conversão de números usada por muitos efeitos fica mais leve e dá o mesmo resultado, o que pode dar alguns quadros a mais. Na primeira abertura com ela ligada ou desligada, os efeitos são preparados de novo.",
+   "desc_en": "Experimental: a number conversion used by many effects gets lighter and gives the same result, which can give a few more frames. On the first launch after turning it on or off, the effects are prepared again.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_EXEC_LOAD_SKIPS": {
+   "label_pt": "Terreno: corrige o lençol esticado no litoral",
+   "label_en": "Terrain: fixes the stretched sheet along the coast",
+   "desc_pt": "Experimental: tira o lençol de terreno esticado que aparece ao longo do litoral. 1 vale só para o terreno, em placas NVIDIA e Intel; all vale para todo efeito parecido, em qualquer placa. Na primeira abertura com ela ligada ou desligada, os efeitos são preparados de novo.",
+   "desc_en": "Experimental: removes the stretched terrain sheet seen along the coast. 1 applies only to the terrain, on NVIDIA and Intel cards; all applies to every similar effect, on any card. On the first launch after turning it on or off, the effects are prepared again.",
+   "default_pt": "desligado",
+   "default_en": "off",
+   "risk_pt": "médio: experimental, all mexe em mais efeitos",
+   "risk_en": "medium: experimental, all touches more effects"
+  },
+  "env:LARP_FMA_SPLIT": {
+   "label_pt": "Sombras: corrige quadrados no rosto",
+   "label_en": "Shadows: fixes squares on faces",
+   "desc_pt": "Experimental: as sombras sobre o próprio rosto dos personagens deixam de mostrar quadrados em placas NVIDIA. Vale para todos os efeitos, o que pode custar alguns quadros. Na primeira abertura com ela ligada ou desligada, os efeitos são preparados de novo.",
+   "desc_en": "Experimental: shadows on the characters' own faces stop showing squares on NVIDIA cards. It applies to every effect, which may cost a few frames. On the first launch after turning it on or off, the effects are prepared again.",
+   "default_pt": "desligado",
+   "default_en": "off",
+   "risk_pt": "médio: experimental, vale para todos os efeitos",
+   "risk_en": "medium: experimental, applies to every effect"
+  },
+  "env:LARP_PHI_BATCH_RETRY": {
+   "label_pt": "Efeitos: primeira preparação mais rápida",
+   "label_en": "Effects: faster first preparation",
+   "desc_pt": "Experimental: na primeira vez que os efeitos são preparados, os mais difíceis são refeitos de uma vez só, o que encurta essa espera. A imagem deve ficar igual. Na primeira abertura com ela ligada ou desligada, os efeitos são preparados de novo.",
+   "desc_en": "Experimental: the first time the effects are prepared, the hardest ones are redone in one go, which shortens that wait. The picture should stay the same. On the first launch after turning it on or off, the effects are prepared again.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_RECT_NO_GS": {
+   "label_pt": "Placa: iluminação em blocos mais leve",
+   "label_en": "Card: lighter tiled lighting",
+   "desc_pt": "Experimental: a iluminação em blocos e a grade do desfoque de distância são desenhadas por um caminho mais curto na placa de vídeo, o que pode dar alguns quadros a mais.",
+   "desc_en": "Experimental: the tiled lighting and the distance blur grid are drawn by a shorter path on the graphics card, which can give a few more frames.",
+   "default_pt": "desligado",
+   "default_en": "off",
+   "risk_pt": "médio: experimental, muda o desenho da iluminação",
+   "risk_en": "medium: experimental, changes how the lighting is drawn"
+  },
+  "env:LARP_ALIAS_HDR_SPLIT": {
+   "label_pt": "Memória: corrige brilhos na vegetação e na água",
+   "label_en": "Memory: fixes bright fringes on foliage and water",
+   "desc_pt": "Experimental: algumas imagens de cor intensa deixam de dividir memória de vídeo pela metade, o que tira os brilhos nas bordas da vegetação e da água. Usa um pouco mais de memória de vídeo.",
+   "desc_en": "Experimental: some high-colour images stop sharing half of their video memory, which removes bright fringes on foliage and water edges. Uses a little more video memory.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_COMPARE_RUNS": {
+   "label_pt": "Placa: menos conferências de memória por quadro",
+   "label_en": "Card: fewer memory checks per frame",
+   "desc_pt": "Experimental: partes vizinhas da memória do jogo são conferidas juntas, uma vez por envio, em vez de uma a uma. Pode aliviar a CPU e a placa em cenas cheias.",
+   "desc_en": "Experimental: neighbouring parts of the game's memory are checked together, once per submission, instead of one by one. May ease the CPU and the card in busy scenes.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "settings:depth_of_field": {
+   "label_pt": "Profundidade de campo",
+   "label_en": "Depth of field",
+   "desc_pt": "Experimental: o desfoque do que está longe ou fora de foco. Desligado tira, o que também pode aliviar a placa de vídeo. Vale a partir da próxima abertura.",
+   "desc_en": "Experimental: the blur on what is far or out of focus. Off removes it, which can also ease the graphics card. Takes effect at the next launch.",
+   "default_pt": "ligado (do jogo)",
+   "default_en": "on (the game's own)"
+  },
+  "settings:heat_haze": {
+   "label_pt": "Distorção de calor",
+   "label_en": "Heat haze",
+   "desc_pt": "Experimental: a ondulação sobre superfícies quentes e escapamentos. Desligado tira; o céu e a névoa da distância ficam. Vale a partir da próxima abertura.",
+   "desc_en": "Experimental: the shimmer over hot surfaces and exhausts. Off removes it; the sky and the haze of distance stay. Takes effect at the next launch.",
+   "default_pt": "ligado (do jogo)",
+   "default_en": "on (the game's own)"
+  },
+  "settings:dark_edges": {
+   "label_pt": "Bordas escuras da tela",
+   "label_en": "Dark screen edges",
+   "desc_pt": "Experimental: o escurecimento das bordas da imagem (mais visível à noite). Desligado tira. Vale a partir da próxima abertura.",
+   "desc_en": "Experimental: the darkening of the picture's edges (mostly seen at night). Off removes it. Takes effect at the next launch.",
+   "default_pt": "ligado (do jogo)",
+   "default_en": "on (the game's own)"
   }
  },
  "shared": {
@@ -5287,6 +5551,106 @@
   "ligado: a CPU nao desacelera com o jogo em segundo plano (Alt-Tab); um pouco mais de consumo": {
    "pt": "ligado: a CPU não desacelera com o jogo em segundo plano (Alt-Tab); um pouco mais de consumo",
    "en": "on: the CPU does not slow down with the game in the background (Alt-Tab); a little more power use"
+  },
+  "um pouco mais de banda de textura": {
+   "pt": "um pouco mais de banda de textura",
+   "en": "a little more texture bandwidth"
+  },
+  "16x custa um pouco de GPU": {
+   "pt": "16x custa um pouco de GPU",
+   "en": "16x costs a little GPU"
+  },
+  "menos textura em baixa ao voltar a uma area": {
+   "pt": "menos textura em baixa ao voltar a uma área",
+   "en": "fewer low-detail textures when coming back to an area"
+  },
+  "NVIDIA RTX com DLSS; build nativa etapa U": {
+   "pt": "NVIDIA RTX com DLSS; build do ShieldSix",
+   "en": "NVIDIA RTX with DLSS; ShieldSix build"
+  },
+  "DLAA sem linhas esticadas": {
+   "pt": "DLAA sem linhas esticadas",
+   "en": "DLAA without stretched lines"
+  },
+  "quase nenhum": {
+   "pt": "quase nenhum",
+   "en": "almost none"
+  },
+  "DLSS no modo certo para a resolucao interna": {
+   "pt": "DLSS no modo certo para a resolução interna",
+   "en": "DLSS in the right mode for the internal resolution"
+  },
+  "pode subir o 1% low": {
+   "pt": "pode subir o 1% low",
+   "en": "may raise the 1% low"
+  },
+  "sombras locais sem quadrados": {
+   "pt": "sombras locais sem quadrados",
+   "en": "local shadows without squares"
+  },
+  "igual": {
+   "pt": "igual",
+   "en": "same"
+  },
+  "reflexos sem quadradinhos": {
+   "pt": "reflexos sem quadradinhos",
+   "en": "reflections without small squares"
+  },
+  "reflexos sem listras nem pontilhado com iluminacao no ultra": {
+   "pt": "reflexos sem listras nem pontilhado",
+   "en": "reflections without stripes or dots"
+  },
+  "igual, salvo pixels raros": {
+   "pt": "igual, salvo pixels raros",
+   "en": "same, except rare pixels"
+  },
+  "pode subir alguns quadros": {
+   "pt": "pode subir alguns quadros",
+   "en": "may add a few frames"
+  },
+  "sem manchas pretas no antisserrilhado e no desfoque": {
+   "pt": "sem manchas pretas no antisserrilhado e no desfoque",
+   "en": "no black spots in anti-aliasing and blur"
+  },
+  "terreno do litoral sem lencol esticado": {
+   "pt": "terreno do litoral sem lençol esticado",
+   "en": "coast terrain without a stretched sheet"
+  },
+  "sombras no rosto sem quadrados em NVIDIA": {
+   "pt": "sombras no rosto sem quadrados em NVIDIA",
+   "en": "shadows on faces without squares on NVIDIA"
+  },
+  "pode custar alguns quadros": {
+   "pt": "pode custar alguns quadros",
+   "en": "may cost a few frames"
+  },
+  "primeira preparacao dos efeitos mais rapida": {
+   "pt": "primeira preparação dos efeitos mais rápida",
+   "en": "faster first preparation of the effects"
+  },
+  "vegetacao e agua sem brilhos nas bordas": {
+   "pt": "vegetação e água sem brilhos nas bordas",
+   "en": "foliage and water without bright fringes"
+  },
+  "um pouco mais de VRAM": {
+   "pt": "um pouco mais de VRAM",
+   "en": "a little more VRAM"
+  },
+  "off = sem desfoque de distancia": {
+   "pt": "off = sem desfoque de distância",
+   "en": "off = no distance blur"
+  },
+  "off = sem ondulacao de calor": {
+   "pt": "off = sem ondulação de calor",
+   "en": "off = no heat shimmer"
+  },
+  "off = bordas da tela sem escurecer": {
+   "pt": "off = bordas da tela sem escurecer",
+   "en": "off = screen edges not darkened"
+  },
+  "off pode aliviar a placa": {
+   "pt": "off pode aliviar a placa",
+   "en": "off can ease the card"
   }
  }
 }

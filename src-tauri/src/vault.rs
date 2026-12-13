@@ -791,7 +791,7 @@ pub fn apply_settings_in(target: &Path, root: Option<&Path>, keys: &[String], em
     let run = || -> Result<ActionResult, String> {
         check_target(target, root)?;
         if kit::game_running() {
-            return Err("Feche o jogo antes: o jogo regrava o settings.ini ao sair.".into());
+            return Err("Feche o jogo antes: o jogo regrava as configurações ao sair.".into());
         }
         let _held = kit::hold().ok_or("Outra acao do ShieldSix ainda esta rodando. Espere ela terminar.")?;
         let (dir, _) = locate(&prefs::load());

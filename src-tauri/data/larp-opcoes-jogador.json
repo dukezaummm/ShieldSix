@@ -1,0 +1,612 @@
+{
+ "_sobre": "Textos de jogador por cima do catalogo (larp-opcoes-ui.py aplica ao gerar): nada de nome interno, variavel, arquivo, caminho de script ou termo de desenvolvedor na tela. by_text troca um texto igual em toda opcao (campo|texto PT original); by_id troca o campo de uma opcao. by_re troca um trecho por expressao regular em todo campo visivel, depois de by_id e by_text (pt e en a parte).",
+ "by_text": {
+  "f10|F10 > página Untested": {
+   "pt": "F10 (menu do jogo)",
+   "en": "F10 (in-game menu)"
+  },
+  "risk|alto: sem medição do efeito nesta build; mexer em sombras/RT/iluminação pode quebrar a iluminação ou causar Device Lost": {
+   "pt": "alto: o efeito no desempenho ainda não foi medido; mexer em sombras, ray tracing ou iluminação pode deixar a luz errada ou fechar o jogo com erro da placa de vídeo",
+   "en": "high: its effect on performance is not measured yet; changing shadows, ray tracing or lighting may make the light wrong or close the game with a graphics card error"
+  }
+ },
+ "by_id": {
+  "settings:language": {
+   "conf": {
+    "pt": "A opção de abertura de idioma vale no lugar desta linha.",
+    "en": "The start option for the language takes the place of this row."
+   }
+  },
+  "settings:resolution": {
+   "risk": {
+    "pt": "médio: uma resolução maior do que a memória de vídeo aguenta pode fechar o jogo com erro da placa; ultrawide só na versão 1.0.2.1 do jogo",
+    "en": "medium: a resolution larger than the video memory can hold may close the game with a graphics card error; ultrawide only on game version 1.0.2.1"
+   }
+  },
+  "settings:frame_rate": {
+   "conf": {
+    "pt": "O limite de FPS do launcher sempre vale no lugar desta linha e da do F10.",
+    "en": "The launcher's FPS limit always takes the place of this row and the F10 one."
+   },
+   "note": {
+    "pt": "Sem efeito aqui: use \"Limite de FPS\" do launcher, que vale no lugar desta linha e da do F10.",
+    "en": "No effect here: use the launcher's \"FPS limit\", which takes the place of this row and the F10 one."
+   }
+  },
+  "settings:hud_placement": {
+   "conf": {
+    "pt": "Com o HUD virtual ligado, passa a valer ao reiniciar a partida ou na próxima abertura.",
+    "en": "With the virtual HUD on, it takes effect on a reset or on the next start."
+   }
+  },
+  "settings:frame_generation": {
+   "risk": {
+    "pt": "médio: com o MFG Unlocker em RTX 20/30 o DLSS pode parar de funcionar",
+    "en": "medium: with the MFG Unlocker on RTX 20/30 DLSS may stop working"
+   }
+  },
+  "settings:texture_detail": {
+   "conf": {
+    "pt": "O ajuste rápido \"desempenho\" do F10 baixa esta linha 2 níveis e guarda o valor de antes para voltar.",
+    "en": "The F10 quick \"performance\" preset lowers this row 2 levels and keeps the value before to go back."
+   }
+  },
+  "settings:texture_level_bias": {
+   "risk": {
+    "pt": "médio: o efeito no desempenho ainda não foi medido; valores muito baixos podem fazer as texturas cintilar. Restaurar padrão desfaz",
+    "en": "medium: its effect on performance is not measured yet; very low values may make textures shimmer. Restore default undoes it"
+   }
+  },
+  "settings:preload_threads": {
+   "desc": {
+    "pt": "Quantas threads compilam shaders em segundo plano (a espera no menu, sobretudo depois de uma atualização): low compila mais devagar e deixa o PC mais frio e silencioso; max usa tudo; um número de 1 a 32 fixa a conta. A opção de abertura de mesmo nome vale no lugar desta.",
+    "en": "How many threads compile shaders in the background (the wait at the menu, above all after an update): low compiles more slowly and keeps the PC cooler and quieter; max uses everything; a number from 1 to 32 sets the count. The start option of the same name takes the place of this one."
+   }
+  },
+  "menu:prompts": {
+   "conf": {
+    "pt": "O jogo abre com os ícones automáticos; a escolha daqui vai na abertura e vale no lugar da linha do F10.",
+    "en": "The game starts with automatic prompts; the choice made here goes at start and takes the place of the F10 row."
+   },
+   "note": {
+    "pt": "O launcher aplica esta escolha na abertura do jogo; a linha do F10 fica sem efeito.",
+    "en": "The launcher applies this choice when the game starts; the F10 row has no effect."
+   }
+  },
+  "menu:ds_triggers": {
+   "conf": {
+    "pt": "O jogo abre com os gatilhos adaptativos ligados; a linha do F10 fica sem efeito.",
+    "en": "The game starts with adaptive triggers on; the F10 row has no effect."
+   },
+   "note": {
+    "pt": "O launcher aplica esta escolha na abertura do jogo; a linha do F10 fica sem efeito.",
+    "en": "The launcher applies this choice when the game starts; the F10 row has no effect."
+   }
+  },
+  "menu:ds_lightbar": {
+   "desc": {
+    "pt": "Cor fixa da light bar do DualSense ou dinâmica do jogo (a opção de abertura aceita uma cor #RRGGBB).",
+    "en": "Fixed DualSense light bar color, or dynamic from the game (the start option takes a #RRGGBB color)."
+   }
+  },
+  "menu:mfg_unlocker": {
+   "risk": {
+    "pt": "alto: em RTX 20/30 a DLL de fora pode fazer o DLSS parar de funcionar; impede o XeSS-FG nativo",
+    "en": "high: on RTX 20/30 the outside DLL may make DLSS stop working; blocks native XeSS-FG"
+   },
+   "desc": {
+    "pt": "Liga o MFG Unlocker embutido e carrega o MFG Unlocker externo antes do Direct3D 12 e do Streamline.",
+    "en": "Enables the built-in MFG Unlocker and loads the external MFG Unlocker before Direct3D 12 and Streamline."
+   }
+  },
+  "menu:fg_backend": {
+   "desc": {
+    "pt": "Por onde o DLSS-G gera quadros: ngx (o caminho próprio da build) ou Streamline (sl.interposer, opcional).",
+    "en": "How DLSS-G generates frames: ngx (the build's own path) or Streamline (sl.interposer, optional)."
+   }
+  },
+  "menu:display_mode": {
+   "desc": {
+    "pt": "Janela ou sem borda cobrindo o monitor (tela cheia exclusiva vira sem borda). Alt+Enter também alterna e salva.",
+    "en": "Windowed or borderless covering the monitor (exclusive fullscreen becomes borderless). Alt+Enter also toggles and saves."
+   }
+  },
+  "menu:stream_budget": {
+   "conf": {
+    "pt": "A memória de streaming escolhida em Tecnologias vale no lugar desta linha do F10.",
+    "en": "The streaming memory picked in Technologies takes the place of this F10 row."
+   }
+  },
+  "menu:graphics_preset": {
+   "desc": {
+    "pt": "Ação do F10: põe a qualidade do upscaler em ultra desempenho e baixa as texturas 2 níveis, guardando os valores de antes; restaurar volta.",
+    "en": "F10 action: sets the upscaler quality to ultra performance and lowers textures 2 levels, keeping the values before; restore puts them back."
+   }
+  },
+  "menu:console": {
+   "conf": {
+    "pt": "O console escolhido em Tecnologias vale no lugar desta linha.",
+    "en": "The console picked in Technologies takes the place of this row."
+   },
+   "desc": {
+    "pt": "Console que o jogo enxerga na próxima abertura quando o launcher não escolhe um (Simular Xbox Series S vale no lugar desta linha).",
+    "en": "Console the game sees on the next start when the launcher does not pick one (Simulate Xbox Series S takes the place of this row)."
+   }
+  },
+  "controls:enabled": {
+   "desc": {
+    "pt": "Liga ou desliga teclado e mouse quando o controle está no modo automático.",
+    "en": "Turns keyboard and mouse on or off when controls are in automatic mode."
+   }
+  },
+  "options:frame_rate": {
+   "def": {
+    "pt": "60",
+    "en": "60"
+   },
+   "conf": {
+    "pt": "Aqui valem 30, 40, 60, 120 ou 240; outro valor (de 1 a 1000) vai como opção de abertura (Outro).",
+    "en": "Here 30, 40, 60, 120 or 240 apply; any other value (1 to 1000) goes as a start option (Other)."
+   }
+  },
+  "env:LARP_FRAME_RATE": {
+   "desc": {
+    "pt": "Limite de FPS livre (1 a 1000), aplicado na abertura: vale no lugar do limite comum e do F10. Com geração de quadros o ritmo do jogo vai até 250 FPS de base (passo mínimo de 4 ms).",
+    "en": "Free FPS limit (1 to 1000), applied at start: takes the place of the regular limit and of F10. With frame generation the game's pacing tops out at 250 base FPS (4 ms minimum step)."
+   },
+   "def": {
+    "pt": "o limite comum (60)",
+    "en": "the regular limit (60)"
+   }
+  },
+  "options:stream_budget": {
+   "desc": {
+    "pt": "Memória de streaming para texturas e objetos; padrão não fixa nada (placa abaixo de 10 GiB: o jogo pede 1/3 da memória de vídeo sozinho).",
+    "en": "Streaming memory for textures and objects; default sets nothing (card under 10 GiB: the game asks for 1/3 of the video memory on its own)."
+   }
+  },
+  "launch:-SeriesS": {
+   "risk": {
+    "pt": "baixo; recomendado em placas de 8 a 12 GB para evitar que o jogo feche com erro da placa",
+    "en": "low; recommended on 8 to 12 GB cards to keep the game from closing with a graphics card error"
+   }
+  },
+  "launch:-Intro": {
+   "desc": {
+    "pt": "Mantém o vídeo de abertura; sem esta opção ele é pulado.",
+    "en": "Keeps the intro video; without this option it is skipped."
+   }
+  },
+  "cli:run:--stream-budget": {
+   "label": {
+    "pt": "Memória de streaming (abertura)",
+    "en": "Streaming memory (start)"
+   },
+   "desc": {
+    "pt": "Memória de streaming (texturas e geometria) passada na abertura; vale no lugar da linha do F10.",
+    "en": "Streaming memory (textures and geometry) passed at start; takes the place of the F10 row."
+   }
+  },
+  "cli:run:--card-budget": {
+   "label": {
+    "pt": "Memória de vídeo usada (abertura)",
+    "en": "Video memory used (start)"
+   },
+   "desc": {
+    "pt": "Quanta memória de vídeo a build usa (o menor entre o pedido e o do sistema); vale no lugar da linha do F10.",
+    "en": "How much video memory the build uses (the smaller of the request and the system value); takes the place of the F10 row."
+   },
+   "note": {
+    "pt": "O launcher não passa este valor: use \"Orçamento de VRAM\", que vale quando a abertura não traz um.",
+    "en": "The launcher does not pass this value: use \"VRAM budget\", which applies when the start gives none."
+   }
+  },
+  "cli:run:--console": {
+   "label": {
+    "pt": "Console emulado (abertura)",
+    "en": "Emulated console (start)"
+   },
+   "def": {
+    "pt": "o console do F10, senão Series X",
+    "en": "the F10 console, otherwise Series X"
+   }
+  },
+  "cli:run:--lang": {
+   "label": {
+    "pt": "Idioma (abertura)",
+    "en": "Language (start)"
+   },
+   "desc": {
+    "pt": "Idioma passado na abertura; vale no lugar da opção de idioma.",
+    "en": "Language passed at start; takes the place of the language option."
+   },
+   "def": {
+    "pt": "o idioma escolhido, senão automático",
+    "en": "the chosen language, otherwise automatic"
+   },
+   "note": {
+    "pt": "O launcher não passa este valor: use \"Idioma da camada\".",
+    "en": "The launcher does not pass this value: use \"Layer language\"."
+   }
+  },
+  "cli:run:--strict": {
+   "desc": {
+    "pt": "Desliga a passagem direta ao host (tudo tem de ser implementado pela build).",
+    "en": "Disables direct passthrough to the host (everything must be implemented by the build)."
+   }
+  },
+  "cli:run:-- <args do jogo>": {
+   "def": {
+    "pt": "-skipToIIS (sem a intro)",
+    "en": "-skipToIIS (without the intro)"
+   }
+  },
+  "cli:nv-profile": {
+   "desc": {
+    "pt": "Cria o perfil de driver da NVIDIA com memória de shader de 1024/2048 MiB, que evita o jogo fechar com erro da placa; o F10 também oferece (pede administrador).",
+    "en": "Creates the NVIDIA driver profile with a 1024/2048 MiB shader memory, which keeps the game from closing with a graphics card error; F10 also offers it (asks for administrator)."
+   },
+   "impact.performance": {
+    "pt": "evita travas e o jogo fechar com erro da placa",
+    "en": "prevents freezes and the game closing with a graphics card error"
+   }
+  },
+  "cli:config": {
+   "label": {
+    "pt": "Mostrar pastas do jogo",
+    "en": "Show game folders"
+   },
+   "desc": {
+    "pt": "Mostra a pasta do jogo, a do cache e a de dados, e confere as três.",
+    "en": "Shows the game, cache and data folders and checks all three."
+   }
+  },
+  "cli:zip-logs": {
+   "desc": {
+    "pt": "Junta os logs, os arquivos de configuração e as listas de pipelines num zip (revisar antes de compartilhar).",
+    "en": "Bundles the logs, the settings files and the pipeline lists into a zip (review before sharing)."
+   }
+  },
+  "cli:inspect": {
+   "desc": {
+    "pt": "Ferramentas de desenvolvedor (PE, importações, shaders, tradução).",
+    "en": "Developer tools (PE, imports, shaders, translation)."
+   }
+  },
+  "env:LARP_DLSS_PRESET": {
+   "desc": {
+    "pt": "Modelo do DLSS pedido à NVIDIA (K, L e M são os modelos transformer). Padrão K, mais leve que o M; o M continua disponível.",
+    "en": "DLSS model asked from NVIDIA (K, L and M are the transformer models). Default K, lighter than M; M is still available."
+   }
+  },
+  "env:LARP_DLSS_PATH": {
+   "desc": {
+    "pt": "Pasta dos arquivos do DLSS (upscaler e geração de quadros).",
+    "en": "Folder of the DLSS files (upscaler and frame generation)."
+   },
+   "def": {
+    "pt": "pasta do DLSS que vem com o jogo",
+    "en": "the DLSS folder that comes with the game"
+   },
+   "note": {
+    "pt": "Fixa: a build usa sempre a pasta do DLSS que vem com o jogo.",
+    "en": "Fixed: the build always uses the DLSS folder that comes with the game."
+   }
+  },
+  "env:LARP_FSR_PATH": {
+   "def": {
+    "pt": "pasta do FSR que vem com o jogo",
+    "en": "the FSR folder that comes with the game"
+   },
+   "note": {
+    "pt": "Fixa: a build usa sempre a pasta do FSR que vem com o jogo.",
+    "en": "Fixed: the build always uses the FSR folder that comes with the game."
+   },
+   "desc": {
+    "pt": "Pasta dos arquivos do FSR; sem ela o FSR fica indisponível.",
+    "en": "Folder of the FSR files; without it FSR is unavailable."
+   }
+  },
+  "env:LARP_DITTOSR_PATH": {
+   "def": {
+    "pt": "dittosr\\ na pasta bin do jogo",
+    "en": "dittosr\\ in the game's bin folder"
+   },
+   "desc": {
+    "pt": "Pasta do DittoSR (os arquivos dele e a configuração).",
+    "en": "DittoSR folder (its files and its settings)."
+   }
+  },
+  "env:LARP_STREAMLINE_DIR": {
+   "def": {
+    "pt": "streamline\\, senão a pasta do DLSS",
+    "en": "streamline\\, otherwise the DLSS folder"
+   },
+   "desc": {
+    "pt": "Pasta do Streamline, para a geração de quadros pelo Streamline.",
+    "en": "Streamline folder, for frame generation through Streamline."
+   }
+  },
+  "env:LARP_DLSS_LOG": {
+   "label": {
+    "pt": "Log do DLSS no log do jogo",
+    "en": "DLSS log in the game log"
+   },
+   "desc": {
+    "pt": "Copia as mensagens do DLSS da NVIDIA para o log do jogo.",
+    "en": "Copies NVIDIA's DLSS messages into the game log."
+   }
+  },
+  "env:LARP_PRELOAD_CPU": {
+   "desc": {
+    "pt": "Nome antigo da opção de threads de pré-carga, lido só quando a nova não está escolhida.",
+    "en": "Old name of the preload threads option, read only when the new one is not chosen."
+   }
+  },
+  "env:LARP_SUBRENDER_WORKERS": {
+   "conf": {
+    "pt": "Pelas opções de abertura do launcher ou por uma sessão de teste. O valor 5 deixa as 5 threads do jogo; acima do máximo que cabe (até 8) o jogo fica com 5 e avisa.",
+    "en": "Through the launcher start options or a test session. Value 5 keeps the game's 5 threads; above the most that fits (up to 8) the game keeps 5 and warns."
+   }
+  },
+  "env:LARP_NATIVE_OUTPUT": {
+   "desc": {
+    "pt": "Resolução de saída; vale no lugar das outras opções de tamanho.",
+    "en": "Output resolution; takes the place of the other size options."
+   }
+  },
+  "env:LARP_NATIVE_SIZE": {
+   "desc": {
+    "pt": "Resolução de saída; vale no lugar da opção de resolução antiga.",
+    "en": "Output resolution; takes the place of the old resolution option."
+   }
+  },
+  "env:LARP_SKIP_INTRO": {
+   "desc": {
+    "pt": "Pula o filme de abertura (o launcher já pula quando a intro não foi pedida).",
+    "en": "Skips the intro movie (the launcher already skips it when the intro was not asked for)."
+   }
+  },
+  "env:LARP_SDL_PATH": {
+   "def": {
+    "pt": "A pasta bin do jogo",
+    "en": "The game's bin folder"
+   },
+   "label": {
+    "pt": "Pasta do SDL3",
+    "en": "SDL3 folder"
+   },
+   "desc": {
+    "pt": "Onde o suporte a controle pelo SDL procura o SDL3.",
+    "en": "Where the SDL controller support looks for SDL3."
+   }
+  },
+  "env:LARP_TRAINER": {
+   "def": {
+    "pt": "ligado (a build do ShieldSix liga)",
+    "en": "on (the ShieldSix build turns it on)"
+   },
+   "desc": {
+    "pt": "Liga a página de memória compartilhada do trainer Z-ROX.",
+    "en": "Turns on the Z-ROX trainer shared memory page."
+   }
+  },
+  "env:LARP_MOUSE_CAMERA_SENS": {
+   "desc": {
+    "pt": "Radianos por contagem do mouse na câmera direta. Aceita 0,00005 a 0,05; fora disso o jogo usa 0,0015.",
+    "en": "Radians per mouse count in direct camera. Takes 0.00005 to 0.05; outside that the game uses 0.0015."
+   }
+  },
+  "env:LARP_GAME_DIR": {
+   "def": {
+    "pt": "A pasta do jogo escolhida no launcher",
+    "en": "The game folder chosen in the launcher"
+   }
+  },
+  "env:LARP_CACHE_DIR": {
+   "def": {
+    "pt": "cache\\ na pasta da build",
+    "en": "cache\\ in the build folder"
+   },
+   "note": {
+    "pt": "Fixa: a build usa a pasta cache\\ dela; trocar perde o cache de shaders.",
+    "en": "Fixed: the build uses its own cache\\ folder; changing it loses the shader cache."
+   }
+  },
+  "env:LARP_DATA_DIR": {
+   "desc": {
+    "pt": "Pasta dos dados que ficam (saves e configurações do jogo).",
+    "en": "Folder of the data that stays (saves and game settings)."
+   },
+   "def": {
+    "pt": "pasta de dados da build",
+    "en": "the build's data folder"
+   },
+   "note": {
+    "pt": "Fixa: a build usa a pasta de dados dela (saves e configurações).",
+    "en": "Fixed: the build uses its own data folder (saves and settings)."
+   }
+  },
+  "env:LARP_CONTROLS_INI": {
+   "label": {
+    "pt": "Arquivo de controles",
+    "en": "Controls file"
+   },
+   "desc": {
+    "pt": "Um arquivo de controles escolhido à mão.",
+    "en": "A controls file picked by hand."
+   },
+   "note": {
+    "pt": "Esta tela edita o arquivo de controles que o jogo usa (aba Mouse e teclado).",
+    "en": "This page edits the controls file the game uses (Mouse and keyboard tab)."
+   },
+   "def": {
+    "pt": "Procurado na pasta do jogo, na pasta de dados, na pasta do programa e na pasta atual",
+    "en": "Searched in the game folder, the data folder, the program folder and the current folder"
+   }
+  },
+  "env:LARP_NO_MODS": {
+   "conf": {
+    "pt": "O ShieldSix só usa esta opção para saber se a build carrega mods sozinha; ele mesmo não a liga.",
+    "en": "ShieldSix only uses this option to know whether the build loads mods by itself; it never turns it on."
+   },
+   "desc": {
+    "pt": "Não carrega os mods da pasta de mods.",
+    "en": "Does not load the mods from the mods folder."
+   }
+  },
+  "env:LARP_CAPTURE_WORLD": {
+   "desc": {
+    "pt": "Com a captura ligada: salva quadros ao entrar no mundo.",
+    "en": "With capture on: saves frames when entering the world."
+   }
+  },
+  "env:LARP_CAPTURE_WORLD_EVERY": {
+   "desc": {
+    "pt": "Com a captura no mundo ligada: a cada n quadros.",
+    "en": "With world capture on: every n frames."
+   }
+  },
+  "env:LARP_D3D12_GBV": {
+   "desc": {
+    "pt": "Validação na GPU (só com a depuração do D3D12 ligada).",
+    "en": "GPU-based validation (only with D3D12 debugging on)."
+   }
+  },
+  "env:LARP_EMIT_DUMP": {
+   "desc": {
+    "pt": "Tradução offline de shaders: despeja o código emitido.",
+    "en": "Offline shader translation: dumps the emitted code."
+   }
+  },
+  "env:LARP_HOST_MAX_WAVE": {
+   "desc": {
+    "pt": "Tradução offline de shaders: traduz como host de wave 32.",
+    "en": "Offline shader translation: translates as a wave 32 host."
+   }
+  },
+  "env:LARP_HOST_NVIDIA": {
+   "desc": {
+    "pt": "Tradução offline de shaders: assume NVIDIA.",
+    "en": "Offline shader translation: assumes NVIDIA."
+   }
+  },
+  "env:LARP_VIEW_LIMIT": {
+   "desc": {
+    "pt": "Tradução de shaders: simula um heap de views limitado.",
+    "en": "Shader translation: simulates a limited view heap."
+   }
+  },
+  "env:LARP_DXIL": {
+   "desc": {
+    "pt": "Validador usado na tradução de shaders com validação.",
+    "en": "Validator used by shader translation with validation."
+   }
+  },
+  "env:LARP_AGILITY": {
+   "desc": {
+    "pt": "0 usa o D3D12 do Windows em vez do Agility SDK 1.620 (para achar a causa de um erro da placa).",
+    "en": "0 uses the Windows D3D12 instead of Agility SDK 1.620 (to find the cause of a graphics card error)."
+   }
+  },
+  "env:LARP_BYTE_VIEWS": {
+   "desc": {
+    "pt": "0 faz views por elemento (para achar a causa de um erro da placa).",
+    "en": "0 makes per-element views (to find the cause of a graphics card error)."
+   }
+  },
+  "env:LARP_XESS_PATH": {
+   "def": {
+    "pt": "pasta do XeSS que vem com o jogo",
+    "en": "the XeSS folder that comes with the game"
+   },
+   "desc": {
+    "pt": "Pasta dos arquivos do XeSS (upscaler, gerador de quadros e XeLL); só arquivos assinados pela Intel.",
+    "en": "Folder of the XeSS files (upscaler, frame generator and XeLL); Intel-signed files only."
+   }
+  },
+  "env:LARP_XEFG_HUDLESS": {
+   "desc": {
+    "pt": "Como o XeSS-FG nativo trata a interface: interpolate (padrão) gera os quadros com a imagem inteira e funciona com DLSS; composite cola o HUD por cima dos quadros gerados, mas precisa de uma imagem sem HUD e desliga a geração se ela faltar; off é o comportamento antigo. Desligar \"Geração de quadros sem HUD\" também desliga.",
+    "en": "How native XeSS-FG handles the interface: interpolate (default) generates frames from the whole image and works with DLSS; composite pastes the HUD over generated frames but needs a HUD-less image and turns generation off if it is missing; off is the old behaviour. Turning off \"Frame generation without HUD\" also turns it off."
+   }
+  },
+  "env:LARP_WEATHER_FIX": {
+   "desc": {
+    "pt": "Experimental: solta climas presos (esperas vencidas, travas deixadas por scripts) e a estação do capítulo da história. O clima segue mudando devagar, pelo calendário do jogo. Só na versão 1.0.2.1 do jogo; vale no lugar da linha do F10.",
+    "en": "Experimental: frees stuck weather (expired holds, locks left by scripts) and the season of the story chapter. Weather still changes slowly, on the game's own schedule. Game version 1.0.2.1 only; takes the place of the F10 row."
+   },
+   "gpu": {
+    "pt": "qualquer; builds v1.3.1 e as do ShieldSix",
+    "en": "any; v1.3.1 builds and the ShieldSix ones"
+   }
+  },
+  "env:LARP_SESSION_WATCH": {
+   "desc": {
+    "pt": "Escreve uma linha por minuto no log do jogo com o FPS, a espera pela placa e o uso de memória, e avisa quando a espera dispara. Ajuda a achar a queda de FPS que só some reabrindo o jogo. 0 não escreve.",
+    "en": "Writes a line a minute to the game log with the frame rate, the wait for the card and memory use, and warns when the wait jumps. Helps find the frame rate drop that only goes away by restarting the game. 0 writes none."
+   },
+   "label": {
+    "pt": "Vigia da sessão (log do jogo)",
+    "en": "Session watch (game log)"
+   },
+   "impact.performance": {
+    "pt": "uma linha por minuto no log do jogo",
+    "en": "one line a minute in the game log"
+   }
+  },
+  "env:LARP_OPT_FENCE_WAIT": {
+   "desc": {
+    "pt": "Otimização interna, ligada por padrão: troca a espera de fence do jogo por uma nativa. Desligue só para comparar.",
+    "en": "Internal optimization, on by default: replaces the game's fence wait with a native one. Turn it off only to compare."
+   }
+  },
+  "env:LARP_AUDIO_BUFFER_MS": {
+   "desc": {
+    "pt": "Experimental: o áudio XMA decodifica adiantado esta folga em ms e recarrega o anel na hora. 1 vale 60 ms; o máximo é 500; 0 desliga.",
+    "en": "Experimental: XMA audio decodes this many ms ahead and refills the ring at once. 1 means 60 ms; the most is 500; 0 turns it off."
+   }
+  },
+  "env:LARP_STREAMLINE_VERIFY": {
+   "desc": {
+    "pt": "Confere a assinatura digital do Streamline antes de carregar.",
+    "en": "Checks the Streamline digital signature before loading it."
+   }
+  },
+  "env:LARP_LOG": {
+   "label": {
+    "pt": "Filtro do log do jogo",
+    "en": "Game log filter"
+   },
+   "desc": {
+    "pt": "Filtro do log do jogo (a versão final limita a info).",
+    "en": "Game log filter (the release build is limited to info)."
+   }
+  },
+  "env:LARP_SHADER_REPLACE": {
+   "desc": {
+    "pt": "Pasta de shaders substitutos (padrão: a que vem com o jogo); 0 desliga todas as trocas.",
+    "en": "Replacement shaders folder (default: the one that comes with the game); 0 disables all replacements."
+   }
+  },
+  "env:LARP_ALLOCATOR": {
+   "desc": {
+    "pt": "Experimental: mimalloc (padrão, igual ao rc.4) ou system, o heap do sistema (em medições, o mesmo tempo de quadro e 0,7 a 1,0 GB a menos de memória reservada). A escolha vale para a sessão inteira; o log do jogo diz qual roda na linha allocator.",
+    "en": "Experimental: mimalloc (default, same as rc.4) or system, the system heap (in measurements, the same frame times and 0.7 to 1.0 GB less committed memory). The choice holds for the whole session; the game log says which one runs on the allocator line."
+   }
+  },
+  "env:LARP_DENORMALS": {
+   "desc": {
+    "pt": "Experimental, desligado por padrão (igual ao rc.4): 1 liga FTZ/DAZ nas threads do jogo e no decodificador de áudio, como o modo de float do console. Muda resultados de float: só para comparar (A/B).",
+    "en": "Experimental, off by default (same as rc.4): 1 turns on FTZ/DAZ on the title threads and the audio decoder, as the console float mode. Changes float results: for comparison (A/B) only."
+   }
+  }
+ },
+ "by_re": [
+  {
+   "re": " *\\(Classic PC, docs/controls\\.example\\.ini\\)",
+   "pt": " (perfil Classic PC)",
+   "en": " (Classic PC profile)"
+  }
+ ]
+}

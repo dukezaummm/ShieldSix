@@ -130,6 +130,7 @@ export function sessionMarkdown(s: Session, ctx: MdContext): string {
   w(`started_at: ${ys(m.started_at)}`);
   w(`timezone_offset: ${ys(ctx.tzOffset)}`);
   w(`duration_s: ${n(m.duration_s)}`);
+  w(`played_s: ${m.played_s != null && m.played_s > 0 ? n(m.played_s) : "null"}`);
   w(`samples: ${samples.length}`);
   w(`stutters: ${m.stutters}`);
   w(`build: ${yo(m.build)}`);
@@ -186,6 +187,7 @@ export function sessionMarkdown(s: Session, ctx: MdContext): string {
   w("|---|---|---|---|");
   const row = (k: string, v: string, u: string, note: string) => w(`| ${k} | ${cell(v)} | ${u} | ${cell(note)} |`);
   row("duration_s", n(m.duration_s), "s", "soma das janelas no mundo (quadros / fps de cada janela, ou 5 s)");
+  row("played_s", m.played_s != null && m.played_s > 0 ? n(m.played_s) : "", "s", "tempo jogado: da abertura ao fechamento do jogo");
   row("samples", String(samples.length), "janelas", "janelas de cerca de 5 s com draws >= 500");
   row("fps_avg", n(m.fps_avg), "fps", "total de quadros / tempo");
   row("fps_median", n(m.fps_median), "fps", "mediana do fps das janelas");

@@ -67,6 +67,19 @@ if (Test-Path -LiteralPath $menuFile -PathType Leaf) {
     if ($menu['fg_backend'] -eq 'ngx') { $env:LARP_FG_BACKEND = 'ngx' }
 }
 
+# DLSS model preset K by default (lighter than M, which builds before stage U ask by themselves), only
+# with DLSS as the upscaler (settings.ini upscaler dlss or the game's own choice). M or another preset
+# stays an option: the launcher's start options (or user.env, read below) pass the one picked.
+$settingsFile = Join-Path $env:LARP_DATA_DIR '7952987A\settings.ini'
+$upscaler = ''
+if (Test-Path -LiteralPath $settingsFile -PathType Leaf) {
+    foreach ($line in Get-Content -LiteralPath $settingsFile) {
+        $t = ($line -replace '[;#].*$', '').Trim()
+        if ($t -match '^upscaler\s*=\s*(.*)$') { $upscaler = $Matches[1].Trim().ToLowerInvariant() }
+    }
+}
+if ($upscaler -in '', 'default', 'dlss') { $env:LARP_DLSS_PRESET = 'K' }
+
 $logs = Join-Path $here 'logs'
 foreach ($d in $env:LARP_CACHE_DIR, $env:LARP_DATA_DIR, $logs) { if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Force -Path $d | Out-Null } }
 $log = Join-Path $logs 'play.log'

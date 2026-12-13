@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Sparkles, TriangleAlert, Undo2 } from "lucide-react";
 import { api, errorText, quietApi, type ActionResult, type ConsoleChoice, type HeapMb, type HwRec, type OptionsStatus, type StreamBudget } from "../api";
 import { tpl, useI18n } from "../i18n";
-import { OPT_BY_ID, canWrite, invalidateOptions, kitFree, optLabelsIn, readOptions } from "../lib/larpOptions";
+import { OPT_BY_ID, canWrite, invalidateOptions, kitFree, optLabelsIn, readOptions, tx } from "../lib/larpOptions";
 import { pcName } from "../lib/recommend";
 import { recText } from "../lib/recText";
 import { kitSay, outcomeOf, resultToast } from "../lib/result";
@@ -13,7 +13,9 @@ import { useNativeOffer } from "./NativeOffer";
 import { RecBadge } from "./RecBadge";
 import "../styles/rec.css";
 
-type Key = "profile" | "quality" | "console" | "stream" | "heap" | "world";
+/** `pic:<id>`: uma linha de imagem sem custo (HwRec.picture), gravada e desfeita como opcao do jogo. */
+type Key = "profile" | "quality" | "console" | "stream" | "heap" | "world" | `pic:${string}`;
+const picId = (k: Key): string | null => (k.startsWith("pic:") ? k.slice(4) : null);
 type Item = { key: Key; what: string; now: string; next: string; prev: string | null; nextRaw: string; tweak?: boolean; why: string; note: string; warn: string; run: () => Promise<ActionResult | undefined> };
 /** O que o ultimo "Aplicar RECOMENDADAS" mudou: o valor de antes e o que ele gravou, por item. */
 type UndoRec = { at: string; items: { key: Key; prev: string | null; next: string; tweak?: boolean }[] };
@@ -95,6 +97,12 @@ export function ApplyRecommended() {
   }, [readOpts]);
 
   const qName = (v: string | null | undefined) => (v ? a.q[v] ?? v : a.q.default);
+  const picName = (v: string | null) => (v === null ? a.picVal.default : a.picVal[v] ?? v);
+  const whatOf = (k: Key) => {
+    const id = picId(k);
+    if (id) { const o = OPT_BY_ID.get(id); return o ? tx(o.label, lang) : id; }
+    return k === "profile" ? a.profile : k === "quality" ? a.quality : k === "console" ? a.console : k === "stream" ? a.stream : k === "world" ? a.world : a.heap;
+  };
   const cname = (v: ConsoleChoice) => (v === "series-x" ? t.tech.console.x : t.tech.console.s);
   const sname = (v: string) => (v === "default" ? t.tech.stream.game : tpl(t.tech.stream.mb, { mb: v }));
   const names = t.tech.names as Record<string, string>;
@@ -187,6 +195,21 @@ export function ApplyRecommended() {
         });
       }
     }
+    // imagem sem custo: so a linha cujo valor de agora as regras deixam de fora (nunca sobe o custo)
+    for (const pr of hw.picture ?? []) {
+      const o = OPT_BY_ID.get(pr.id);
+      if (!o || !opts || opts.running || !canWrite(o, opts)) continue;
+      const raw = opts.values[pr.id]?.current ?? null;
+      const cur = raw === null || raw === "" || raw === "default" ? null : raw;
+      // numeros pelo valor: 1.0 e 0.30 contam como 1 e 0.3
+      const num = (x: string | null) => (x !== null && x.trim() !== "" && !isNaN(Number(x)) ? Number(x) : null);
+      if (pr.keep.some((k) => k === cur || (num(k) !== null && num(k) === num(cur)))) continue;
+      out.push({
+        key: `pic:${pr.id}`, what: tx(o.label, lang), now: picName(cur), next: picName(pr.value), prev: cur, nextRaw: pr.value,
+        why: tpl(r.forPc, { gpu, why: a.picWhy[pr.id] ?? "" }), note: a.picNote, warn: "",
+        run: () => optRun(() => api.optionsSet(pr.id, pr.value), `${tx(o.label, lang)}: ${picName(pr.value)}`),
+      });
+    }
     return out;
   }, [kit, profiles, info, offer, heapPending, hw, opts, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -199,6 +222,8 @@ export function ApplyRecommended() {
       if (k === "console") return kit.console?.current ?? null;
       if (k === "stream") return kit.stream_budget?.current ?? null;
       if (k === "world") return WORLD_OPTS.map((id) => opts?.values[id]?.current ?? "").join("|");
+      const pid = picId(k);
+      if (pid) { const c = opts?.values[pid]?.current ?? null; return c === "default" || c === "" ? null : c; }
       return String(heapPending ?? kit.heap_mb ?? "");
     };
     return undo.items.filter((i) => nowOf(i.key) === i.next && (i.key !== "heap" || i.prev === "1024" || i.prev === "2048"));
@@ -257,7 +282,8 @@ export function ApplyRecommended() {
     let fail = 0;
     const left: UndoRec["items"] = [];
     for (const [i, u] of undoItems.entries()) {
-      const what = u.key === "profile" ? a.profile : u.key === "quality" ? a.quality : u.key === "console" ? a.console : u.key === "stream" ? a.stream : u.key === "world" ? a.world : a.heap;
+      const what = whatOf(u.key);
+      const pid = picId(u.key);
       setBusy(tpl(a.applying, { i: i + 1, n: undoItems.length, what }));
       // ok: voltou; skip: nada a voltar (sem registro ou o valor ja mudou por fora), nao conta como falha
       let out: UndoOut;
@@ -266,7 +292,8 @@ export function ApplyRecommended() {
         if (!res) return { fail: "" }; // o erro ja foi para o toast (api)
         return { fail: resultToast(res, t, what).text };
       };
-      if (u.key === "profile") out = u.prev ? kitOut(await track(() => api.applyProfile(u.prev!, false))) : "skip";
+      if (pid) out = await optUndo(() => quietApi.optionsApply([u.prev ? { id: pid, op: "set" as const, value: u.prev } : { id: pid, op: "default" as const }]), lang);
+      else if (u.key === "profile") out = u.prev ? kitOut(await track(() => api.applyProfile(u.prev!, false))) : "skip";
       else if (u.key === "quality") {
         out = u.tweak ? kitOut(await track(() => api.kitTweak("desempenho", true))) : await optUndo(() => quietApi.optionsReset([QUALITY_OPT], "previous"), lang);
       }
@@ -385,8 +412,9 @@ export function ApplyRecommended() {
             <thead><tr><th>{a.colWhat}</th><th>{a.colNow}</th><th aria-hidden /><th>{a.colPrev}</th></tr></thead>
             <tbody>
               {undoItems.map((u) => {
-                const what = u.key === "profile" ? a.profile : u.key === "quality" ? a.quality : u.key === "console" ? a.console : u.key === "stream" ? a.stream : u.key === "world" ? a.world : a.heap;
+                const what = whatOf(u.key);
                 const show = (v: string | null) => {
+                  if (picId(u.key)) return picName(v);
                   if (u.key === "profile") { const p = profiles?.find((x) => x.id === v); return p ? profileShortName(p, names) : a.noProfile; }
                   if (u.key === "quality") return qName(v);
                   if (u.key === "console") return v ? cname(v as ConsoleChoice) : a.unknown;

@@ -16,6 +16,9 @@ const ini: Record<string, string> = {
 const flag = (v: string) => typeof location !== "undefined" && new URLSearchParams(location.search).getAll("mock").includes(v);
 if (flag("opts-tweakoff")) ini["settings:upscaler_mode"] = "quality";
 if (flag("opts-upscaleroff")) { ini["settings:upscaler"] = "off"; ini["settings:upscaler_mode"] = "quality"; }
+// ?mock=res-uw: saida ultrawide escolhida nas Opcoes (sem pilula no assistente); ?mock=mode-native: upscaler_mode native
+if (flag("res-uw")) ini["settings:resolution"] = "3440x1440";
+if (flag("mode-native")) ini["settings:upscaler_mode"] = "native";
 const env: Record<string, string> = {};
 let intro: string | null = null;
 const hist: Record<string, string | null> = {};
@@ -114,6 +117,23 @@ export function mockOptionsSet(id: string, value: string): OptionsStatus {
   const v = checkMode(id, checkValue(o, value));
   if (v === null) throw `Valor que o jogo não aceita em ${id}: ${value}`;
   put(id, v);
+  return mockOptionsStatus();
+}
+
+/** "Ray tracing" (rt.rs, sem o registro do que foi trocado): Automatico abaixa so as sombras do sol em
+ *  equilibrado/desempenho, Ligado poe os valores do console, Desligado desliga (LARP_RT so na build nativa). */
+export function mockRtApply(mode: "auto" | "on" | "off"): OptionsStatus {
+  const m = ini["settings:upscaler_mode"] ?? "default";
+  const lowers = ini["settings:upscaler"] !== "off" && ["default", "balanced", "performance", "ultra performance"].includes(m);
+  if (mode === "off") {
+    put("settings:rt_directional_shadows", "low"); put("settings:rt_local_shadows", "low");
+    put("settings:rt_lod_light_shadows", "off"); put("settings:rt_dynamic_shadows", "off");
+    if (native()) put("env:LARP_RT", "off");
+  } else {
+    if (cur("env:LARP_RT") !== null) put("env:LARP_RT", null);
+    if (mode === "on") for (const id of ["settings:rt_local_shadows", "settings:rt_lod_light_shadows", "settings:rt_dynamic_shadows"]) if (cur(id) !== null && cur(id) !== "default") put(id, null);
+    put("settings:rt_directional_shadows", mode === "auto" && lowers ? "low" : null);
+  }
   return mockOptionsStatus();
 }
 

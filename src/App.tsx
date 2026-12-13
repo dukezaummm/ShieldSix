@@ -3,6 +3,7 @@ import { useBanner } from "./lib/banners";
 import { selftestPath } from "./lib/pdfExport";
 import { Dock } from "./components/Dock";
 import { LauncherPrompt } from "./components/LauncherPrompt";
+import { QuitAsk } from "./components/QuitAsk";
 import { Onboarding } from "./components/Onboarding";
 import { Splash } from "./components/Splash";
 import { Toasts } from "./components/Toast";
@@ -50,6 +51,7 @@ function Shell() {
             <LauncherPrompt />
           </>
         )}
+        <QuitAsk />
         <Toasts />
         <Splash />
       </div>

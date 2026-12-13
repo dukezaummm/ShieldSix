@@ -192,6 +192,42 @@ pub struct CatalogStatus {
     pub error: Option<String>,
     /// Entries of the catalog that were skipped.
     pub skipped: Vec<String>,
+    /// What kind of failure `error` is, for the screen: "offline" (no answer), "not_found" (the
+    /// address answered 404/403/410), "rate" (GitHub asked for a pause) or "other".
+    pub error_kind: Option<&'static str>,
+    /// No copy was ever read from the network: the list the launcher ships with is in use.
+    pub seeded: bool,
+}
+
+/// The catalog this launcher was built with (`release\mods.json`): the list shown before the first
+/// good read from the network (offline, blocked), so the catalog's mods still show as available.
+const SEED: &str = include_str!("../../release/mods.json");
+
+/// The kind of a catalog read failure, from its message.
+pub fn error_kind(e: &str) -> &'static str {
+    if e.contains("limite de consultas") || e.contains("pediu uma pausa") {
+        "rate"
+    } else if e.contains("sem resposta") {
+        "offline"
+    } else if ["respondeu 404", "respondeu 403", "respondeu 410"].iter().any(|c| e.contains(c)) {
+        "not_found"
+    } else {
+        "other"
+    }
+}
+
+/// With no cached copy of the default catalog, the shipped list stands in (marked `seeded`).
+fn with_seed(cat: Option<Catalog>, mut status: CatalogStatus, url: &str, seed: &str) -> (Option<Catalog>, CatalogStatus) {
+    if cat.is_some() || url != DEFAULT_CATALOG_URL {
+        return (cat, status);
+    }
+    match parse_catalog(seed) {
+        Ok((c, _)) if !c.mods.is_empty() => {
+            status.seeded = true;
+            (Some(c), status)
+        }
+        _ => (None, status),
+    }
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -296,7 +332,10 @@ pub fn check(net: bool, force: bool) -> (Option<Catalog>, CatalogStatus) {
         let configured = !url.contains(PLACEHOLDER);
         return (None, CatalogStatus { configured, error: configured.then_some(e), ..Default::default() });
     }
-    check_with(&url, &cache_path(), net, force, &|u| fetch_text(u, MAX_CATALOG))
+    let (cat, status) = check_with(&url, &cache_path(), net, force, &|u| fetch_text(u, MAX_CATALOG));
+    let (cat, status) = with_seed(cat, status, &url, SEED);
+    // Lafy Music from its author's release: a zip of the mod there takes the catalog's lafy entry
+    (crate::lafy::merge(cat, crate::lafy::check(net, force).as_ref()), status)
 }
 
 pub(crate) fn check_with(url: &str, cache: &Path, net: bool, force: bool, get: &dyn Fn(&str) -> Result<String, String>) -> (Option<Catalog>, CatalogStatus) {
@@ -325,8 +364,10 @@ pub(crate) fn check_with(url: &str, cache: &Path, net: bool, force: bool, get: &
         configured: true,
         checked_at: c.as_ref().map(|c| c.saved_at.clone()),
         stale: error.is_some(),
+        error_kind: error.as_deref().map(error_kind),
         error,
         skipped: c.as_ref().map(|c| c.skipped.clone()).unwrap_or_default(),
+        seeded: false,
     };
     (c.map(|c| c.catalog), status)
 }
@@ -439,6 +480,10 @@ pub fn decorate(list: &mut ModsList, larp: &Larp, cat: Option<&Catalog>, status:
         if let Some(e) = cat.entry(&p.id) {
             p.remote = Some(remote_view(e, Some(&p.version), p.installed_version.as_deref(), launcher));
         }
+    }
+    // no kit: the screen offers to install it first; catalog mods go into the kit's Mods folder
+    if !list.kit_found {
+        return;
     }
     for e in &cat.mods {
         // a kit component a profile manages (OptiScaler) has a catalog entry too, but is never a mod of the tab
@@ -957,6 +1002,33 @@ mod tests {
             let e = cat.entry(id).unwrap_or_else(|| panic!("{id}"));
             assert!(url_ok(&e.package.url) && e.package.url.contains("/dukezaummm/ShieldSix/"), "{id}");
         }
+    }
+
+    #[test]
+    fn seed_stands_in_only_for_the_default_catalog_without_cache() {
+        let seed = include_str!("../../release/mods.json");
+        let st = CatalogStatus { configured: true, stale: true, error: Some("o GitHub respondeu 404 ao catálogo de mods".into()), ..Default::default() };
+        let (c, s) = with_seed(None, st.clone(), DEFAULT_CATALOG_URL, seed);
+        assert!(s.seeded && c.is_some_and(|c| c.entry("lafy").is_some()));
+        // a cached copy wins, another address never gets the seed
+        let cached = Catalog { schema: 1, mods: Vec::new() };
+        let (c, s) = with_seed(Some(cached.clone()), st.clone(), DEFAULT_CATALOG_URL, seed);
+        assert!(!s.seeded && c == Some(cached));
+        let (c, s) = with_seed(None, st.clone(), "https://github.com/o/r/releases/latest/download/mods.json", seed);
+        assert!(!s.seeded && c.is_none());
+        // a broken seed changes nothing
+        let (c, s) = with_seed(None, st, DEFAULT_CATALOG_URL, "{");
+        assert!(!s.seeded && c.is_none());
+    }
+
+    #[test]
+    fn catalog_errors_have_a_kind() {
+        assert_eq!(error_kind("sem resposta do GitHub: tempo esgotado"), "offline");
+        assert_eq!(error_kind("o GitHub respondeu 404 ao catálogo de mods"), "not_found");
+        assert_eq!(error_kind("o GitHub respondeu 403 ao catálogo de mods"), "not_found");
+        assert_eq!(error_kind("limite de consultas ao GitHub atingido (403)"), "rate");
+        assert_eq!(error_kind("o GitHub pediu uma pausa nas consultas"), "rate");
+        assert_eq!(error_kind("catálogo de mods ilegível: x"), "other");
     }
 
     #[test]

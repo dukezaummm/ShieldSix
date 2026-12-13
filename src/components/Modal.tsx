@@ -4,7 +4,8 @@ import { createPortal } from "react-dom";
 import { useI18n } from "../i18n";
 import { isTopModal, pushModal } from "../lib/modalStack";
 
-/** Modal com foco preso, Esc fecha, clique fora fecha. tone=warn pinta o botao de confirmar em amarelo.
+/** Modal com foco preso, Esc fecha, clique fora fecha. tone=warn pinta o botao de confirmar em amarelo,
+ *  tone=danger em vermelho (acao destrutiva).
  *  enterConfirms: o foco comeca no botao de confirmar e Enter confirma (fora de outro botao ou campo). */
 export function Modal({ title, children, onClose, onConfirm, confirmLabel, cancelLabel, tone = "normal", busy, loading, loadingLabel, enterConfirms }: {
   title: string;
@@ -14,7 +15,7 @@ export function Modal({ title, children, onClose, onConfirm, confirmLabel, cance
   confirmLabel?: string;
   /** Rotulo do botao de fechar (padrao: Cancelar / Fechar). */
   cancelLabel?: string;
-  tone?: "normal" | "warn";
+  tone?: "normal" | "warn" | "danger";
   busy?: boolean;
   /** trabalhando de verdade (não só bloqueado): spinner no botão e nada fecha o modal */
   loading?: boolean;
@@ -39,7 +40,7 @@ export function Modal({ title, children, onClose, onConfirm, confirmLabel, cance
     const pop = pushModal(me);
     prevFocus.current = document.activeElement;
     const ok = enterRef.current ? box.current?.querySelector<HTMLButtonElement>(".modal-actions .modal-ok:not([disabled])") : null;
-    const first = ok ?? box.current?.querySelector<HTMLElement>("button, [href], input, [tabindex]:not([tabindex='-1'])");
+    const first = ok ?? box.current?.querySelector<HTMLElement>("button, [href], input, textarea, [tabindex]:not([tabindex='-1'])");
     first?.focus();
     const onKey = (e: KeyboardEvent) => {
       // outro dialogo por cima: as teclas sao dele
@@ -53,7 +54,7 @@ export function Modal({ title, children, onClose, onConfirm, confirmLabel, cance
         if (go && !busy) { e.preventDefault(); go(); }
       }
       if (e.key === "Tab" && box.current) {
-        const els = Array.from(box.current.querySelectorAll<HTMLElement>("button:not([disabled]), [href], input, [tabindex]:not([tabindex='-1'])"));
+        const els = Array.from(box.current.querySelectorAll<HTMLElement>("button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"));
         if (els.length === 0) return;
         const a = els[0];
         const z = els[els.length - 1];
@@ -78,7 +79,7 @@ export function Modal({ title, children, onClose, onConfirm, confirmLabel, cance
         <div className="modal-actions">
           <button type="button" className="btn sub" onClick={onClose} disabled={loading}>{cancelLabel ?? (onConfirm ? t.common.cancel : t.common.close)}</button>
           {onConfirm && (
-            <button type="button" className={`btn modal-ok ${tone === "warn" ? "warnbtn" : "primary"}`} onClick={onConfirm} disabled={busy || loading} aria-busy={loading || undefined}>
+            <button type="button" className={`btn modal-ok ${tone === "warn" ? "warnbtn" : tone === "danger" ? "danger" : "primary"}`} onClick={onConfirm} disabled={busy || loading} aria-busy={loading || undefined}>
               {loading && <Loader2 size={14} className="spinning" aria-hidden />}
               {loading ? (loadingLabel ?? t.common.wait) : (confirmLabel ?? t.common.confirm)}
             </button>

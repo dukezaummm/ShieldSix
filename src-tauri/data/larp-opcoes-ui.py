@@ -10,6 +10,66 @@ cat = json.load(open(os.path.join(HERE, 'larp-opcoes.json'), encoding='utf-8'))
 _t = json.load(open(os.path.join(HERE, 'larp-opcoes-textos.json'), encoding='utf-8'))
 tr, shared = _t['options'], _t['shared']
 
+# Textos de jogador (larp-opcoes-jogador.json): o que a tela mostra de cada opcao sem nome interno,
+# variavel, arquivo de configuracao, script ou termo de desenvolvedor. by_text troca um texto igual em
+# toda opcao (chave "campo|texto PT original"), by_id troca o campo de uma opcao. Depois confere: um texto
+# visivel com termo proibido para a geracao (o teste player_text do backend confere o mesmo).
+# Uso so da camada, sobre um larp-opcoes-ui.json pronto: python -I larp-opcoes-ui.py --so-jogador [arquivo]
+PLAYER = json.load(open(os.path.join(HERE, 'larp-opcoes-jogador.json'), encoding='utf-8'))
+VISIBLE = ('label', 'desc', 'def', 'apply', 'gpu', 'f10', 'risk', 'conf', 'note', 'nativeNote')
+BANNED = re.compile(r'LARP_|\benv\b|\.ps1\b|preced[eê]ncia|precedence|quem vence|testad[oa]|\buntested\b|\btested\b|n[aã]o verificad|\bunverified\b'
+                    r'|\bGTA\b|grand theft|rockstar|\blucia\b|leonida|\b(settings|options|controls|menu_style)\.ini\b|device lost|\bRVA\b|\(CLI\)|\.rs\b'
+                    r'|\w\.(ini|dll|asi|exe|ps1|log|json|toml|pdb)\b|docs/|(?<!\w)(bin|mods|data|installer|backups)\\|(?<![0-9a-z])0x[0-9a-f]{3,}', re.I)
+
+
+def _fields(o):
+    for f in VISIBLE:
+        if o.get(f):
+            yield f, o[f]
+    for k, v in (o.get('impact') or {}).items():
+        if v:
+            yield 'impact.' + k, v
+
+
+def player(opts):
+    by_text, by_id = PLAYER['by_text'], PLAYER['by_id']
+    for o in opts:
+        for f, v in list(_fields(o)):
+            new = by_id.get(o['id'], {}).get(f) or by_text.get(f + '|' + v['pt'])
+            if new:
+                if f.startswith('impact.'):
+                    o['impact'][f[7:]] = {'pt': new['pt'], 'en': new['en']}
+                else:
+                    o[f] = {'pt': new['pt'], 'en': new['en']}
+    # by_re: trecho trocado por expressao regular em todo campo visivel (pt e en a parte)
+    subs = [(re.compile(r['re']), r['pt'], r['en']) for r in PLAYER.get('by_re', [])]
+    for o in opts:
+        for f, v in list(_fields(o)):
+            new = {l: v.get(l) for l in ('pt', 'en')}
+            for rx, pt, en in subs:
+                for l, rep in (('pt', pt), ('en', en)):
+                    if new[l]:
+                        new[l] = rx.sub(lambda _m, rep=rep: rep, new[l])
+            if new != {l: v.get(l) for l in ('pt', 'en')}:
+                if f.startswith('impact.'):
+                    o['impact'][f[7:]] = new
+                else:
+                    o[f] = new
+    bad = [(o['id'], f, l, v[l]) for o in opts for f, v in _fields(o) for l in ('pt', 'en') if v.get(l) and BANNED.search(v[l])]
+    if bad:
+        raise SystemExit('texto de bastidor na tela (larp-opcoes-jogador.json):\n' + '\n'.join('%s %s.%s: %s' % b for b in bad[:40]))
+    return opts
+
+
+if '--so-jogador' in sys.argv:
+    # opcional: outro arquivo depois da chave (ex.: uma copia do index)
+    _i = sys.argv.index('--so-jogador') + 1
+    _ui = sys.argv[_i] if _i < len(sys.argv) else os.path.join(HERE, 'larp-opcoes-ui.json')
+    _res = json.load(open(_ui, encoding='utf-8'))
+    player(_res['options'])
+    json.dump(_res, open(_ui, 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=0)
+    sys.exit(0)
+
 def sh(s):
     if not s:
         return None
@@ -156,6 +216,8 @@ PROMOTE = {
         },
     },
 }
+# Experimentais na tela que o F10 grava em [picture] (larp-game settings.rs Page::Picture, etapa U lote B5R #24).
+PICTURE_EXPERIMENTAL = {'settings:depth_of_field', 'settings:heat_haze', 'settings:dark_edges'}
 INFO = {
     'settings:frame_rate': ('Sem efeito neste pacote: bin\\launch.ps1 sempre define LARP_FRAME_RATE a partir de options.ini, que vence esta linha e a do F10. Use "Taxa de quadros" (options.ini).',
                             'No effect in this package: bin\\launch.ps1 always sets LARP_FRAME_RATE from options.ini, which wins over this line and the F10 one. Use "Frame rate" (options.ini).'),
@@ -300,7 +362,7 @@ for x in cat['options']:
             note = ('bin\\launch.ps1 define %s, que vence a linha do menu_style.ini (F10). O launcher aplica a escolha como variável na abertura.' % o['envName'],
                     'bin\\launch.ps1 sets %s, which wins over the menu_style.ini (F10) line. The launcher applies the choice as a variable at start.' % o['envName'])
         if x['source'] == 'settings.ini':
-            o['section_ini'] = 'layer' if i in ('settings:pipeline_cache_dir', 'settings:keep_graphics_pipelines', 'settings:preload_threads') else ('untested' if x.get('experimental') else 'picture')
+            o['section_ini'] = 'layer' if i in ('settings:pipeline_cache_dir', 'settings:keep_graphics_pipelines', 'settings:preload_threads') else ('untested' if x.get('experimental') and i not in PICTURE_EXPERIMENTAL else 'picture')
     if i == 'env:LARP_MIP_BIAS' and acc == 'write':
         # na tela: tres escolhas (Desligado = sem a variavel, Suave, Forte); o numero livre fica fora
         o['rule'] = {'values': ['auto-soft', 'auto']}
@@ -311,6 +373,7 @@ for x in cat['options']:
 
 # so o numero da versao do LARP: o texto do catalogo cita a origem e a build interna, e este arquivo vai junto com o app
 LARP_VERSION = re.search(r'\d+\.\d+\.\d+', cat['larp_version']).group(0)
+player(out)
 res = {'schema': 'larp-opcoes-ui/1', 'larp_version': LARP_VERSION,
        'groups': [{'pt': g, 'en': shared[g]['en']} for g in groups],
        'keyNames': KEY_NAMES,

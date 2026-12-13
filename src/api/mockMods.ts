@@ -3,7 +3,9 @@
 // - camera-livre: pacote de exemplo, instalado e com um arquivo mudado depois (Modificado).
 // Na URL: ?mock=nomods (kit sem pacotes), ?mock=modsmodified (menu instalado e mexido), ?mock=modsnoloader (larp.exe sem carregador proprio).
 // Catalogo de mods (atualizacoes remotas): o menu tem a v0.11.0 no catalogo (botao Atualizar) e "hud-fotos" so existe no catalogo.
-// ?mock=nocatalog (catalogo nao configurado), ?mock=catalogoffline (sem rede: usa a copia guardada).
+// ?mock=nocatalog (catalogo nao configurado), ?mock=catalogoffline (sem rede: usa a copia guardada),
+// ?mock=catalog404 (catalogo nao encontrado, sem copia), ?mock=catalogseed (sem copia: lista embutida no launcher).
+// ?mock=nokit: pasta sem o kit (a aba oferece Instalar o kit); com kit-vanished, o aviso de antivirus.
 import type { ModCatalogInfo, ModCatalogStatus, ModControl, ModFile, ModPackage, ModRemote, ModResult, ModsList, ModState } from "./types";
 
 const flag = (v: string) => typeof location !== "undefined" && new URLSearchParams(location.search).getAll("mock").includes(v);
@@ -149,11 +151,20 @@ const CATALOG: Record<string, Cat> = flag("nocatalog") ? {} : {
     notes_pt: "Primeira versão: esconde o HUD com uma tecla para fotos e vídeos.",
     notes_en: "First version: hides the HUD with one key for photos and videos.",
   },
+  lafy: {
+    version: "1.6.2-lafy1", title: "Lafy Music", min_launcher: "0.4.0", larp_any: true, larp_compat: [], bytes: 16_953_409,
+    notes_pt: "Rádio própria na roda do rádio: suas músicas, Spotify ou links do YouTube.",
+    notes_en: "A radio station of your own on the radio wheel: your music, Spotify or YouTube links.",
+  },
 };
 const CAT_STATUS: ModCatalogStatus = flag("nocatalog")
   ? { configured: false, checked_at: null, stale: false, error: null, skipped: [] }
+  : flag("catalog404")
+  ? { configured: true, checked_at: null, stale: true, error: "o GitHub respondeu 404 ao catálogo de mods", error_kind: "not_found", skipped: [] }
+  : flag("catalogseed")
+  ? { configured: true, checked_at: null, stale: true, error: "sem resposta do GitHub: tempo esgotado", error_kind: "offline", seeded: true, skipped: [] }
   : flag("catalogoffline")
-    ? { configured: true, checked_at: "2026-12-08T09:12:44", stale: true, error: "sem resposta do GitHub: tempo esgotado", skipped: [] }
+    ? { configured: true, checked_at: "2026-12-08T09:12:44", stale: true, error: "sem resposta do GitHub: tempo esgotado", error_kind: "offline", skipped: [] }
     : { configured: true, checked_at: "2026-12-09T20:10:31", stale: false, error: null, skipped: [] };
 /** versao guardada pela ultima atualizacao (Mods\<id>.prev-<v>) */
 const PREV: Record<string, string> = {};
@@ -211,6 +222,7 @@ const S: Record<string, St> = {
   menu: { installed: true, modified: flag("modsmodified"), at: "2026-12-08T21:14:03", left: [] },
   "camera-livre": { installed: true, modified: true, at: "2026-12-05T18:40:12", left: [] },
   "hud-fotos": { installed: false, modified: false, at: null, left: [] },
+  lafy: { installed: false, modified: false, at: null, left: [] },
 };
 const builtin = !flag("modsnoloader");
 
@@ -252,7 +264,8 @@ function pkg(d: Def): ModPackage {
 
 export async function mockModsList(): Promise<ModsList> {
   await wait(180);
-  if (flag("nomods")) return { kit_found: true, larp_version: "1.3.0", packages: [], errors: [], catalog: CAT_STATUS };
+  if (flag("nokit")) return { kit_found: false, larp_version: "1.3.0", packages: [], errors: [], catalog: CAT_STATUS };
+  if (flag("nomods") || flag("catalog404")) return { kit_found: true, larp_version: "1.3.0", packages: [], errors: [], catalog: CAT_STATUS };
   const only = Object.entries(CATALOG).filter(([id]) => !DEFS.some((d) => d.id === id)).map(([id, c]) => remoteOnly(id, c));
   return { kit_found: true, larp_version: "1.3.0", packages: [...DEFS.map(pkg), ...only], errors: [], catalog: CAT_STATUS };
 }

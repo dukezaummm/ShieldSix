@@ -21,6 +21,7 @@ import { compareSessions, modeChip } from "../lib/sessionCompare";
 import { liveSession } from "../lib/stats";
 import { forgetSession, useSession, useSessions } from "../lib/useSession";
 import { sessionDisplayName } from "../lib/sessionName";
+import { hasPlayed, playedSeconds } from "../lib/sessionTime";
 import { useLive, useStore } from "../state/store";
 
 const LIVE = "__live__";
@@ -171,7 +172,7 @@ export function Perf() {
     ...(sessions ?? []).map((x) => ({
       id: x.id,
       label: sessionDisplayName(x.label, t.perf),
-      meta: `${f.datetime(x.started_at)} · ${f.num(x.fps_median, 1)} fps${modeChip(x) ? ` · ${modeChip(x)}` : ""}`,
+      meta: `${f.datetime(x.started_at)} · ${f.hm(playedSeconds(x))} · ${f.num(x.fps_median, 1)} fps${modeChip(x) ? ` · ${modeChip(x)}` : ""}`,
     })),
   ];
   const selSummary = sessions?.find((x) => x.id === sel) ?? null;
@@ -226,9 +227,15 @@ function Bento({ s, animKey, metric, setMetric, live, vramGb }: {
   const msAvg = sm.fps_avg > 0 ? 1000 / sm.fps_avg : null;
   const gen = sm.out_fps_avg && sm.fps_avg ? Math.round(sm.out_fps_avg / sm.fps_avg) : null;
   const vramTotal = vramGb ? vramGb * 1024 : null;
+  const played = playedSeconds(sm);
   return (
     <div className="bento-wrap">
       <div className="bento">
+        {/* tempo jogado de verdade em destaque; sessoes antigas caem no tempo medido */}
+        <ChartCard title={t.perf.played} className="span4 played-card" pills={<Pill>{hasPlayed(sm) ? t.perf.playedHint : t.perf.playedOld}</Pill>}>
+          <div className="bignum played-num">{f.hm(played)}</div>
+        </ChartCard>
+
         <ChartCard title={t.perf.fpsAvg} className="span2" pills={(
           <>
             <Pill>{t.perf.median} {f.num(sm.fps_median, 1)}</Pill>
@@ -284,7 +291,7 @@ function Bento({ s, animKey, metric, setMetric, live, vramGb }: {
 
         <ChartCard title={t.perf.session}>
           <dl className="facts">
-            <div><dt>{t.perf.duration}</dt><dd>{f.dur(sm.duration_s)}</dd></div>
+            <div><dt>{t.perf.measured}</dt><dd>{f.dur(sm.duration_s)}</dd></div>
             {sm.tech.upscaler && <div><dt>{t.perf.tech}</dt><dd>{sm.tech.upscaler}{sm.tech.frame_generator ? ` + ${sm.tech.frame_generator}` : ""}{modeChip(sm) && <> <span title={t.cmp.q.modeChanged}><Pill>{modeChip(sm)}</Pill></span></>}</dd></div>}
             {sm.tech.recording_threads !== null && <div><dt>{t.perf.threads}</dt><dd>{sm.tech.recording_threads}</dd></div>}
             {sm.xess_sr && <div><dt>{t.perf.xess}</dt><dd>{f.num(sm.xess_sr.executed)} · {sm.xess_sr.failed} {t.perf.xessFailed}</dd></div>}
@@ -310,6 +317,7 @@ function BentoSkeleton() {
   return (
     <div className="bento-wrap" aria-busy="true">
       <div className="bento">
+        <div className="ccard span4"><Skeleton h={13} w={90} /><Skeleton h={40} w={160} /></div>
         <div className="ccard span2"><Skeleton h={13} w={90} /><Skeleton h={40} w={140} /><Skeleton h={60} /></div>
         <div className="ccard"><Skeleton h={13} w={70} /><Skeleton h={34} w={90} /></div>
         <div className="ccard"><Skeleton h={13} w={70} /><Skeleton h={34} w={90} /></div>
@@ -341,7 +349,8 @@ function ReportHead({ s, name, live, at }: { s: SessionSummary; name: string; li
         <div className="sub">{f.datetime(s.started_at)}{live ? ` · ${t.perf.partialNote}` : ""}</div>
       </div>
       <dl className="pdf-facts">
-        <div><dt>{t.perf.duration}</dt><dd>{f.dur(s.duration_s)}</dd></div>
+        <div><dt>{t.perf.played}</dt><dd>{f.hm(playedSeconds(s))}</dd></div>
+        <div><dt>{t.perf.measured}</dt><dd>{f.dur(s.duration_s)}</dd></div>
         {tech && <div><dt>{t.perf.tech}</dt><dd>{tech}</dd></div>}
         {s.build && <div><dt>{t.perf.build}</dt><dd className="mono">{s.build}</dd></div>}
         <div><dt>Build</dt><dd>{sessionBuildText(s.exe_build, t.build)}</dd></div>
@@ -389,7 +398,7 @@ export function ComparePanel({ sessions, initial, title, presetIds }: {
                     <span className="sw-dot" style={{ background: i >= 0 ? SERIES[i] : "transparent", borderColor: i >= 0 ? SERIES[i] : undefined }} aria-hidden />
                     <span className="pick-t">
                       <b>{i >= 0 ? `${String.fromCharCode(65 + i)} · ` : ""}{sessionDisplayName(x.label, t.perf)}</b>
-                      <small>{f.datetime(x.started_at)} · {f.num(x.fps_avg, 1)} {t.units.fps}{modeChip(x) && <> · <span title={t.cmp.q.modeChanged}>{modeChip(x)}</span></>}</small>
+                      <small>{f.datetime(x.started_at)} · {f.hm(playedSeconds(x))} · {f.num(x.fps_avg, 1)} {t.units.fps}{modeChip(x) && <> · <span title={t.cmp.q.modeChanged}>{modeChip(x)}</span></>}</small>
                       <small className={`pick-build${x.exe_build ? "" : " dim"}`}>{sessionBuildText(x.exe_build, t.build)}</small>
                     </span>
                   </label>

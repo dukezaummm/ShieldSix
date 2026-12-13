@@ -1102,7 +1102,8 @@ mod tests {
         for d in [&old, &root, &game] {
             std::fs::create_dir_all(d).unwrap();
         }
-        std::fs::write(game.join(crate::onboard::TITLE_EXE), b"x").unwrap();
+        // a real-looking dump (the carry runs the same deep check as the wizard)
+        crate::onboard::fake_game_dir(&game);
         let line = format!("{}\r\n", game.display());
         std::fs::write(old.join("game-dir.txt"), &line).unwrap();
         let before = std::fs::read(old.join("game-dir.txt")).unwrap();

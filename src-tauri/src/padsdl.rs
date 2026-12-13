@@ -234,6 +234,12 @@ pub fn detect_in(root: &Path, kit: &Path, prompts: Option<&str>, pads: Vec<Pad>,
     }
 }
 
+/// The controllers connected now, nothing else (the Mods tab shows hotkeys in the pad's own buttons).
+#[tauri::command]
+pub async fn pads_now() -> Result<Vec<Pad>, String> {
+    tauri::async_runtime::spawn_blocking(connected_controllers).await.map_err(|e| format!("tarefa interrompida: {e}"))
+}
+
 #[tauri::command]
 pub async fn pad_detect() -> Result<PadDetect, String> {
     tauri::async_runtime::spawn_blocking(|| {

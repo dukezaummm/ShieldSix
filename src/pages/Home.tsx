@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Check, Cpu, TriangleAlert, Wrench } from "lucide-react";
 import { api } from "../api";
+import { hideWarn, isHidden, machineOf, warnCode, warnFix } from "../lib/kitWarn";
 import { Modal } from "../components/Modal";
 import { Row } from "../components/Panel";
 import { Switch } from "../components/Switch";
@@ -14,7 +16,8 @@ import { PcSetupLine } from "./PcSetup";
 import { RuntimesLine } from "../components/RuntimesPane";
 import { MemoryLine } from "../components/MemoryLine";
 import { XessHomeLine } from "../components/XessRow";
-import { CrashCard } from "../components/CrashCard";
+import { CrashCard, NoticeCard } from "../components/CrashCard";
+import { CoffeeBox } from "../components/Coffee";
 import { kitFilesChanged } from "../lib/kitEvents";
 
 /** Escudo do ShieldSix sem o quadrado escuro: contorno branco, metade esquerda cheia. */
@@ -98,6 +101,16 @@ export function Home() {
   // ---------- OptiScaler: o do kit ativo (perfil 9) ou um de fora em bin (aviso), so o mais importante ----------
   const opti = optiNotes(kit, prof, t.tech.opti).find((n) => n.kind !== "inert") ?? null;
 
+  // ---------- avisos do pré-voo do kit: os dispensados nesta máquina ficam de fora ----------
+  const [hidden, setHidden] = useState(0);
+  const machine = machineOf(info, kit);
+  const warns = useMemo(() => (kit?.warnings ?? [])
+    .filter((w) => !/fps de base/i.test(w))
+    .map((w) => { const code = warnCode(w); return { w, code, fix: warnFix(code) }; })
+    .filter((x) => !isHidden(x.code, machine)),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [kit?.warnings, machine, hidden]);
+
   // ---------- linha de estado (uma so) ----------
   let status: { text: string; tone?: "warn"; go?: () => void };
   if (running) status = { text: game.started_at ? tpl(t.home.openedAt, { t: f.datetime(game.started_at) }) : t.home.runningMsg };
@@ -145,6 +158,7 @@ export function Home() {
             <Row title={t.about.pClose} desc={t.about.pCloseD}>
               <Switch on={prefs.close_on_play} label={t.about.pClose} onChange={(v) => void savePrefs({ close_on_play: v })} />
             </Row>
+            <CoffeeBox onHome />
           </div>
         )}
         {opti && (
@@ -152,10 +166,25 @@ export function Home() {
         )}
         {/* avisos do kit sobre o perfil em uso (HAGS, driver): ambar, levam a Tecnologias */}
         {/* o aviso de "fps de base abaixo de 40" nao entra no Inicio: o dono pediu (rodar a 40 nativo e dificil); segue so em Tecnologias */}
-        {!running && (kit?.warnings ?? []).filter((w) => !/fps de base/i.test(w)).map((w) => (
-          <button key={w} type="button" className="play-status play-in link warn" onClick={() => setTab("tech")}>{kt(w)}</button>
+        {/* cada aviso: "Entendi, não mostrar de novo" (por máquina e assunto; volta se a placa mudar) e, quando o launcher corrige, a aba da correção */}
+        {!running && warns.map(({ w, code, fix }) => (
+          <div key={w} className="play-warn play-in" role="status">
+            <TriangleAlert size={13} aria-hidden className="play-warn-ic" />
+            <span className="play-warn-t">{kt(w)}</span>
+            <span className="play-warn-acts">
+              {fix && (
+                <button type="button" className="btn sub sm" onClick={() => setTab(fix)}>
+                  {fix === "pcsetup" ? <Wrench size={12} aria-hidden /> : <Cpu size={12} aria-hidden />}{fix === "pcsetup" ? t.home.warnFixSetup : t.home.warnFixTech}
+                </button>
+              )}
+              <button type="button" className="btn sub sm" disabled={!machine} onClick={() => { hideWarn(code, machine); setHidden((h) => h + 1); }}>
+                <Check size={12} aria-hidden />{t.home.warnHide}
+              </button>
+            </span>
+          </div>
         ))}
         {/* o jogo fechou com erro: cartao calmo (nada em saida limpa) */}
+        <NoticeCard />
         <CrashCard />
         {/* PC Setup: "N para olhar" leva a pagina (nada quando esta tudo certo) */}
         {!running && <PcSetupLine />}

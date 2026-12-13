@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { ExternalLink, Folder, RotateCcw } from "lucide-react";
-import { api, type GameDirStatus, type PathWhich, type Prefs } from "../api";
+import { CircleCheck, CircleAlert, ExternalLink, Folder, FolderOpen, RotateCcw } from "lucide-react";
+import { api, quietApi, type GameDirStatus, type PathWhich, type Prefs } from "../api";
 import { FRow, Label, PageHead, Pane, Row } from "../components/Panel";
 import { Switch } from "../components/Switch";
 import { SavesPane } from "../components/SavesPane";
+import { CoffeeBox } from "../components/Coffee";
 import { tpl, useI18n } from "../i18n";
 import { BANNERS, setBanner, useBanner } from "../lib/banners";
 import { useLarpPick } from "../lib/useLarpPick";
+import { gameProblemText } from "../lib/gameProblem";
 import { useStore } from "../state/store";
 
 // creditos: cada projeto de origem com link, uma linha e a licenca (conferidas no repositorio de cada um)
@@ -24,12 +26,41 @@ const CREDITS: { name: string; key: string; license: string; url?: string }[] = 
   { name: "DirectX Agility SDK", key: "agility", license: "Microsoft", url: "https://www.nuget.org/packages/Microsoft.Direct3D.D3D12" },
   { name: "Kerosene", key: "kerosene", license: "MIT", url: "https://github.com/ACDevkit/Kerosene" },
   { name: "ViceHook", key: "vicehook", license: "MIT", url: "https://github.com/ACDevkit/vicehook" },
-  { name: "Lafy Music", key: "lafy", license: "author", url: "https://github.com/kunaiss/GTA-6-Custom-Radio-Station" },
+  // Lafy Music: credito sem link (o endereco do repositorio leva o nome de uma conta pessoal, que nao
+  // fica no programa); o launcher le os releases pelo id numerico do repositorio (lafy.rs)
+  { name: "Lafy Music", key: "lafy", license: "author" },
 ];
+
+/** Uma pasta do Sobre: nome, para que serve, o caminho, o estado real e as acoes Abrir pasta e Trocar. */
+function DirRow({ title, desc, tip, path, loading, ok, state, openLabel, changeLabel, canOpen, onOpen, canChange, onChange }: {
+  title: string; desc: string; tip?: string; path: string | null; loading: boolean; ok: boolean; state: string;
+  openLabel: string; changeLabel: string; canOpen: boolean; onOpen: () => void; canChange: boolean; onChange: () => void;
+}) {
+  const bad = !loading && !ok;
+  return (
+    <div className="dir-row">
+      <div className="dir-row-h">
+        <b>{title}</b>
+        <span className="dir-row-d">{desc}{tip && <> {tip}</>}</span>
+      </div>
+      {path && <code className="dir-row-p" title={path}>{path}</code>}
+      <div className="dir-row-f">
+        <span className={`dir-row-s${loading ? "" : ok ? " ok" : " bad"}`} role="status">
+          {!loading && (ok ? <CircleCheck size={14} aria-hidden /> : bad ? <CircleAlert size={14} aria-hidden /> : null)}
+          <span>{state}</span>
+        </span>
+        <div className="larp-st-act">
+          <button type="button" className="btn sub sm" disabled={!canOpen} onClick={onOpen}><FolderOpen size={13} aria-hidden />{openLabel}</button>
+          <button type="button" className="btn sub sm" disabled={!canChange} onClick={onChange}>{changeLabel}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function About() {
   const { t, f } = useI18n();
-  const { info, prefs, kit, run, savePrefs, toast, openOnboarding } = useStore();
+  const { info, prefs, kit, run, savePrefs, toast, openOnboarding, dismissNotice } = useStore();
   const { pick, picking } = useLarpPick();
   const banner = useBanner();
   const bannerName = (b: { id: string; label: string }) => (b.id === "classico" ? t.about.bannerClassic : b.label);
@@ -38,6 +69,9 @@ export function About() {
   const loadGame = useCallback(async () => { setGameSt((await run(api.gameDirStatus)) ?? null); }, [run]);
   useEffect(() => { void loadGame(); }, [loadGame, info?.larp_dir]);
   const gameOk = !!gameSt?.saved_check?.valid;
+  // relatorios de crash: so com o webhook na build (sem ele a linha nem aparece)
+  const [reports, setReports] = useState(false);
+  useEffect(() => { quietApi.reportInfo().then((r) => setReports(r.available), () => setReports(false)); }, []);
 
   const pickGame = async () => {
     setPickingGame(true);
@@ -46,8 +80,8 @@ export function About() {
       const c = await run(() => api.checkGameDir(dir));
       if (c?.valid) {
         const r = await run(() => api.setGameDir(c.dir));
-        if (r) { setGameSt(r.status); toast(t.onboard.gameFound, "ok"); }
-      } else if (c) toast(t.onboard.gameMissing, "warn");
+        if (r) { setGameSt(r.status); dismissNotice(); toast(t.about.gameDirSaved, "ok"); }
+      } else if (c) toast(gameProblemText(c.problem ?? "other", c.missing, t), "warn");
     }
     setPickingGame(false);
   };
@@ -98,31 +132,25 @@ export function About() {
         {/* ---------- pastas + preferencias ---------- */}
         <div className="col">
           <Pane label={t.about.folders} labelId="ab-files">
-            <FRow label={t.about.larpDir}>
-              <div className="larp-st">
-                <span className={`fstatus${info ? (info.larp_found ? " ok" : " bad") : ""}`}>
-                  <i aria-hidden />
-                  {!info ? "-" : !info.larp_dir ? t.about.notSet
-                    : info.larp_found ? `${t.about.larp} ${t.about.larpFound}` : t.about.larpNotFound}
-                </span>
-                <div className="larp-st-act">
-                  <button type="button" className="btn sub sm" disabled={!info?.larp_dir} onClick={() => void run(() => api.openPath("larp"))}>
-                    <Folder size={13} aria-hidden />{t.about.openLarp}
-                  </button>
-                  <button type="button" className="btn sub sm" disabled={picking} onClick={() => void pick()}>{t.about.change}</button>
-                </div>
-              </div>
-            </FRow>
-            <FRow label={t.onboard.sGame}>
-              <div className="larp-st">
-                <span className={`fstatus${gameSt ? (gameOk ? " ok" : " bad") : ""}`}>
-                  <i aria-hidden />{!gameSt ? "-" : gameOk ? t.onboard.gameFound : t.onboard.gameMissing}
-                </span>
-                <div className="larp-st-act">
-                  <button type="button" className="btn sub sm" disabled={pickingGame || !info?.larp_found} onClick={() => void pickGame()}>{t.about.change}</button>
-                </div>
-              </div>
-            </FRow>
+            {/* 1a linha: a copia do jogo do jogador (caminho, estado da checagem funda, abrir e trocar) */}
+            <DirRow
+              title={t.about.gameDir} desc={t.about.gameDirD} tip={t.about.gameDirTip}
+              path={gameSt?.saved ?? null} loading={!gameSt} ok={gameOk}
+              state={!gameSt ? "-" : !gameSt.saved ? t.about.notSet : gameOk ? t.about.gameDirOk
+                : gameProblemText(gameSt.saved_check?.problem ?? "other", gameSt.saved_check?.missing ?? null, t)}
+              openLabel={t.about.openLarp} changeLabel={t.about.change}
+              canOpen={!!gameSt?.saved} onOpen={() => void run(() => api.openPath("game"))}
+              canChange={!pickingGame && !!info?.larp_found} onChange={() => void pickGame()}
+            />
+            {/* 2a linha: a pasta do ShieldSix (build, kit e logs) */}
+            <DirRow
+              title={t.about.ssDir} desc={t.about.ssDirD}
+              path={info?.larp_dir ?? null} loading={!info} ok={!!info?.larp_found}
+              state={!info ? "-" : !info.larp_dir ? t.about.notSet : info.larp_found ? t.about.ssDirOk : t.about.larpNotFound}
+              openLabel={t.about.openLarp} changeLabel={t.about.change}
+              canOpen={!!info?.larp_dir} onOpen={() => void run(() => api.openPath("larp"))}
+              canChange={!picking} onChange={() => void pick()}
+            />
             <FRow label={t.about.openFolder}>
               <div className="pills">
                 {folders.map((x) => (
@@ -140,6 +168,12 @@ export function About() {
                 <Switch on={prefs[x.key]} label={x.title} onChange={(v) => void savePrefs({ [x.key]: v })} />
               </Row>
             ))}
+            {prefs && reports && (
+              <Row title={t.about.pCrash} desc={t.about.pCrashD}>
+                <Switch on={prefs.crash_reports !== false} label={t.about.pCrash} onChange={(v) => void savePrefs({ crash_reports: v })} />
+              </Row>
+            )}
+            <CoffeeBox />
           </Pane>
 
           <SavesPane />

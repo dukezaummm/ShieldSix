@@ -299,6 +299,15 @@ pub fn resolve_larp_pick(raw: &str) -> Option<PathBuf> {
 
 // ------------------------------------------------------------------ game folder
 
+/// Files of the game dump the title asserts on at start, beside game_scarlett_master.exe (VODKA
+/// 0.4.14 launcher pcsetup.rs:373-376, GPL-3.0; V18-03).
+pub const GAME_FILES: &[&str] = &["appdata0.rpf", r"data\ttdb\graphics\ttdb_graphics.ttpf"];
+/// A game program smaller than this is a placeholder, not the dump's exe (Clancy launcher
+/// apps-larp-launcher.patch:543-577, GPL-3.0; C01-07).
+pub const GAME_EXE_MIN: u64 = 1024 * 1024;
+/// PE machine type of the dump's exe (x64).
+const PE_MACHINE_AMD64: u16 = 0x8664;
+
 #[derive(Serialize, Clone, Debug, PartialEq)]
 pub struct GameCheck {
     pub dir: String,
@@ -306,13 +315,195 @@ pub struct GameCheck {
     pub exe: bool,
     /// MicrosoftGame.config is there (optional).
     pub config: bool,
+    /// No [`problem`](Self::problem): LARP can start the game from this folder.
     pub valid: bool,
+    /// Why the folder cannot be used, a stable code (see [`verify`]); None when valid.
+    pub problem: Option<String>,
+    /// For "files_missing": the files of [`GAME_FILES`] not there ("appdata0.rpf, ...").
+    pub missing: Option<String>,
+}
+
+/// The file is a cloud placeholder (recall on open or offline): its attributes only, never its data.
+#[cfg(windows)]
+pub fn cloud_only(meta: &std::fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const OFFLINE: u32 = 0x1000;
+    const RECALL_ON_OPEN: u32 = 0x4_0000;
+    const RECALL_ON_DATA_ACCESS: u32 = 0x40_0000;
+    meta.file_attributes() & (OFFLINE | RECALL_ON_OPEN | RECALL_ON_DATA_ACCESS) != 0
+}
+
+#[cfg(not(windows))]
+pub fn cloud_only(_meta: &std::fs::Metadata) -> bool {
+    false
+}
+
+/// A path inside a system package folder (`...\WindowsApps\...`): LARP cannot read there.
+pub fn in_package_store(p: &Path) -> bool {
+    p.components().any(|c| c.as_os_str().to_string_lossy().eq_ignore_ascii_case("windowsapps"))
+}
+
+/// What reading the exe's first bytes tells.
+#[derive(Debug, PartialEq, Eq)]
+pub enum ExeHead {
+    /// "MZ", "PE\0\0" at e_lfanew, machine x64.
+    Pe64,
+    /// Opened and read, but not an x64 PE (another file renamed, an x86 program, unreadable data).
+    NotPe,
+    /// Could not open or read it (access denied).
+    Unreadable,
+}
+
+/// The PE header of `bytes` (the start of the file, at least the DOS header): an x64 PE or not.
+/// `rest` reads the 6 bytes at an offset past `bytes` when e_lfanew points beyond them.
+pub fn pe_head(bytes: &[u8], rest: &mut dyn FnMut(u64) -> Option<[u8; 6]>) -> ExeHead {
+    if bytes.len() < 0x40 || &bytes[..2] != b"MZ" {
+        return ExeHead::NotPe;
+    }
+    let off = u32::from_le_bytes([bytes[0x3c], bytes[0x3d], bytes[0x3e], bytes[0x3f]]) as usize;
+    // a real header sits in the first few KB; past 64 KB it is noise
+    if !(0x40..=0x1_0000).contains(&off) {
+        return ExeHead::NotPe;
+    }
+    let sig: [u8; 6] = match bytes.get(off..off + 6) {
+        Some(s) => [s[0], s[1], s[2], s[3], s[4], s[5]],
+        None => match rest(off as u64) {
+            Some(s) => s,
+            None => return ExeHead::NotPe,
+        },
+    };
+    if &sig[..4] != b"PE\0\0" || u16::from_le_bytes([sig[4], sig[5]]) != PE_MACHINE_AMD64 {
+        return ExeHead::NotPe;
+    }
+    ExeHead::Pe64
+}
+
+/// Reads only the first 4 KB of `exe` (and 6 bytes more when the header is further in).
+pub fn read_exe_head(exe: &Path) -> ExeHead {
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(mut f) = std::fs::File::open(exe) else { return ExeHead::Unreadable };
+    let mut buf = vec![0u8; 4096];
+    let mut n = 0;
+    while n < buf.len() {
+        match f.read(&mut buf[n..]) {
+            Ok(0) => break,
+            Ok(k) => n += k,
+            Err(_) => return ExeHead::Unreadable,
+        }
+    }
+    buf.truncate(n);
+    pe_head(&buf, &mut |off| {
+        let mut s = [0u8; 6];
+        f.seek(SeekFrom::Start(off)).ok()?;
+        f.read_exact(&mut s).ok()?;
+        Some(s)
+    })
+}
+
+/// The one deep check of a game folder, shared by the wizard, Sobre, Meu Setup and Jogar. In order:
+/// - "bracket": `[` or `]` in the path (launch.ps1 reads them as wildcards);
+/// - "exe_missing": no game_scarlett_master.exe;
+/// - "exe_cloud": the exe only in the cloud (OneDrive files on demand; never opened then);
+/// - "exe_small": the exe under 1 MB (a placeholder);
+/// - "exe_unreadable": the exe cannot be opened or read, is not an x64 program (no "MZ", no
+///   "PE\0\0", another machine), or sits in a system package folder;
+/// - "files_missing": a file of [`GAME_FILES`] missing (`missing` names them).
+pub fn verify(dir: &Path) -> (Option<&'static str>, Option<String>) {
+    if bracket_problem(dir).is_some() {
+        return (Some("bracket"), None);
+    }
+    if in_package_store(dir) {
+        return (Some("exe_unreadable"), None);
+    }
+    let exe = dir.join(TITLE_EXE);
+    let meta = match std::fs::metadata(&exe) {
+        Ok(m) if m.is_file() => m,
+        _ => return (Some("exe_missing"), None),
+    };
+    if cloud_only(&meta) {
+        return (Some("exe_cloud"), None);
+    }
+    if meta.len() < GAME_EXE_MIN {
+        return (Some("exe_small"), None);
+    }
+    if read_exe_head(&exe) != ExeHead::Pe64 {
+        return (Some("exe_unreadable"), None);
+    }
+    let missing: Vec<&str> = GAME_FILES.iter().copied().filter(|p| !dir.join(p).is_file()).collect();
+    if !missing.is_empty() {
+        return (Some("files_missing"), Some(missing.join(", ")));
+    }
+    (None, None)
+}
+
+/// The usual end of every reason: what to do.
+const PICK_AGAIN: &str = "Escolha a pasta da sua cópia do jogo (com game_scarlett_master.exe).";
+
+/// The reason of a [`verify`] code, in Portuguese, for an error message.
+pub fn problem_text(code: &str, missing: Option<&str>) -> String {
+    match code {
+        "exe_missing" => format!("Esta pasta não tem o {TITLE_EXE}. {PICK_AGAIN}"),
+        "exe_cloud" => format!("O {TITLE_EXE} desta pasta está só na nuvem (OneDrive, arquivo sob demanda). Marque a pasta como \"Sempre manter neste dispositivo\" ou copie o jogo para fora do OneDrive."),
+        "exe_small" => format!("O {TITLE_EXE} desta pasta tem menos de 1 MB: não é o programa do jogo. {PICK_AGAIN}"),
+        "exe_unreadable" => format!("Esta pasta não tem uma cópia do jogo que o ShieldSix consegue abrir. {PICK_AGAIN}"),
+        "files_missing" => format!("Faltam arquivos do jogo nesta pasta: {}. Sem eles o jogo fecha ao abrir. {PICK_AGAIN}", missing.unwrap_or("")),
+        "bracket" => "O jogo não abre de pastas com [ ou ] no caminho. Renomeie a pasta (sem colchetes) e escolha de novo.".to_string(),
+        "launch_unreadable" => "A pasta do jogo foi salva num formato que o ShieldSix não lê direito. Escolha a pasta do jogo de novo para salvar outra vez.".to_string(),
+        "not_set" => "A pasta do jogo não está configurada.".to_string(),
+        _ => format!("A pasta do jogo não pode ser usada. {PICK_AGAIN}"),
+    }
 }
 
 pub fn check(dir: &Path) -> GameCheck {
     let exe = dir.join(TITLE_EXE).is_file();
     let config = dir.join(TITLE_CONFIG).is_file();
-    GameCheck { dir: dir.to_string_lossy().into_owned(), exe, config, valid: exe }
+    let (problem, missing) = verify(dir);
+    GameCheck { dir: dir.to_string_lossy().into_owned(), exe, config, valid: problem.is_none(), problem: problem.map(str::to_string), missing }
+}
+
+/// A minimal x64 PE header padded with zeros to `len` bytes (tests: a game exe that passes [`verify`]).
+#[cfg(test)]
+pub fn fake_pe64(len: usize) -> Vec<u8> {
+    let mut b = vec![0u8; len.max(0x200)];
+    b[..2].copy_from_slice(b"MZ");
+    b[0x3c..0x40].copy_from_slice(&0x80u32.to_le_bytes());
+    b[0x80..0x84].copy_from_slice(b"PE\0\0");
+    b[0x84..0x86].copy_from_slice(&PE_MACHINE_AMD64.to_le_bytes());
+    b
+}
+
+/// Tests: makes `dir` a game folder that passes [`verify`] (a 1 MB x64 PE exe and [`GAME_FILES`]).
+#[cfg(test)]
+pub fn fake_game_dir(dir: &Path) {
+    std::fs::create_dir_all(dir).unwrap();
+    std::fs::write(dir.join(TITLE_EXE), fake_pe64(GAME_EXE_MIN as usize)).unwrap();
+    for f in GAME_FILES {
+        let p = dir.join(f);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, b"x").unwrap();
+    }
+}
+
+/// A [`GameCheck`] with one more problem (when it had none).
+fn with_problem(mut c: GameCheck, code: &str) -> GameCheck {
+    if c.problem.is_none() {
+        c.problem = Some(code.to_string());
+        c.valid = false;
+    }
+    c
+}
+
+/// The saved game folder, ready for Jogar: Ok, or Err("[game_dir:<code>] <reason>") for the screen.
+pub fn ready_to_play(larp: &Larp) -> Result<(), String> {
+    let st = status(Some(larp));
+    let c = match st.saved_check {
+        Some(c) => c,
+        None => return Err(format!("[game_dir:not_set] {} Escolha a pasta do jogo em Sobre.", problem_text("not_set", None))),
+    };
+    match c.problem.as_deref() {
+        None => Ok(()),
+        Some(code) => Err(format!("[game_dir:{code}] O jogo não foi aberto: {}", problem_text(code, c.missing.as_deref()))),
+    }
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -338,7 +529,7 @@ pub fn read_game_dir(larp_root: &Path) -> Option<String> {
 pub fn bracket_problem(p: &Path) -> Option<String> {
     let s = p.to_string_lossy();
     (s.contains('[') || s.contains(']'))
-        .then(|| format!("O larp.exe nao consegue abrir pastas com [ ou ] no caminho ({s}). Renomeie a pasta (sem colchetes) e escolha de novo."))
+        .then(|| format!("O jogo não abre de pastas com [ ou ] no caminho ({s}). Renomeie a pasta (sem colchetes) e escolha de novo."))
 }
 
 /// Whether launch.ps1 reads game-dir.txt the same way: `Get-Content` in PS 5.1 takes a file
@@ -371,7 +562,12 @@ pub fn status(larp: Option<&Larp>) -> GameDirStatus {
         file_exists: file.is_file(),
         saved_check: saved.as_deref().map(|s| {
             let mut c = check(Path::new(s));
-            c.valid = c.valid && readable && bracket_problem(Path::new(s)).is_none() && bracket_problem(&l.root).is_none();
+            if bracket_problem(&l.root).is_some() {
+                c = with_problem(c, "bracket");
+            }
+            if !readable {
+                c = with_problem(c, "launch_unreadable");
+            }
             c
         }),
         saved,
@@ -381,8 +577,11 @@ pub fn status(larp: Option<&Larp>) -> GameDirStatus {
 #[derive(Serialize, Clone, Debug)]
 pub struct GameDetect {
     pub status: GameDirStatus,
-    /// Folders with the game's program, best first (the saved one first when valid).
+    /// The saved folder when it passes the deep check (to confirm in the wizard). No disk search:
+    /// the person always picks the game's folder with the button.
     pub candidates: Vec<GameCheck>,
+    /// The saved folder when it does not pass, with its `problem`, to show why.
+    pub rejected: Vec<GameCheck>,
     pub elapsed_ms: u64,
     pub timed_out: bool,
 }
@@ -391,33 +590,27 @@ fn game_hit(p: &Path) -> bool {
     p.join(TITLE_EXE).is_file()
 }
 
-/// The search order for the game's folder (after the saved one).
-pub fn game_steps(users: Vec<PathBuf>, drives: &[PathBuf]) -> Vec<Step> {
-    let mut v = Vec::new();
-    for d in drives {
-        for n in ["XboxGames", "Games", "Jogos"] {
-            v.push(step(d.join(n), 3));
-        }
-    }
-    v.extend(users.into_iter().map(|r| step(r, 4)));
-    v.extend(drives.iter().map(|r| step(r.clone(), 3)));
-    v
-}
-
+/// The saved game folder, checked (no search on the disks): prefilled for the person to confirm.
 pub fn detect_game(larp: Option<&Larp>) -> GameDetect {
     let t0 = Instant::now();
     let st = status(larp);
-    if let Some(c) = st.saved_check.clone().filter(|c| c.valid) {
-        return GameDetect { status: st, candidates: vec![c], elapsed_ms: t0.elapsed().as_millis() as u64, timed_out: false };
-    }
-    let (found, timed_out) = search_lazy(|| game_steps(user_roots(), &drive_roots()), game_hit, false, 6, BUDGET);
-    let candidates = found.iter().map(|p| check(p)).collect();
-    GameDetect { status: st, candidates, elapsed_ms: t0.elapsed().as_millis() as u64, timed_out }
+    let (candidates, rejected) = split_checks(st.saved_check.clone().into_iter().collect());
+    GameDetect { status: st, candidates, rejected, elapsed_ms: t0.elapsed().as_millis() as u64, timed_out: false }
 }
 
-/// A folder typed or picked by the user: absolute, no control characters, existing, with the game's program.
-/// Returns it as LARP stores it (no quotes, no trailing backslash except on a drive root).
-pub fn validate_game_dir(raw: &str) -> Result<PathBuf, String> {
+/// Valid folders and the others (each keeps its order).
+pub fn split_checks(all: Vec<GameCheck>) -> (Vec<GameCheck>, Vec<GameCheck>) {
+    all.into_iter().partition(|c| c.valid)
+}
+
+/// A folder picked by the user, checked deep without refusing it: only a path that is not a folder
+/// is an error; a folder that does not serve comes back with `problem` (the assistant shows why).
+pub fn check_picked(raw: &str) -> Result<GameCheck, String> {
+    game_dir_path(raw).map(|p| check(&p))
+}
+
+/// The picked text as a folder that exists (no deep check).
+fn game_dir_path(raw: &str) -> Result<PathBuf, String> {
     let s = raw.trim().trim_matches('"').trim();
     if s.is_empty() {
         return Err("Escolha a pasta do jogo.".into());
@@ -431,13 +624,24 @@ pub fn validate_game_dir(raw: &str) -> Result<PathBuf, String> {
         return Err("Escolha a pasta pelo botao (caminho completo).".into());
     }
     if !p.is_dir() {
-        return Err("Essa pasta nao existe.".into());
+        return Err("Essa pasta não existe.".into());
     }
+    Ok(p)
+}
+
+/// A folder typed or picked by the user: absolute, no control characters, existing, with the game's program.
+/// Returns it as LARP stores it (no quotes, no trailing backslash except on a drive root).
+pub fn validate_game_dir(raw: &str) -> Result<PathBuf, String> {
+    let p = game_dir_path(raw)?;
     if !game_hit(&p) {
-        return Err(format!("Essa pasta nao tem o {TITLE_EXE}."));
+        return Err(format!("Essa pasta não tem o {TITLE_EXE}."));
     }
     if let Some(why) = bracket_problem(&p) {
         return Err(why);
+    }
+    // the deep check: an exe that exists is not enough (placeholder, unreadable copy, files missing)
+    if let (Some(code), missing) = verify(&p) {
+        return Err(problem_text(code, missing.as_deref()));
     }
     Ok(p)
 }
@@ -517,12 +721,144 @@ mod tests {
         std::fs::write(root.join("BUILD.txt"), "LarpCity v1.3.0 - Windows NVIDIA (UPDATE)\r\n").unwrap();
     }
 
+    /// A game folder that passes the deep check: a 1 MB x64 PE exe and the files of GAME_FILES.
     fn fake_game(dir: &Path, config: bool) {
-        std::fs::create_dir_all(dir).unwrap();
-        std::fs::write(dir.join(TITLE_EXE), b"x").unwrap();
+        fake_game_dir(dir);
         if config {
             std::fs::write(dir.join(TITLE_CONFIG), b"<x/>").unwrap();
         }
+    }
+
+    fn code(dir: &Path) -> Option<&'static str> {
+        verify(dir).0
+    }
+
+    #[test]
+    fn deep_check_refuses_placeholders_and_non_programs() {
+        let base = tmp("deep");
+        // a valid dump: exe x64 PE >= 1 MB and the files the title asserts on
+        let g = base.join("Valido");
+        fake_game(&g, false);
+        assert_eq!(verify(&g), (None, None));
+        let c = check(&g);
+        assert!(c.valid && c.problem.is_none() && c.missing.is_none());
+
+        // no exe
+        let e = base.join("Vazio");
+        std::fs::create_dir_all(&e).unwrap();
+        assert_eq!(code(&e), Some("exe_missing"));
+
+        // a small fake exe (a placeholder): exists, but under 1 MB
+        let s = base.join("Pequeno");
+        fake_game(&s, false);
+        std::fs::write(s.join(TITLE_EXE), b"MZ tiny").unwrap();
+        assert_eq!(code(&s), Some("exe_small"));
+        assert!(!check(&s).valid && check(&s).exe, "the exe is there, the folder is still not valid");
+
+        // 1 MB of bytes that are not a program (another file renamed, unreadable data)
+        let n = base.join("NaoPe");
+        fake_game(&n, false);
+        std::fs::write(n.join(TITLE_EXE), vec![0xA5u8; GAME_EXE_MIN as usize]).unwrap();
+        assert_eq!(code(&n), Some("exe_unreadable"));
+        // MZ with no PE signature, and PE with another machine (x86)
+        let mut mz = vec![0u8; GAME_EXE_MIN as usize];
+        mz[..2].copy_from_slice(b"MZ");
+        mz[0x3c] = 0x80;
+        std::fs::write(n.join(TITLE_EXE), &mz).unwrap();
+        assert_eq!(code(&n), Some("exe_unreadable"));
+        let mut x86 = fake_pe64(GAME_EXE_MIN as usize);
+        x86[0x84..0x86].copy_from_slice(&0x014cu16.to_le_bytes());
+        std::fs::write(n.join(TITLE_EXE), &x86).unwrap();
+        assert_eq!(code(&n), Some("exe_unreadable"));
+        assert!(validate_game_dir(n.to_str().unwrap()).unwrap_err().contains("consegue abrir"));
+
+        // GAME_FILES missing: named
+        let m = base.join("Incompleto");
+        fake_game(&m, false);
+        std::fs::remove_file(m.join("appdata0.rpf")).unwrap();
+        let c = check(&m);
+        assert_eq!((c.valid, c.problem.as_deref(), c.missing.as_deref()), (false, Some("files_missing"), Some("appdata0.rpf")));
+
+        // [ ] in the path
+        let b = base.join("Jogo [PC]");
+        fake_game(&b, false);
+        assert_eq!(code(&b), Some("bracket"));
+
+        // every code has its own reason in Portuguese
+        // and none names a store, an app or encryption
+        for k in ["exe_missing", "exe_cloud", "exe_small", "exe_unreadable", "files_missing", "bracket", "launch_unreadable", "not_set"] {
+            let t = problem_text(k, Some("a"));
+            assert_ne!(t, problem_text("?", None), "{k}");
+            let low = t.to_lowercase();
+            assert!(!["xbox", "cript", "windowsapps", "store"].iter().any(|w| low.contains(w)), "{k}: {t}");
+            assert!(!t.contains('\u{2014}'));
+        }
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn package_store_paths_refused() {
+        assert!(in_package_store(Path::new(r"C:\Program Files\WindowsApps\Game_1.0_x64__abc")));
+        assert!(!in_package_store(Path::new(r"D:\Jogos\Larp")));
+        assert_eq!(code(Path::new(r"C:\Program Files\WindowsApps\Game_1.0_x64__abc")), Some("exe_unreadable"));
+    }
+
+    #[test]
+    fn pe_header_read_past_the_first_block() {
+        // e_lfanew beyond the bytes read: the 6 bytes are read at the offset
+        let mut b = vec![0u8; 0x40];
+        b[..2].copy_from_slice(b"MZ");
+        b[0x3c..0x40].copy_from_slice(&0x2000u32.to_le_bytes());
+        let mut sig = *b"PE\0\0\0\0";
+        sig[4..].copy_from_slice(&0x8664u16.to_le_bytes());
+        assert_eq!(pe_head(&b, &mut |off| (off == 0x2000).then_some(sig)), ExeHead::Pe64);
+        assert_eq!(pe_head(&b, &mut |_| None), ExeHead::NotPe);
+        assert_eq!(pe_head(b"MZ", &mut |_| None), ExeHead::NotPe);
+        // a missing file reads as unreadable
+        assert_eq!(read_exe_head(Path::new(r"C:\nao\existe\game_scarlett_master.exe")), ExeHead::Unreadable);
+    }
+
+    #[test]
+    fn detect_only_reads_the_saved_folder() {
+        let base = tmp("saved-only");
+        let larp_root = base.join("Larp");
+        fake_larp(&larp_root);
+        let l = Larp::new(&larp_root);
+        // a game beside it is never searched for: nothing saved, nothing offered
+        fake_game(&base.join("Jogo"), false);
+        let d = detect_game(Some(&l));
+        assert!(d.candidates.is_empty() && d.rejected.is_empty() && !d.timed_out);
+        // saved and valid: offered to confirm
+        set_game_dir(&l, base.join("Jogo").to_str().unwrap()).unwrap();
+        let d = detect_game(Some(&l));
+        assert_eq!((d.candidates.len(), d.rejected.len()), (1, 0));
+        // saved but broken afterwards: shown with its reason, never as ok
+        std::fs::write(base.join("Jogo").join(TITLE_EXE), vec![1u8; GAME_EXE_MIN as usize]).unwrap();
+        let d = detect_game(Some(&l));
+        assert!(d.candidates.is_empty());
+        assert_eq!(d.rejected[0].problem.as_deref(), Some("exe_unreadable"));
+        assert!(detect_game(None).candidates.is_empty());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn play_refused_with_a_code_when_the_saved_folder_is_bad() {
+        let base = tmp("ready");
+        let larp_root = base.join("Larp");
+        fake_larp(&larp_root);
+        let l = Larp::new(&larp_root);
+        assert!(ready_to_play(&l).unwrap_err().starts_with("[game_dir:not_set]"));
+        let g = base.join("Jogo");
+        fake_game(&g, false);
+        set_game_dir(&l, g.to_str().unwrap()).unwrap();
+        assert_eq!(ready_to_play(&l), Ok(()));
+        // the folder breaks after it was saved (a placeholder copied over it)
+        std::fs::write(g.join(TITLE_EXE), b"x").unwrap();
+        let e = ready_to_play(&l).unwrap_err();
+        assert!(e.starts_with("[game_dir:exe_small] "), "{e}");
+        let s = status(Some(&l)).saved_check.unwrap();
+        assert_eq!((s.valid, s.problem.as_deref()), (false, Some("exe_small")));
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]
@@ -583,7 +919,7 @@ mod tests {
         let (mut v, _) = search(vec![step(&base, 3)], game_hit, false, 6, BUDGET);
         v.sort();
         assert_eq!(v, vec![g1.clone(), g2.clone()]);
-        assert_eq!(check(&g1), GameCheck { dir: g1.to_string_lossy().into_owned(), exe: true, config: true, valid: true });
+        assert_eq!(check(&g1), GameCheck { dir: g1.to_string_lossy().into_owned(), exe: true, config: true, valid: true, problem: None, missing: None });
         let c2 = check(&g2);
         assert!(c2.valid && !c2.config);
         assert!(!check(&base.join("Empty")).valid);
@@ -597,6 +933,12 @@ mod tests {
         fake_game(&g, false);
         assert_eq!(validate_game_dir(&format!("  \"{}\\\" ", g.display())).unwrap(), g);
         assert!(validate_game_dir("").is_err());
+        // the assistant's check: a folder that does not serve comes back with the reason, not an error
+        let empty = base.join("vazia");
+        std::fs::create_dir_all(&empty).unwrap();
+        let c = check_picked(empty.to_str().unwrap()).unwrap();
+        assert!(!c.valid && !c.exe && c.problem.as_deref() == Some("exe_missing"));
+        assert!(check_picked(base.join("missing").to_str().unwrap()).is_err());
         assert!(validate_game_dir("relative\\path").is_err());
         assert!(validate_game_dir(&format!("{}\nx", g.display())).is_err());
         assert!(validate_game_dir(base.join("missing").to_str().unwrap()).is_err());
@@ -669,8 +1011,6 @@ mod tests {
         let larp = l.found.as_ref().map(|f| Larp::new(&f.dir));
         let g = detect_game(larp.as_ref());
         println!("game: saved {:?} candidates {:?} in {} ms (timed out: {})", g.status.saved, g.candidates, g.elapsed_ms, g.timed_out);
-        let (v, t) = search(game_steps(user_roots(), &drive_roots()), game_hit, false, 6, BUDGET);
-        println!("full game search: {v:?} (timed out: {t})");
         assert!(l.elapsed_ms < 4000 && g.elapsed_ms < 4000);
     }
 
@@ -691,7 +1031,7 @@ mod tests {
         // same folder, but written without a BOM by someone else: not valid, and saving rewrites it
         std::fs::write(&file, format!("{}\r\n", g.display())).unwrap();
         let s = status(Some(&l));
-        assert!(s.saved_check.as_ref().is_some_and(|c| c.exe && !c.valid));
+        assert!(s.saved_check.as_ref().is_some_and(|c| c.exe && !c.valid && c.problem.as_deref() == Some("launch_unreadable")));
         let r = set_game_dir(&l, g.to_str().unwrap()).unwrap();
         assert!(r.changed && r.status.saved_check.unwrap().valid);
         // a quoted line: launch.ps1 does not take quotes off
@@ -740,14 +1080,6 @@ mod tests {
     fn known_folders_resolve() {
         use windows::Win32::UI::Shell::FOLDERID_Desktop;
         assert!(known_folder(&FOLDERID_Desktop).is_some_and(|p| p.is_absolute()));
-    }
-
-    #[test]
-    fn game_steps_look_in_common_folders_first() {
-        let s = game_steps(vec![PathBuf::from(r"C:\U\Desktop")], &[PathBuf::from("C:\\"), PathBuf::from("D:\\")]);
-        assert_eq!(s[0].root, PathBuf::from(r"C:\XboxGames"));
-        assert_eq!(s.last().unwrap().root, PathBuf::from("D:\\"));
-        assert!(s.iter().any(|x| x.root == Path::new(r"C:\U\Desktop")));
     }
 
     #[test]

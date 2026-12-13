@@ -4,7 +4,7 @@ import {
   MOCK_KIT, MOCK_PROFILES, SPECS, buildSession, genSamples, liveSpec, logLines, mockUpdate, summarize,
 } from "./mockData";
 import type {
-  ActionResult, AppInfo, Args, Backend, BuildIdentity, CommandName, EventMap, EventName, GameCheck, GameDirStatus, KitAction, KitStatus, KitStreamBudget, KitConsole, ConsoleChoice, SeriesXFit, NativeOffer, PlayMode,
+  ActionResult, AppInfo, Args, Backend, BuildIdentity, CommandName, EventMap, EventName, GameCheck, GameDirStatus, GameProblem, KitAction, KitStatus, KitStreamBudget, KitConsole, ConsoleChoice, SeriesXFit, NativeOffer, PlayMode,
   Pad, Prefs, Profile, Ret, Session, SetupTech, SetupTechId, UpdateInfo, HeapMb, StreamBudget,
 } from "./types";
 import { CONSOLES, STREAM_BUDGETS } from "./types";
@@ -12,18 +12,44 @@ import { downloadText, localIso, sessionMarkdown, tzOffset } from "../lib/mdExpo
 import { mockModsCatalog, mockModsInstall, mockModsList, mockModsRemove, mockModsRollback, mockModsUpdate } from "./mockMods";
 import { mockPcFix, mockPcSetup, mockPcUndo } from "./mockPcSetup";
 import { mockCompPlan, mockCompRestore, mockCompUndo, mockCompUpdate, mockComponents } from "./mockComponents";
-import { mockOptionsApply, mockOptionsReset, mockOptionsSet, mockOptionsStatus, mockTweakLines } from "./mockOptions";
+import { mockOptionsApply, mockOptionsReset, mockOptionsSet, mockOptionsStatus, mockRtApply, mockTweakLines } from "./mockOptions";
 import { mockCrashBrief, mockCrashText, mockImportApply, mockImportLast, mockImportPlan, mockImportUndo, mockMemoryCheck, mockSavesRestore, mockSavesStatus } from "./mockSaves";
 import type { RuntimeItem, RuntimeOutcome, RuntimesStatus } from "./runtimes";
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const mockFlag = (v: string) => typeof location !== "undefined" && new URLSearchParams(location.search).getAll("mock").includes(v);
 const MOCK_GAME_DIR = "D:\\Jogos\\Titulo";
-/** No mock a pasta do jogo e valida quando nao e a do LARP. */
+/** Texto de cada GameProblem (o mesmo de onboard::problem_text no Rust). */
+const PICK_AGAIN = "Escolha a pasta da sua cópia do jogo (com game_scarlett_master.exe).";
+function mockProblemText(code: GameProblem, missing: string | null): string {
+  switch (code) {
+    case "exe_missing": return `Esta pasta não tem o game_scarlett_master.exe. ${PICK_AGAIN}`;
+    case "exe_cloud": return "O game_scarlett_master.exe desta pasta está só na nuvem (OneDrive, arquivo sob demanda). Marque a pasta como \"Sempre manter neste dispositivo\" ou copie o jogo para fora do OneDrive.";
+    case "exe_small": return `O game_scarlett_master.exe desta pasta tem menos de 1 MB: não é o programa do jogo. ${PICK_AGAIN}`;
+    case "exe_unreadable": return `Esta pasta não tem uma cópia do jogo que o ShieldSix consegue abrir. ${PICK_AGAIN}`;
+    case "files_missing": return `Faltam arquivos do jogo nesta pasta: ${missing ?? ""}. Sem eles o jogo fecha ao abrir. ${PICK_AGAIN}`;
+    case "bracket": return "O jogo não abre de pastas com [ ou ] no caminho. Renomeie a pasta (sem colchetes) e escolha de novo.";
+    case "launch_unreadable": return "A pasta do jogo foi salva num formato que o ShieldSix não lê direito. Escolha a pasta do jogo de novo para salvar outra vez.";
+    case "not_set": return "A pasta do jogo não está configurada.";
+  }
+}
+/**
+ * No mock a pasta do jogo e valida quando nao e a do LARP e nao tem [ ou ].
+ * Nomes com "nuvem", "pequeno", "ilegivel" ou "incompleto" simulam os outros problemas da checagem funda.
+ */
 function mockGame(path: string): GameCheck {
   const dir = path.trim().replace(/^"|"$/g, "").replace(/\\+$/, "");
-  const valid = !!dir && !/larp/i.test(dir);
-  return { dir, exe: valid, config: valid, valid };
+  const low = dir.toLowerCase();
+  const problem: GameProblem | null = !dir || /larp/.test(low) ? "exe_missing"
+    : /[[\]]/.test(dir) ? "bracket"
+    : /nuvem/.test(low) ? "exe_cloud"
+    : /pequeno/.test(low) ? "exe_small"
+    : /ilegivel/.test(low) ? "exe_unreadable"
+    : /incompleto/.test(low) ? "files_missing"
+    : null;
+  const exe = problem !== "exe_missing" && problem !== "bracket";
+  const missing = problem === "files_missing" ? "appdata0.rpf" : null;
+  return { dir, exe, config: exe, valid: problem === null, problem, missing };
 }
 
 // ---------- eventos ----------
@@ -34,9 +60,14 @@ const listeners: { [E in EventName]: Set<Listener<E>> } = {
   "perf-sample": new Set(),
   "game-exit": new Set(),
   "game-crash": new Set(),
+  "crash-report": new Set(),
   "launcher-update-progress": new Set(),
   "dist-synced": new Set(),
+  "quit-ask": new Set(),
+  "show-home": new Set(),
 };
+// gancho do modo navegador: simula eventos da janela (bandeja) nos testes da tela
+if (typeof window !== "undefined") (window as unknown as { __mockEmit?: (n: EventName, p: unknown) => void }).__mockEmit = (n, p) => emit(n, p as never);
 function emit<E extends EventName>(name: E, payload: EventMap[E]) {
   const set: Set<Listener<E>> = listeners[name];
   set.forEach((cb) => cb(payload));
@@ -128,6 +159,11 @@ if (mockFlag("hags")) {
   state.profiles = state.profiles.map((p) => (p.requires.includes("streamline") ? { ...p, warnings: w } : p));
   state.kit = { ...state.kit, warnings: state.profiles.find((p) => p.id === state.kit.profile)?.warnings ?? [] };
 }
+// ?mock=hybrid: o aviso de duas placas com o monitor na integrada (perfil com XeSS-FG), dispensavel no Inicio
+if (mockFlag("hybrid")) {
+  const w = ["Duas placas e o monitor na integrada (saida da placa-mae): o jogo e a geracao de quadros funcionam igual, mas a latencia so cai com o monitor ligado na saida da placa de video."];
+  state.kit = { ...state.kit, warnings: [...(state.kit.warnings ?? []), ...w] };
+}
 // ?mock=tweakoff: o ajuste extra de desempenho desligado (modo quality, distancia 1)
 if (mockFlag("tweakoff")) {
   state.kit = {
@@ -174,6 +210,8 @@ if (mockFlag("seriesx")) {
   state.kit = { ...state.kit, stream_budget: mockStreamBudget(state.kit.stream_budget?.current ?? "default", vram, false, null, "series-x"), console: mockConsole("series-x", vram, true) };
 }
 // ?mock=firstrun: o jogo nunca rodou nesta pasta (sem settings.ini); fecha o jogo uma vez e as configuracoes aparecem
+// ?mock=gamebad: a pasta do jogo salva nao passa na checagem funda (Jogar recusa com o motivo)
+if (mockFlag("gamebad")) state.gameDir = "D:\\Jogos\\Titulo incompleto";
 if (mockFlag("firstrun")) state.kit = { ...state.kit, needs_first_run: true };
 // ?mock=kitproblems: verificacao com falhas que o Reaplicar kit corrige
 if (mockFlag("kitproblems")) {
@@ -321,6 +359,7 @@ function info(): AppInfo {
       : mockFlag("cpu4")
         ? { cpu: "Intel(R) Core(TM) i3-10100F CPU @ 3.60GHz", threads: 8, cores: 4 }
         : { cpu: "AMD Ryzen 5 5500", threads: 12, cores: 6 }),
+    gpus: mockFlag("hybrid") ? ["AMD Radeon(TM) Graphics", "NVIDIA GeForce RTX 3060"] : undefined,
     ram_gb: 16,
     build: dir ? mockBuild() : null,
   };
@@ -383,7 +422,8 @@ async function runGame(mode: PlayMode) {
   state.running = true;
   emit("game-state", { running: true, pid: 18244, started_at: isoLocal(now), mode });
   await wait(2500);
-  for (const s of samples) {
+  // ?mock=early: fecha logo, sem amostras (como o jogo que cai ao abrir)
+  for (const s of mockFlag("early") ? [] : samples) {
     if (!state.running) break;
     if (state.prefs.live_monitor) emit("perf-sample", s);
     await wait(1500);
@@ -395,13 +435,26 @@ async function runGame(mode: PlayMode) {
   state.kit = { ...state.kit, needs_first_run: false };
   emit("game-state", { running: false, pid: null, started_at: null, mode: null });
   const crash = mockCrashBrief();
-  emit("game-exit", { code: crash?.exit_code ?? 0, session_id: session.summary.id, error: null });
-  if (crash) emit("game-crash", crash);
+  // ?mock=early: o jogo fechou ao abrir (sem janela, menos de 20 s)
+  const early = mockFlag("early")
+    ? { secs: 4, problem: null, missing: null, hint: null, detail: "Error: D3D12CreateDevice failed", message: "O jogo fechou ao abrir (4 s, sem chegar a mostrar a janela): último erro registrado: Error: D3D12CreateDevice failed" }
+    : null;
+  emit("game-exit", { code: crash?.exit_code ?? 0, session_id: session.summary.id, error: null, early });
+  if (crash) {
+    emit("game-crash", crash);
+    if (state.prefs.crash_reports !== false) window.setTimeout(() => emit("crash-report", { id: crash.id, state: mockFlag("offline") ? "queued" : "sent" }), 900);
+  }
 }
 
 // ?mock=crash / crash-exit / headless: o cartao do Inicio logo depois de abrir (como se o jogo tivesse acabado de fechar)
 if (typeof window !== "undefined" && mockCrashBrief()) {
-  window.setTimeout(() => { const c = mockCrashBrief(); if (c) emit("game-crash", c); }, 1500);
+  window.setTimeout(() => {
+    const c = mockCrashBrief();
+    if (!c) return;
+    emit("game-crash", c);
+    // o relatorio vai ao time sozinho (?mock=offline: fica na fila)
+    if (state.prefs.crash_reports !== false) window.setTimeout(() => emit("crash-report", { id: c.id, state: mockFlag("offline") ? "queued" : "sent" }), 900);
+  }, 1500);
 }
 
 // ---------- runtimes ----------
@@ -462,6 +515,12 @@ const handlers: Handlers = {
       ? { state: "foreign" as const, installed: false, version: "3.4.22", available: true, wanted: true, why: "pad" as const, pad: "DualSense", kit_installed: true, opted_out: false }
       : { state: "kit" as const, installed: true, version: "3.4.22", available: true, wanted: true, why: "pad" as const, pad: "DualSense", kit_installed: true, opted_out: false };
   },
+  // so os controles ligados (aba Mods): as mesmas flags do passo Controle
+  async pads_now() {
+    await wait(120);
+    const kind = mockFlag("pad-xbox") ? "xbox" : mockFlag("pad-generic") ? "generic" : mockFlag("pad-none") ? null : "playstation";
+    return (kind === "playstation" ? [{ kind, name: "DualSense" }] : kind === "xbox" ? [{ kind, name: "Xbox Series X|S" }] : kind === "generic" ? [{ kind, name: "XInput" }] : []) as Pad[];
+  },
   // ?mock=pad-ps / pad-xbox / pad-generic / pad-none: o que esta ligado no passo Controle
   async pad_detect() {
     await wait(900);
@@ -494,7 +553,14 @@ const handlers: Handlers = {
       quality: vram >= 10240 ? "quality" as const : vram >= 6144 ? "balanced" as const : "performance" as const,
       console: vram >= 15000 ? "series-x" as const : "series-s" as const,
       stream_budget: (vram >= 11000 ? "default" : vram >= 10240 ? "3000" : vram >= 7500 ? "2500" : "2000") as StreamBudget,
-      heap_mb: amd ? null : (vram < 11000 ? 1024 : 2048) as HeapMb, rebar: null, world_density: i.threads > 0 && i.threads < 8 ? "75%" : null, why: [rtx ? "rtx" : amd ? "amd" : "nvidia"],
+      heap_mb: amd ? null : (vram < 11000 ? 1024 : 2048) as HeapMb, rebar: null, world_density: i.threads > 0 && i.threads < 8 ? "75%" : null,
+      picture: [
+        { id: "settings:upscaler_sharpening", value: "0.3", keep: ["0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1"] },
+        { id: "settings:global_illumination_quality", value: vram > 0 && vram < 8192 ? "medium" : "high", keep: [null, "medium", "high"] },
+        { id: "settings:rt_local_shadows", value: "low", keep: [null, "low"] },
+        ...(vram > 0 && vram < 10240 ? [{ id: "settings:mirror_quality", value: "medium", keep: ["low", "medium"] }] : []),
+      ],
+      why: [rtx ? "rtx" : amd ? "amd" : "nvidia"],
     };
   },
   async components_restore_plan({ paths }) { await wait(200); return mockCompPlan(paths, state.running); },
@@ -504,7 +570,19 @@ const handlers: Handlers = {
   // ?mock=comp-update / ?mock=comp-published: pacote validado mais novo / release nova no GitHub
   async components_update({ package: p, release }) { await wait(900); return mockCompUpdate(p, release, state.running); },
   async options_status() { await wait(150); return mockOptionsStatus(); },
-  async options_set({ id, value }) { await wait(200); return mockOptionsSet(id, value); },
+  async options_set({ id, value }) {
+    await wait(200);
+    const r = mockOptionsSet(id, value);
+    // como o backend: com o modo do upscaler trocado, o "Ray tracing" em Automatico acompanha
+    return id === "settings:upscaler_mode" ? mockRtApply(state.prefs.rt_mode ?? "auto") : r;
+  },
+  async rt_set_mode({ mode }) {
+    await wait(200);
+    if (state.running) throw "Feche o jogo antes de mudar opções do jogo.";
+    state.prefs = { ...state.prefs, rt_mode: mode };
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch { /* sem localStorage: fica so em memoria */ }
+    return mockRtApply(mode);
+  },
   async options_reset({ ids, mode }) { await wait(200); return mockOptionsReset(ids, mode); },
   async options_apply({ changes }) { await wait(250); return mockOptionsApply(changes); },
   async app_info() { await wait(80); return info(); },
@@ -524,7 +602,7 @@ const handlers: Handlers = {
   async set_prefs({ prefs }) {
     await wait(60);
     // como o backend (prefs::merge_screen): as pastas e o onboarded ficam como estao gravados
-    state.prefs = { ...prefs, larp_dir: state.prefs.larp_dir, legacy_larp_dir: state.prefs.legacy_larp_dir, onboarded: state.prefs.onboarded };
+    state.prefs = { ...prefs, larp_dir: state.prefs.larp_dir, legacy_larp_dir: state.prefs.legacy_larp_dir, onboarded: state.prefs.onboarded, rt_mode: state.prefs.rt_mode };
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch { /* sem localStorage: fica so em memoria */ }
     return { ...state.prefs };
   },
@@ -694,7 +772,23 @@ const handlers: Handlers = {
       cpu: i.cpu, threads: i.threads, cpu_ok: !mockFlag("oldcpu"), cpu_lacks: mockFlag("oldcpu") ? ["avx2", "bmi2", "fma"] : [], ram_gb: i.ram_gb, ram_low: i.ram_gb < 15,
       techs: mockFlag("oldcpu") ? (["xess_sr", "xess_fg", "xell", "dlss_sr", "dlss_fg"] as SetupTechId[]).map((x) => T(x, "no", "cpu")) : [intel("xess_sr"), intel("xess_fg"), intel("xell"), nv ? T("dlss_sr", "ok", "ok") : T("dlss_sr", "no", "not_nvidia"),
         nv ? (r40 ? T("dlss_fg", "ok", "ok") : T("dlss_fg", "need", "unlocker")) : T("dlss_fg", "no", "not_nvidia")],
+      dxr: mockFlag("igpu") ? null : amd ? "1.1" : "1.2",
     };
+  },
+  // ?mock=nomonitor: sem EDID (so os seletores); ?mock=noscreen: nada lido; ?mock=screen1080: tela 1920x1080 a 144 Hz
+  async display_info() {
+    await wait(80);
+    if (mockFlag("noscreen")) return null;
+    const small = mockFlag("screen1080");
+    return { name: mockFlag("nomonitor") ? null : small ? "24G4" : "LG ULTRAGEAR", width: small ? 1920 : 2560, height: small ? 1080 : 1440, hz: small ? 144 : 180 };
+  },
+  async onboard_screen_apply({ resolution, frameRate, upscaler }) {
+    await wait(150);
+    if (state.running) throw "Feche o jogo antes de mudar opções do jogo: o larp.exe está aberto e regravaria os arquivos.";
+    if (resolution) await mockOptionsSet("settings:resolution", resolution);
+    if (frameRate) await mockOptionsSet("options:frame_rate", frameRate);
+    if (upscaler) console.info(`[mock] settings.ini upscaler = ${upscaler}`);
+    return mockOptionsStatus();
   },
   async set_heap({ mb }) {
     if (state.running) throw "Feche o jogo antes de mudar o heap";
@@ -724,6 +818,16 @@ const handlers: Handlers = {
   async saves_import_undo() { await wait(500); return mockImportUndo(state.running); },
   async saves_import_last() { await wait(60); return mockImportLast(); },
   async crash_report_text({ id }) { await wait(60); return mockCrashText(id); },
+  // ?mock=offline: sem internet (o modal guarda o texto); ?mock=fbrate: limite do servidor
+  async feedback_send({ input }) {
+    await wait(700);
+    if (mockFlag("offline")) throw "feedback:offline";
+    if (mockFlag("fbrate")) throw "feedback:rate:12";
+    if (input.message.trim().length < 3) throw "feedback:empty";
+    console.info(`[mock] feedback ${input.kind}: ${input.message.length} letras, ${input.images.length} imagens, logs ${input.include_logs}`);
+    return { files: true };
+  },
+  async report_info() { await wait(40); return { available: !mockFlag("noreports"), crash_reports: state.prefs.crash_reports !== false, queued: mockFlag("offline") ? 1 : 0 }; },
   async crash_report_open({ id }) { await wait(40); console.info(`[mock] abrir relatorio ${id}`); return null; },
   async shader_cache_clear() {
     if (state.running) throw "Feche o jogo antes de limpar o cache de shaders.";
@@ -750,6 +854,9 @@ const handlers: Handlers = {
   async play({ mode }) {
     if (state.running) throw "O jogo ja esta aberto";
     if (!state.prefs.larp_dir) throw "Escolha a pasta do jogo em Sobre";
+    // a mesma pre-checagem do Rust (onboard::ready_to_play): pasta salva com problema nao abre
+    const saved = gameStatus().saved_check;
+    if (saved?.problem) throw `[game_dir:${saved.problem}] O jogo não foi aberto: ${mockProblemText(saved.problem, saved.missing)}`;
     void runGame(mode);
     await wait(200);
     return { started: true };
@@ -795,6 +902,7 @@ const handlers: Handlers = {
     return { path, bytes: new TextEncoder().encode(md).length };
   },
   async open_defender_settings() { await wait(100); return null; },
+  async quit_app() { await wait(50); console.info("[mock] quit_app: o launcher fecharia aqui"); return null; },
   async open_url({ url }) {
     if (!url.startsWith("https://")) throw "So links https";
     window.open(url, "_blank", "noopener");
@@ -864,6 +972,8 @@ const handlers: Handlers = {
       health: { onedrive: mockFlag("onedrive"), brackets: false, free_mb: 120_000, low_space: false, cache_away: state.cacheAway },
       // ?mock=kit-unreg = o kit nao conseguiu se preparar (texto do backend, kit.rs REGISTER_FAILED)
       kit_error: mockFlag("kit-unreg") ? "O kit nao conseguiu se preparar nesta pasta. Feche o jogo e tente de novo; se continuar, abra o launcher de novo." : null,
+      // ?mock=kit-vanished / kit-placefail = o kit faltando depois da abertura (lib.rs, kit_place)
+      kit_place: mockFlag("kit-vanished") ? { code: "vanished", note: null } : mockFlag("kit-placefail") ? { code: "failed", note: "zip do kit nao confere" } : null,
     };
   },
   async dist_retry() { state.distDone = true; return handlers.dist_status({} as never); },
@@ -933,7 +1043,7 @@ const handlers: Handlers = {
     const out = await stream("vault", [...keys.map((k) => `${k} gravado`), "Ajustes gravados (uma copia dos anteriores foi guardada)."]);
     return ok(out);
   },
-  // primeira execucao: ?mock=nolarp / ?mock=nogame na URL simulam o "nao encontrei"
+  // primeira execucao: ?mock=nolarp na URL simula o "nao encontrei" (a pasta do jogo nunca e buscada)
   async detect_larp() {
     await wait(1400);
     if (mockFlag("nolarp")) return { found: null, others: [], elapsed_ms: 3000, timed_out: true };
@@ -947,23 +1057,24 @@ const handlers: Handlers = {
   async detect_game() {
     await wait(1600);
     const status = gameStatus();
-    if (status.saved_check?.valid) return { status, candidates: [status.saved_check], elapsed_ms: 20, timed_out: false };
-    const candidates = mockFlag("nogame") ? [] : [mockGame(MOCK_GAME_DIR)];
-    return { status, candidates, elapsed_ms: 1600, timed_out: false };
+    // sem busca no disco: so a pasta salva, valida (candidates) ou com o motivo (rejected)
+    const saved = status.saved_check;
+    if (saved) return { status, candidates: saved.valid ? [saved] : [], rejected: saved.valid ? [] : [saved], elapsed_ms: 20, timed_out: false };
+    return { status, candidates: [], rejected: [], elapsed_ms: 20, timed_out: false };
   },
   async game_dir_status() { await wait(40); return gameStatus(); },
   async check_game_dir({ path }) {
     await wait(120);
-    const g = mockGame(path);
-    if (!g.valid) throw "Essa pasta nao tem o game_scarlett_master.exe.";
-    return g;
+    // como o Rust (onboard::check_picked): a pasta que nao serve volta com o motivo, sem erro
+    if (!path.trim()) throw "Escolha a pasta do jogo.";
+    return mockGame(path);
   },
   async set_game_dir({ path }) {
     await wait(200);
     if (!state.prefs.larp_dir) throw "Escolha a pasta do jogo (com bin\\larp.exe e bin\\launch.ps1).";
     if (state.running) throw "Feche o jogo antes de trocar a pasta do jogo.";
     const g = mockGame(path);
-    if (!g.valid) throw "Essa pasta nao tem o game_scarlett_master.exe.";
+    if (g.problem) throw mockProblemText(g.problem, g.missing);
     const changed = state.gameDir !== g.dir;
     const backup = changed && state.gameDir ? `${state.prefs.larp_dir}\\game-dir.txt.bak-${stamp(new Date())}` : null;
     state.gameDir = g.dir;
@@ -979,6 +1090,17 @@ const handlers: Handlers = {
   async mods_open_licenses({ id }) { await wait(40); console.info(`[mock] abrir licencas do mod ${id}`); return null; },
   async mods_catalog() { return mockModsCatalog(); },
   async mods_update({ id }) { return mockModsUpdate(id, state.running); },
+  // ?mock=lafyzip (release do autor com o zip do mod) / lafynet (release nunca lido)
+  async lafy_upstream() {
+    await wait(150);
+    if (mockFlag("lafynet")) return null;
+    return { version: "1.3.0", has_zip: mockFlag("lafyzip"), has_installer: true, installer_bytes: 17_293_312, installer_checked: true };
+  },
+  async lafy_installer_open() {
+    await wait(700);
+    if (state.running) throw new Error("Feche o jogo antes de abrir o instalador do Lafy.");
+    return "Instalador do Lafy Music 1.3.0 aberto.";
+  },
   async mods_rollback({ id }) { return mockModsRollback(id, state.running); },
 };
 
@@ -999,8 +1121,9 @@ export const mockBackend: Backend = {
   },
   async pickFolder(title: string) {
     await wait(150);
-    // o dialogo da pasta do jogo cita o jogo; o do LARP, o LARP
-    return /larp/i.test(title) ? "C:\\Jogos\\Larp" : MOCK_GAME_DIR;
+    // o dialogo da pasta do jogo cita o jogo; o do LARP, o LARP (?mock=pickbad: a pasta do jogo escolhida nao serve)
+    if (/larp/i.test(title)) return "C:\\Jogos\\Larp";
+    return mockFlag("pickbad") ? "D:\\Jogos\\Titulo incompleto" : MOCK_GAME_DIR;
   },
   async pickFile() {
     await wait(120);

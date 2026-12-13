@@ -106,7 +106,7 @@ pub fn latest_since(larp: &Larp, since: i64) -> Option<CrashRecord> {
 
 // ------------------------------------------------------------------ no personal folders
 
-fn replace_ci(s: &str, what: &str, with: &str) -> String {
+pub(crate) fn replace_ci(s: &str, what: &str, with: &str) -> String {
     if what.is_empty() {
         return s.to_string();
     }
@@ -289,6 +289,31 @@ fn log_tail(larp: &Larp, started: DateTime<Utc>) -> Option<String> {
         return None;
     }
     crate::sessions::tail_log(larp, LOG_LINES).ok()
+}
+
+/// The last line of `log` that reads as an error (error, panic, failed, fatal), trimmed to 200 chars.
+pub fn last_error_line(log: &str) -> Option<String> {
+    const MARKS: &[&str] = &["error", "panic", "failed", "fatal", "erro", "falh"];
+    log.lines()
+        .rev()
+        .map(str::trim)
+        .find(|l| !l.is_empty() && MARKS.iter().any(|m| l.to_ascii_lowercase().contains(m)))
+        .map(|l| l.chars().take(200).collect())
+}
+
+/// Why a run closed on opening, from this run's play.log and crash record: the last error line
+/// (user folders scrubbed) and the known cause ([`hint_for`]).
+pub fn early_reason(larp: &Larp, started: DateTime<Utc>) -> (Option<String>, Option<&'static str>) {
+    let home = std::env::var("USERPROFILE").ok();
+    let user = std::env::var("USERNAME").ok();
+    let tail = log_tail(larp, started);
+    let record = latest_since(larp, started.timestamp() - 2);
+    let detail = record
+        .as_ref()
+        .map(|r| r.head.trim_start_matches("larp: ").chars().take(200).collect::<String>())
+        .or_else(|| tail.as_deref().and_then(last_error_line))
+        .map(|d| scrub(&d, home.as_deref(), user.as_deref()));
+    (detail, hint_for(record.as_ref().map(|r| r.text.as_str()), tail.as_deref()))
 }
 
 /// Writes the report into `dir` when the run ended badly; the brief for the screen.

@@ -64,6 +64,51 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* ============================================================
+   ICONES (lucide) E BOLINHAS AO LADO DE TEXTO: uma regra para a UI toda
+   A caixa da linha (flex align-items: center) centra acima da base em (asc - desc) / 2; na
+   Segoe UI Variable asc = 1.0791em e desc = .251em, arredondados para px como o Chromium faz
+   (por isso o round()); com line-height fixo o Chromium ainda arredonda para baixo a meia
+   entrelinha de cima (--ico-hl). O olho le o texto no meio entre a altura-x (.50em) e a
+   maiuscula (.70em): .30em acima da base (--ico-opt). O centro "matematico" deixava todo
+   icone 1 a 2px alto.
+   - inline no texto: vertical-align poe o centro do icone no centro da caixa da linha (em item
+     flex/grid o vertical-align e ignorado, la o align-items: center ja faz isso);
+   - translate desce do centro da caixa ate o centro optico (--ico-c - --ico-opt);
+   - texto que quebra linha (flex-start): a lista mais abaixo centra o icone na 1a linha;
+   - icone sozinho numa caixa (botao so de icone, chip, campo): --ico-dy: 0;
+   - texto todo em maiusculas: --ico-opt: .35em (meio da maiuscula).
+   ============================================================ */
+:root {
+  --ico-a: round(1.0791em, 1px);
+  --ico-d: round(.251em, 1px);
+  --ico-hl: calc((1lh - var(--ico-a) - var(--ico-d)) / 2);
+  --ico-c: calc((var(--ico-a) - var(--ico-d)) / 2 + round(down, var(--ico-hl) + .01px, 1px) - var(--ico-hl));
+  --ico-opt: .3em;
+}
+svg.lucide {
+  flex-shrink: 0;
+  vertical-align: -.125em;
+  translate: 0 var(--ico-dy, calc(var(--ico-c) - var(--ico-opt)));
+}
+/* declaracao com var()/attr() nao cai na anterior se falhar (vira baseline): por isso o
+   -.125em fica como base e o calculo exato so entra onde o attr() tipado existe */
+@supports (width: attr(height px, 1em)) {
+  svg.lucide { vertical-align: calc(var(--ico-c) - attr(height px, 1em) / 2); }
+}
+/* bolinhas de estado/lista ao lado de texto: mesmo centro optico dos icones */
+:is(.opt-dot, .mod-dot, .kit-dot, .sw-dot, .xr-dot, .rdot) { translate: 0 var(--ico-dy, calc(var(--ico-c) - var(--ico-opt))); }
+/* icone ao lado de texto que pode quebrar linha: centro na 1a linha (1lh = altura da linha do texto) */
+:is(.vd-note, .comp-alert, .comp-ok, .mod-compat, .mod-conf li, .mod-conf-key, .tst-safe, .tst-hint, .tst-win, .rec.warnbox) > svg.lucide {
+  align-self: flex-start; margin-top: calc((1lh - attr(height px, 1lh)) / 2);
+}
+/* so icone, dentro de uma caixa propria: fica no centro da caixa */
+:is(.dock-btn, .opts-icon, .stabs-arrow, .comp-copy, .toast-x, .mod-ico, .opts-search, .tst-cpu-id, .btn.icon, .vd-crown, .saves-act .btn[aria-label], .onb-ring) > svg.lucide { --ico-dy: 0; }
+/* seta ao lado da bandeira (imagem, nao texto) no seletor de idioma: centro da caixa */
+.lm-btn > svg.lucide { --ico-dy: 0; }
+/* ao lado de caixas (teclas) em vez de texto solto: centro da caixa */
+.mod-card-kk > svg.lucide { --ico-dy: 0; }
+
 .app { position: relative; height: 100vh; width: 100vw; display: flex; flex-direction: column; background: var(--bg); isolation: isolate; overflow: hidden; }
 .backdrop { position: fixed; inset: 0; z-index: 0; background-size: cover; background-position: 70% 30%; opacity: .92; }
 /* scrim direcional: leitura escura a esquerda/centro, personagem (direita) visivel; topo e rodape escurecem para a topbar e o dock */
@@ -180,9 +225,11 @@ h1.page { font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(
 .lbl { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; min-height: 22px; margin: 0 0 12px; }
 .lbl h2 {
   display: inline-flex; align-items: center; gap: 8px; flex: 0 1 auto;
-  font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+  font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); --ico-opt: .35em;
 }
 .lbl h2 svg { color: var(--cyan); }
+/* "?" ao lado do rotulo em maiusculas: mesmo centro optico do titulo */
+.lbl > .help { --ico-opt: .35em; }
 .lbl-hint { margin-left: auto; font-size: 12px; color: var(--faint); text-align: right; min-width: 0; }
 .lbl-act { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .lbl-hint + .lbl-act { margin-left: 8px; }
@@ -350,7 +397,7 @@ h1.page { font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(
   display: inline-flex; align-items: center; justify-content: center;
   width: 260px; max-width: 100%; height: 54px; border-radius: 12px; cursor: pointer;
   border: 1px solid rgba(255,255,255,.4); background: var(--pill); color: var(--on-pill);
-  font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+  font: inherit; font-size: 15px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; --ico-opt: .35em;
   box-shadow: 0 14px 36px -14px rgba(0,0,0,.7);
   transition: filter .15s, transform .06s, opacity .15s;
 }
@@ -484,7 +531,7 @@ h1.page { font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(
    TOOLTIP
    ============================================================ */
 .help {
-  position: relative; display: inline-flex; margin-left: 6px; color: var(--faint); cursor: help; vertical-align: middle;
+  position: relative; display: inline-flex; margin-left: 6px; color: var(--faint); cursor: help; vertical-align: calc(var(--ico-c) - 6.5px); /* mesmo centro dos icones inline (icone 13px) */
   background: none; border: 0; padding: 0; font: inherit; text-align: left; flex: none;
 }
 .help:hover, .help.open { color: var(--txt); }
@@ -573,6 +620,14 @@ h1.page { font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(
 .btn.warnbtn { background: var(--warn); color: #111; padding: 0 20px; height: 38px; font-size: 13.5px; }
 .btn.warnbtn:hover { filter: brightness(1.06); }
 .btn.warnbtn:disabled { opacity: .35; filter: saturate(.25); }
+/* acao destrutiva (Limpar log e afins): vermelho opaco, fundo translucido, borda e texto vermelhos */
+.btn.danger {
+  background: rgba(248,113,113,.14); color: var(--bad);
+  border: 1px solid rgba(248,113,113,.45); padding: 0 14px; height: 36px; font-size: 13px;
+}
+.btn.danger:hover:not(:disabled) { background: rgba(248,113,113,.24); }
+.btn.danger.sm { height: 30px; padding: 0 11px; font-size: 12px; }
+.btn.danger.modal-ok { padding: 0 20px; height: 38px; font-size: 13.5px; }
 .btn.warnsub { background: rgba(245,191,66,.12); color: var(--warn); border: 1px solid rgba(245,191,66,.35); padding: 0 16px; height: 36px; font-size: 13px; }
 .btn.warnsub:hover { background: rgba(245,191,66,.2); }
 .btn.icon { width: 36px; padding: 0; }
