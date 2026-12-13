@@ -52,6 +52,7 @@
 .coffee { position: relative; }
 .coffee-t { display: inline-flex; align-items: center; gap: 7px; }
 .coffee-t svg { color: var(--warn); flex: none; }
+.community .coffee-t svg { color: var(--cyan); }
 .coffee.on-home .trow { padding-right: 34px; }
 .coffee-x { position: absolute; top: 6px; right: 6px; display: flex; padding: 3px; border: 0; border-radius: 6px; background: none; color: var(--faint); cursor: pointer; }
 .coffee-x:hover { color: var(--txt); background: rgba(255,255,255,.06); }

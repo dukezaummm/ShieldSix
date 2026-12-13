@@ -7,7 +7,7 @@
                   "stage":  "U",
                   "folder":  "etapa-U-v1.3.1",
                   "forBuild":  "LarpCity v1.3.1 - Windows NVIDIA",
-                  "sha256":  "E5AD1D3DBB02255F6BC813F75DE8ADED9C7DC84F16D22174A31E6A331882450A",
+                  "sha256":  "51D682C2AEEE2D7A6660AB7177C9EB17FCB5CD09B033D4647362E73C826A68D8",
                   "acceptedSha256":  [
 
                                      ],
@@ -50,7 +50,7 @@
                   },
                   {
                       "path":  "bin\\larp.exe",
-                      "sha256":  "E5AD1D3DBB02255F6BC813F75DE8ADED9C7DC84F16D22174A31E6A331882450A",
+                      "sha256":  "51D682C2AEEE2D7A6660AB7177C9EB17FCB5CD09B033D4647362E73C826A68D8",
                       "bytes":  22811136,
                       "seed":  false
                   },
@@ -1970,7 +1970,7 @@
                   },
                   {
                       "path":  "BUILD.txt",
-                      "sha256":  "1B7F06F2459B6ED05C65EE14217883A1FEE880F0EA034BC5A8282659EB62FA76",
+                      "sha256":  "5BEDAE9FD1B4E76400DBB765A40B92D6D8554A4E6BB9F6E4AA6F9301314D49A6",
                       "bytes":  515,
                       "seed":  false
                   },
@@ -2042,14 +2042,14 @@
                   },
                   {
                       "path":  "source\\BUILD-INFO.json",
-                      "sha256":  "70ABB9F05C8965783E57D83235FBFF76E48085F8533F4309A1E02E4C21C5903B",
-                      "bytes":  53622,
+                      "sha256":  "42DCC7DF1C63F18681DFA3810D097529F5337A1BD4F09F0978A0572038B473BF",
+                      "bytes":  53871,
                       "seed":  false
                   },
                   {
                       "path":  "source\\changes.diff",
-                      "sha256":  "F83E9BC3549FD5437293D146BE3363E5631B1F51E31866D52C66193064C3409B",
-                      "bytes":  18342047,
+                      "sha256":  "97784644B65DDCA322F3427627A2A37F4A14872D0074F03F136FFABB6126CA97",
+                      "bytes":  18349091,
                       "seed":  false
                   },
                   {

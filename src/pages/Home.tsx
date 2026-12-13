@@ -17,7 +17,7 @@ import { RuntimesLine } from "../components/RuntimesPane";
 import { MemoryLine } from "../components/MemoryLine";
 import { XessHomeLine } from "../components/XessRow";
 import { CrashCard, NoticeCard } from "../components/CrashCard";
-import { CoffeeBox } from "../components/Coffee";
+import { CoffeeBox, CommunityBox } from "../components/Coffee";
 import { kitFilesChanged } from "../lib/kitEvents";
 
 /** Escudo do ShieldSix sem o quadrado escuro: contorno branco, metade esquerda cheia. */
@@ -158,6 +158,7 @@ export function Home() {
             <Row title={t.about.pClose} desc={t.about.pCloseD}>
               <Switch on={prefs.close_on_play} label={t.about.pClose} onChange={(v) => void savePrefs({ close_on_play: v })} />
             </Row>
+            <CommunityBox onHome />
             <CoffeeBox onHome />
           </div>
         )}

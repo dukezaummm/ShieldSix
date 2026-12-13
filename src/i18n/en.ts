@@ -422,6 +422,7 @@ export const en: Dict = {
   },
   quitAsk: { title: "The game is still open", body: "Close ShieldSix now? The game stays open, but this run will not show up in the Performance sessions.", quit: "Quit anyway", stay: "Back" },
   coffee: { title: "Support the project", desc: "Enjoying ShieldSix? A coffee helps keep the project alive.", go: "Support", close: "Close" },
+  community: { title: "Join the community", desc: "Ask questions, share screenshots and follow ShieldSix news with everyone.", go: "Join", close: "Close" },
   log: { title: "Log", sub: "Tail of the game's current log, colored by level: INFO, WARN and ERROR.", lines: "lines", empty: "No entries yet: they show up after the first game.", copy: "Copy", copyHint: "Copies the lines shown, without colors.", copied: "Log copied.", copyFail: "Could not copy.", export: "Export log", exportHint: "Saves the whole log, exactly as the game wrote it.", exportTitle: "Export the game log", exported: "Log exported", clear: "Clear log", clearHint: "Hides the lines shown so far. The game file does not change.", clearTitle: "Clear the log?", clearBody: "The current lines leave the screen; new ones keep showing up. The game's log file stays as it is.", clearOk: "Clear", cleared: "Log cleared.", clearedEmpty: "Log cleared: the next lines show up here." },
   about: {
     title: "About ShieldSix", sub: "Own build with XeSS and XeLL, for NVIDIA, AMD and Intel GPUs; the kit only shows what your GPU can run.",

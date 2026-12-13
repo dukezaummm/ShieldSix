@@ -4,7 +4,7 @@ import { api, quietApi, type GameDirStatus, type PathWhich, type Prefs } from ".
 import { FRow, Label, PageHead, Pane, Row } from "../components/Panel";
 import { Switch } from "../components/Switch";
 import { SavesPane } from "../components/SavesPane";
-import { CoffeeBox } from "../components/Coffee";
+import { CoffeeBox, CommunityBox } from "../components/Coffee";
 import { tpl, useI18n } from "../i18n";
 import { BANNERS, setBanner, useBanner } from "../lib/banners";
 import { useLarpPick } from "../lib/useLarpPick";
@@ -173,6 +173,7 @@ export function About() {
                 <Switch on={prefs.crash_reports !== false} label={t.about.pCrash} onChange={(v) => void savePrefs({ crash_reports: v })} />
               </Row>
             )}
+            <CommunityBox />
             <CoffeeBox />
           </Pane>
 

@@ -3,6 +3,18 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem
 [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.4.5] - 2026-12-13
+
+### Novo
+
+- **Entre na comunidade:** caixa no Início e no Sobre com botão que abre a comunidade do ShieldSix no navegador; no
+  Início fecha no X até o launcher fechar.
+
+### Build do jogo
+
+- **Painel pequeno de FPS no visual do ShieldSix:** fundo de metal escuro, cantos arredondados e rótulos no azul do
+  ShieldSix, como o painel completo. O cache de shaders continua valendo.
+
 ## [0.4.4] - 2026-12-13
 
 ### Corrigido
