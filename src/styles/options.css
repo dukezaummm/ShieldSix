@@ -1,0 +1,255 @@
+/* Opcoes do LARP: barra de abas em trilho, dois paineis (um abaixo de 1000 px), subsecoes com rotulo em
+   maiusculas e uma linha por opcao (rotulo na coluna fixa, controle a direita, tudo na mesma grade).
+   Paineis usam os tokens do app (.pane: --glass, --card-line); linhas internas em brancos translucidos. */
+.opts { display: flex; flex-direction: column; gap: 12px; }
+
+/* ---------- barra: abas + busca ---------- */
+.opts-bar { display: flex; align-items: center; gap: 10px; }
+.opts-tabs {
+  --stabs-bg: rgb(21, 23, 27);
+  flex: 1 1 0; min-width: 0;
+  border-radius: 12px; border: 1px solid var(--card-line); background: var(--glass);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: var(--glass-hi);
+}
+/* uma linha so, rolando (ScrollTabs): nada quebra para a segunda linha */
+.opts-tabs .stabs-track { gap: 4px; padding: 4px; border-radius: 12px; }
+.opts-tabs [role=tab] {
+  position: relative; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px;
+  border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted);
+  font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.opts-tabs [role=tab] svg { color: var(--faint); flex: none; transition: color .15s; }
+.opts-tabs [role=tab]:hover { color: var(--txt); background: rgba(255,255,255,.06); }
+.opts-tabs [role=tab]:hover svg { color: var(--muted); }
+.opts-tabs [role=tab].on {
+  color: var(--txt); background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.62);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+}
+.opts-tabs [role=tab].on svg { color: var(--cyan); }
+.opts-tabs [role=tab]:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+/* Experimental e Desenvolvedor: no fim, depois de um separador */
+.opts-tabs [role=tab].exp { margin-left: 9px; }
+.opts-tabs [role=tab].exp::before {
+  content: ""; position: absolute; left: -8px; top: 8px; bottom: 8px; width: 1px; background: var(--line2);
+}
+.opts-tabs [role=tab].exp svg, .opts-tabs [role=tab].exp.on svg { color: var(--warn); }
+.opts-tabs [role=tab].dev.on svg { color: var(--muted); }
+.opts-tabs.dim [role=tab].on { background: transparent; border-color: transparent; }
+.opts-n {
+  min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px; display: inline-grid; place-items: center;
+  background: rgba(0,211,243,.16); color: var(--cyan); font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.opts-tools { flex: none; display: flex; align-items: center; gap: 6px; }
+.opts-search {
+  display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid var(--card-line); background: var(--glass); color: var(--faint);
+}
+.opts-search:focus-within { border-color: var(--line2); color: var(--muted); }
+.opts-search input { background: transparent; border: none; outline: none; color: var(--txt); font: inherit; font-size: 12.5px; width: 150px; }
+.opts-icon {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--card-line); background: var(--glass); color: var(--muted);
+}
+.opts-icon:hover:not(:disabled) { color: var(--txt); border-color: var(--line2); }
+.opts-icon:disabled { opacity: .45; cursor: default; }
+.opts-icon:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.opts-icon.sm { width: 24px; height: 24px; border-radius: 7px; background: transparent; border-color: transparent; }
+.opts-icon.sm:hover:not(:disabled) { background: rgba(255,255,255,.08); border-color: var(--line); }
+
+/* ---------- avisos ---------- */
+.opts-banner { margin: 0; padding: 9px 14px; border-radius: 10px; border: 1px solid rgba(245,191,66,.3); background: rgba(245,191,66,.07); color: var(--warn); font-size: 12.5px; line-height: 1.45; }
+.opts-banner.bad { border-color: rgba(248,113,113,.4); background: rgba(248,113,113,.08); color: var(--bad); }
+.opts-banner.muted { border-color: var(--card-line); background: var(--glass); color: var(--muted); }
+.opts-warm {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(245,191,66,.3); background: rgba(245,191,66,.06); font-size: 12.5px;
+}
+.opts-warm > svg { color: var(--warn); }
+.opts-warm > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.opts-warm b { color: var(--warn); }
+.opts-warm span { color: var(--muted); line-height: 1.45; }
+
+/* ---------- linha de estado: legenda, variaveis, restaurar aba ---------- */
+.opts-meta { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; min-height: 30px; font-size: 12px; color: var(--faint); }
+.opts-legend { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.opts-legend i { width: 3px; height: 3px; border-radius: 50%; background: var(--line2); margin: 0 4px; }
+.opts-legend .lat { color: rgba(245,191,66,.75); }
+.opts-legend .low { color: var(--warn); }
+.opts-found { color: var(--muted); }
+.opts-envline { flex: 1 1 260px; min-width: 0; font-family: "Cascadia Code", Consolas, monospace; font-size: 11.5px; color: var(--faint); overflow-wrap: anywhere; }
+.opts-envline.warn { color: var(--warn); font-family: inherit; font-size: 12px; }
+.opts-gbtn { margin-left: auto; }
+
+/* ---------- paineis e subsecoes ---------- */
+.opts-pane { padding: 22px 24px 24px; }
+.opts-sec + .opts-sec { margin-top: 28px; }
+.opts-sec > .lbl { margin-bottom: 12px; }
+.opts-sec > .lbl .help { margin-left: 0; }
+.opts-sec > .lbl .opt-acts { opacity: 1; margin-left: 0; }
+.opts-sec > .help-p { margin-top: 12px; }
+
+/* uma linha por opcao: rotulo | controle (mesma coluna em toda a pagina) */
+.opt-rows { display: flex; flex-direction: column; gap: 8px; }
+.opt-row {
+  --lw: 186px;
+  display: grid; grid-template-columns: var(--lw) minmax(0, 1fr); align-items: center; gap: 4px 18px; min-height: 34px;
+}
+.opt-l { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13.5px; font-weight: 700; color: var(--txt); }
+.opt-name { min-width: 0; line-height: 1.3; overflow-wrap: break-word; }
+/* "?" e marcador seguem a ultima palavra do rotulo (nao ficam soltos na borda da coluna) */
+.opt-tail { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; vertical-align: -2px; white-space: nowrap; }
+.opt-row.ro .opt-name { color: var(--txt2); }
+.opt-l .help { margin-left: 0; vertical-align: baseline; }
+.opt-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); flex: none; box-shadow: 0 0 0 3px rgba(0,211,243,.14); }
+/* etiquetas de impacto: texto curto em vez de ícone (relógio/alerta confundiam) */
+.opt-mk { display: inline-flex; align-items: center; flex: none; cursor: help; height: 18px; padding: 0 7px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 600; line-height: 1; letter-spacing: .01em; white-space: nowrap; vertical-align: middle; margin-left: 6px;
+  color: var(--muted); background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+.opt-mk.lat { color: var(--txt2); }
+.opt-mk.low { color: var(--txt2); }
+/* reinicia: só o ícone, do tamanho e da cor do "?" ao lado */
+.opt-mk.rs { height: auto; padding: 0; border: 0; background: none; color: var(--faint); }
+.opt-mk.rs:hover { color: var(--muted); }
+.opts-legend .opt-mk { margin-left: 0; cursor: default; }
+/* "build nativa": so na build nativa do kit (XeSS), nao no LARP 1.3.0 oficial */
+.opt-nat {
+  display: inline-flex; align-items: center; flex: none; padding: 0 6px; height: 16px; border-radius: 8px;
+  font-size: 10px; font-weight: 600; letter-spacing: .02em; color: var(--cyan);
+  background: rgba(0,211,243,.10); border: 1px solid rgba(0,211,243,.28); cursor: help;
+}
+.opt-acts { margin-left: auto; display: inline-flex; gap: 2px; flex: none; opacity: 0; transition: opacity .15s; }
+.opt-row:hover .opt-acts, .opt-row:focus-within .opt-acts, .opt-acts:focus-within { opacity: 1; }
+.opt-c { min-width: 0; display: flex; align-items: center; }
+.opt-c > * { flex: 1 1 auto; min-width: 0; }
+.opt-sub { grid-column: 2; display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; line-height: 1.45; color: var(--faint); }
+.opt-sub .warn { color: var(--warn); }
+.opt-link {
+  display: inline-flex; align-items: center; gap: 3px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-weight: 600; color: var(--cyan);
+}
+.opt-link:hover { text-decoration: underline; }
+.opt-link:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; border-radius: 4px; }
+.opt-row:has(.pathbox) { align-items: start; }
+.opt-row:has(.pathbox) .opt-l { min-height: 40px; }
+
+/* pilulas: altura e fonte iguais em todas as linhas, esticadas ate a borda */
+.opt-pills { width: 100%; gap: 6px; flex-wrap: nowrap; }
+/* cada pilula do tamanho do texto (nunca corta nem encolhe a fonte); sem espaco, o grupo quebra a linha */
+.opt-pills > button { position: relative; flex: 1 0 auto; min-width: 44px; height: 32px; padding: 0 11px; font-size: 12.5px; white-space: nowrap; }
+/* sem espaco: duas linhas iguais (metade das pilulas em cada) */
+.opt-pills.wrap { flex-wrap: wrap; }
+.opt-pills.wrap > button { flex: 1 0 calc((100% - (var(--pc, 2) - 1) * 6px) / var(--pc, 2)); }
+/* o padrao do LARP: ponto pequeno no canto, fora do texto (legenda no topo da pagina) */
+.opt-pdot { position: absolute; top: 4px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: rgba(0,211,243,.85); pointer-events: none; }
+.opt-sv .opt-pdot { position: relative; top: -6px; right: auto; display: inline-block; margin-left: 3px; }
+.opts-legend .opt-pdot { position: static; display: inline-block; }
+.opt-fake > button.on:disabled { opacity: .5; border-color: var(--line2); background: rgba(255,255,255,.05); }
+
+/* lista: Dropdown do app, na largura da coluna */
+.opt-fs { border: 0; margin: 0; padding: 0; min-width: 0; width: 100%; }
+.opt-fs .dd-btn { width: 100%; max-width: none; height: 32px; justify-content: space-between; border-radius: 8px; background: rgba(255,255,255,.035); }
+.opt-fs .dd-btn:hover:not(:disabled) { background: rgba(255,255,255,.07); }
+.opt-fs .dd-btn:disabled { opacity: .45; cursor: default; }
+.opt-fs .dd-list { max-height: 280px; }
+
+/* deslizante de passos e campos */
+.opt-slide { display: flex; align-items: center; gap: 12px; height: 32px; }
+.opt-slide input[type="range"], .opt-field input[type="range"] { flex: 1 1 auto; min-width: 0; accent-color: var(--cyan); }
+.opt-slide input.unset { opacity: .45; }
+.opt-sv { flex: none; min-width: 56px; text-align: right; font-size: 12.5px; font-weight: 700; color: var(--txt); font-variant-numeric: tabular-nums; }
+.opt-field { display: flex; align-items: center; gap: 8px; }
+.opt-inw { position: relative; flex: 1 1 auto; min-width: 0; display: flex; }
+.opt-inw > .opt-in { flex: 1 1 auto; width: 100%; }
+/* o intervalo que o LARP aceita, discreto a direita do campo vazio */
+.opt-rng { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--faint); opacity: .75; pointer-events: none; white-space: nowrap; }
+.opt-in {
+  flex: 1 1 auto; min-width: 0; height: 32px; border-radius: 8px; border: 1px solid var(--line2); background: rgba(255,255,255,.035);
+  color: var(--txt); font: inherit; font-size: 12.5px; padding: 0 10px; font-variant-numeric: tabular-nums;
+}
+.opt-in:focus { outline: none; border-color: rgba(255,255,255,.45); }
+.opt-in::placeholder { color: var(--faint); }
+.opt-in.bad { border-color: rgba(248,113,113,.6); }
+.opt-in:disabled { opacity: .45; }
+.opt-field.sl .opt-inw { flex: 0 0 96px; }
+.opt-field.sl .opt-in { text-align: right; }
+.opt-field input.unset[type="range"] { opacity: .55; }
+.opt-apply { flex: none; height: 32px; }
+.opt-apply.idle { opacity: .4; }
+
+/* caminho: campo + Procurar (+ Aplicar) e linha de estado */
+.pathfield.bad { border-color: rgba(248,113,113,.6); }
+.pathfield.dis { opacity: .75; }
+.pathfield.dis .pathfield-v { text-align: left; font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; }
+.pathfield-in { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: var(--txt); font: inherit; font-size: 13px; }
+.pathfield-in::placeholder { color: var(--faint); }
+.pathfield-in:disabled { opacity: .5; }
+.pathfield-btn.hi { color: var(--cyan); }
+.fstatus { overflow-wrap: anywhere; }
+
+/* resolucao: cartoes radio com coluna de descricao */
+.opt-res { margin-bottom: 12px; }
+.opt-res .rrow { min-height: 40px; grid-template-columns: 16px minmax(110px, 190px) minmax(0, 1fr); }
+.opt-res[aria-disabled=true] .rrow { cursor: default; opacity: .55; }
+
+/* valores so de leitura */
+.opt-val { font-size: 12.5px; color: var(--txt2); min-width: 0; overflow-wrap: anywhere; }
+.opt-val code { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; color: var(--txt); }
+.opt-val.muted { color: var(--faint); }
+.opt-c > .opt-kbd { flex: none; }
+.opt-kbd {
+  display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border-radius: 6px;
+  border: 1px solid var(--line2); border-bottom-width: 2px; background: rgba(255,255,255,.04);
+  font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; color: var(--txt);
+}
+.opts-lat { color: var(--warn); font-size: 12.5px; }
+
+/* uma coluna (abaixo de 1000 px): rotulo um pouco mais largo, ainda alinhado */
+@media (max-width: 999px) {
+  .opt-row { --lw: 230px; }
+  /* janela estreita: abas um pouco mais justas, ainda numa linha so (o trilho rola) */
+  .opts-tabs [role=tab] { padding: 0 10px; gap: 6px; }
+  .opts-search input { width: 120px; }
+  /* busca sobe para a linha do titulo: o trilho de abas usa a largura toda */
+  .opts { position: relative; }
+  .opts-tools { position: absolute; top: -2px; right: 0; padding-top: 0; }
+  .opts > .phead { padding-right: 200px; }
+  .opts-pane { padding: 18px 20px 20px; }
+}
+@media (min-width: 1000px) and (max-width: 1180px) {
+  .opt-row { --lw: 166px; }
+}
+
+/* predefinicao no cabecalho de uma subsecao (Qualidade ultra): botoes pequenos a direita */
+.opt-preset { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.lbl-hint + .opt-preset { margin-left: 8px; }
+.opt-pbtn {
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--line2); background: rgba(255,255,255,.035); color: var(--txt2);
+  font: inherit; font-size: 11.5px; font-weight: 700; letter-spacing: normal; text-transform: none; white-space: nowrap;
+}
+.opt-pbtn svg { color: var(--cyan); }
+.opt-pbtn:hover:not(:disabled) { background: rgba(255,255,255,.08); color: var(--txt); }
+.opt-pbtn:disabled { opacity: .45; cursor: default; }
+.opt-pbtn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+/* lista de mudancas no modal (atual -> novo) */
+.opt-changes { list-style: none; margin: 10px 0 0; padding: 4px 0; max-height: 250px; overflow-y: auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.opt-changes li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 2px; font-size: 12.5px; color: var(--txt2); }
+.opt-chg { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--faint); }
+.opt-chg i { font-style: normal; }
+.opt-chg b { color: var(--txt); }
+.opt-sub .opt-field { max-width: 320px; margin-bottom: 2px; }
+
+/* baloes "?" fechados nao ocupam altura (os textos longos aumentavam a rolagem da pagina no fim) */
+.opts .help:not(:hover):not(.open):not(:focus-visible) .tip { max-height: 0; padding-top: 0; padding-bottom: 0; border-width: 0; overflow: hidden; }
+
+/* ação do kit rodando: aviso de espera com spinner (ciano, não erro) */
+.opts-banner.wait { display: flex; align-items: center; gap: 8px; color: var(--txt); border-color: color-mix(in srgb, var(--cyan) 45%, transparent); background: color-mix(in srgb, var(--cyan) 9%, transparent); }
+.opts-banner.wait svg { color: var(--cyan); flex: none; }
+
+/* topo "Essenciais" (Opcoes e Tecnologias): o mesmo painel das abas, com o Aplicar RECOMENDADAS a direita */
+.opts-ess { margin-bottom: 14px; }
+.opts-ess .lbl { flex-wrap: wrap; row-gap: 8px; }
+.opts-ess .lbl-hint + .opt-preset { margin-left: auto; }
+.opts-embed .opts-ess { margin-bottom: 0; }

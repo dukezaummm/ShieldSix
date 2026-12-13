@@ -1,0 +1,43 @@
+{
+  "about": "Known larp.exe builds by SHA-256 (bin\\larp.exe). official: exes published by larpcity/larp (v1.3.1: sha256 from the release SHA256SUMS.txt, line from BUILD.txt of larp-v1.3.1-windows-UPDATE.zip); the kit's native manifests (Fonte\\*\\BUILD-NATIVA.json, replacesSha256) add to this list at run time. stages: what each native stage adds, for the build label. basedOn: the stage each native stage is made on, used only when no manifest of Fonte\\ says it (a manifest's basedOn wins); the stages a build stands on gate the LARP options (data\\larp-opcoes.json builds).",
+  "official": [
+    {
+      "sha256": "486050EC3B81A4688138F298DB549116249FFE67E558EEB55B51638903C4115C",
+      "version": "v1.3.0",
+      "variant": "nvidia",
+      "line": "LarpCity v1.3.0 - Windows NVIDIA (UPDATE)"
+    },
+    {
+      "sha256": "A8ADBCE46244E714F715E2BED0D6B56A47F12AB8DC01AC31A0AB1E869EA79782",
+      "version": "v1.3.1-rc.4",
+      "variant": "nvidia",
+      "line": "LarpCity v1.3.1-rc.4 - Windows NVIDIA (release candidate) (UPDATE)"
+    },
+    {
+      "sha256": "8E0461E4868939D031B71E47AA9490D1A5B1C22535F41941280DB9664EA2DA96",
+      "version": "v1.3.1",
+      "variant": "nvidia",
+      "line": "LarpCity v1.3.1 - Windows NVIDIA (UPDATE)"
+    }
+  ],
+  "stages": {
+    "A": "XeSS-SR",
+    "C": "XeSS-FG + XeLL",
+    "D": "XeSS-FG + XeLL + HUD-less",
+    "E": "XeSS-FG + XeLL + HUD-less + estabilidade",
+    "F": "XeSS-FG + XeLL + HUD-less + estabilidade + tradutor NVIDIA",
+    "J": "XeSS-FG + XeLL + HUD-less + estabilidade + tradutor NVIDIA + ritmo/threads",
+    "I": "XeSS-FG + XeLL + HUD-less + estabilidade + tradutor NVIDIA + ritmo/threads + preparo na CPU",
+    "Z": "XeSS-FG + XeLL + HUD-less + estabilidade + tradutor NVIDIA + ritmo/threads + preparo na CPU + RT, áudio, diagnóstico, shaders, imagem e memória",
+    "U": "XeSS-FG + XeLL + HUD-less + estabilidade + tradutor NVIDIA + ritmo/threads + preparo na CPU + RT, áudio, diagnóstico, shaders, imagem e memória + lote U (correções da v1.3.1, visual ShieldSix)"
+  },
+  "basedOn": {
+    "D": "C",
+    "E": "D",
+    "F": "E",
+    "J": "F",
+    "I": "J",
+    "Z": "I",
+    "U": "Z"
+  }
+}

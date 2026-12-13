@@ -1,0 +1,15 @@
+Componentes do ShieldSix que vem com o launcher
+
+Este arquivo existe para que a pasta de recursos do instalador nunca fique vazia:
+assim o launcher compila mesmo sem o pacote de componentes aqui.
+
+Para o instalador levar os componentes, rode na pasta do codigo do ShieldSix os scripts em scripts\
+(o script de release ja gera o pacote). Ele:
+1. copia os componentes para uma pasta temporaria, sem nada do estado deste PC;
+2. grava a versao do pacote dentro do zip;
+3. passa o zip por uma trava de limpeza (nome do usuario, caminhos do PC, logs, estado, rascunhos):
+   qualquer achado para tudo e nada e gravado aqui;
+4. grava o zip e o .sha256 dele nesta pasta (e apaga os antigos).
+
+O zip e o .sha256 ficam fora do git (.gitignore).
+Sem o .sha256 o launcher nao instala o zip que vem com ele.

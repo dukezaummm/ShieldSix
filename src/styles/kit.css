@@ -1,0 +1,82 @@
+/* ============================================================
+   KIT: cartao de estado (veredito + uma acao principal), cartoes focados
+   cores so pelos tokens (--glass, --card-line, --ok/--warn/--bad)
+   ============================================================ */
+
+/* botao discreto (acoes secundarias) */
+.btn.ghost {
+  background: transparent; color: var(--muted); border: 1px solid var(--line);
+  height: 30px; padding: 0 11px; font-size: 12px; gap: 6px;
+}
+.btn.ghost:hover:not(:disabled) { color: var(--txt); background: rgba(255,255,255,.06); border-color: var(--line2); }
+.btn.ghost:focus-visible, .kit-more:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+/* cartao de estado */
+.kit-hero { gap: 16px; }
+.kit-hero-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.kit-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--faint); box-shadow: 0 0 0 4px rgba(255,255,255,.06); }
+.kit-dot.kit-d-ok { background: var(--ok); box-shadow: 0 0 0 4px rgba(33,197,93,.16); }
+.kit-dot.kit-d-warn { background: var(--warn); box-shadow: 0 0 0 4px rgba(245,191,66,.16); }
+.kit-dot.kit-d-bad { background: var(--bad); box-shadow: 0 0 0 4px rgba(248,113,113,.16); }
+.kit-hero-t { flex: 1 1 280px; min-width: 0; }
+.kit-verdict { font-size: 17px; font-weight: 700; color: var(--txt); line-height: 1.3; }
+.kit-hero-t .sub { margin-top: 3px; }
+.kit-hero-act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+
+/* fatos do kit: uma linha de colunas alinhadas, separadas por filete */
+.kit-facts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px 0;
+  border-top: 1px solid var(--line); padding-top: 14px; margin: 0;
+}
+.kit-fact { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 0 14px; border-left: 1px solid var(--line); }
+.kit-fact:first-child { border-left: none; padding-left: 0; }
+.kit-fact dt { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+.kit-fact dd { margin: 0; font-size: 13px; font-weight: 700; color: var(--txt); overflow-wrap: anywhere; line-height: 1.35; }
+.kit-health.kit-h-ok { color: var(--ok); }
+.kit-health.kit-h-warn { color: var(--warn); }
+.kit-health.kit-h-bad { color: var(--bad); }
+
+/* saida: so aparece quando algo rodou */
+.kit-out .logbox { margin: 0; }
+
+/* verificacao */
+.kit-checks li span { line-height: 1.4; }
+.kit-allok { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--txt2); }
+.kit-allok .badge { min-width: 76px; justify-content: center; }
+.kit-more {
+  align-self: flex-start; margin-top: 12px; padding: 0; border: none; background: none; cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 700; color: var(--cyan);
+}
+.kit-more:hover { text-decoration: underline; }
+
+/* linhas de ferramenta */
+.kit-rows { display: flex; flex-direction: column; gap: 8px; }
+.kit-rows .btn { min-width: 84px; }
+
+/* build nativa */
+.kit-native { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.kit-native-act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+
+/* recolhido "Avancado" */
+.kit-adv { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.kit-adv > summary {
+  display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none;
+  font-size: 12px; font-weight: 700; color: var(--muted);
+}
+.kit-adv > summary::-webkit-details-marker { display: none; }
+.kit-adv > summary:hover { color: var(--txt); }
+.kit-adv > summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; border-radius: 6px; }
+.kit-adv > summary > svg { transition: transform .15s; flex: none; }
+.kit-adv[open] > summary > svg:first-child { transform: rotate(90deg); }
+.kit-adv[open] > summary { margin-bottom: 10px; }
+.kit-adv .vault-act { margin-top: 0; }
+
+/* cofre em meia coluna: pasta em cima, os 3 numeros embaixo */
+.kit-panes .vault-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kit-panes .vault-grid > .wide { grid-column: 1 / -1; }
+
+
+/* Atualizacoes > Arquivos de terceiros: a lista em card do assistente, na largura do painel */
+.pkg-box { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.pkg-box > .onb-list { width: 100%; }
+.pkg-box .onb-row { padding: 11px 16px; }

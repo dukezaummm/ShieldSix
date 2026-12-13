@@ -1,0 +1,8 @@
+# Arquivos embutidos no binario (include_str!/include_bytes!) ou comparados
+# byte a byte nos testes: sempre LF, mesmo com core.autocrlf=true.
+src-tauri/src/default_settings.ini text eol=lf
+src-tauri/src/builds.json text eol=lf
+src-tauri/data/larp-opcoes.json text eol=lf
+src-tauri/data/larp-opcoes-ui.json text eol=lf
+src-tauri/tests/fixtures/** text eol=lf
+scripts/larp-payload/launch.ps1 text eol=lf

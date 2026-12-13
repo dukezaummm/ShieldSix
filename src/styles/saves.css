@@ -1,0 +1,41 @@
+/* Sobre > Saves: lista dos backups dos saves */
+.saves-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow: auto; }
+.saves-list li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); font-size: 12px; }
+.saves-when { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.saves-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saves-act { display: flex; gap: 6px; }
+.saves-pane .help-p.warn { color: var(--warn); }
+@media (max-width: 1000px) {
+  .saves-list li { grid-template-columns: 1fr auto; }
+  .saves-meta { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Inicio: a linha de memoria (uma so, com X) */
+.mem-line { display: inline-flex !important; align-items: center; gap: 6px; }
+.mem-line-t { border: 0; background: transparent; font: inherit; color: inherit; padding: 0; }
+button.mem-line-t { cursor: pointer; }
+button.mem-line-t:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mem-line-x { border: 0; background: transparent; color: inherit; opacity: .7; cursor: pointer; padding: 2px; display: inline-flex; border-radius: 4px; }
+.mem-line-x:hover { opacity: 1; }
+.mem-line-x:focus-visible, button.mem-line-t:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+/* Inicio: a pasta do jogo guardada, embaixo do JOGAR (pequena, apagada, com Trocar) */
+.play-dir { margin-top: 10px; display: flex; align-items: center; gap: 8px; max-width: 560px; font-size: 11px; color: var(--faint); }
+.play-dir-p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.play-dir-x { flex: none; border: 0; background: transparent; font: inherit; font-size: 11px; color: var(--txt2); padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.play-dir-x:hover { color: var(--txt); }
+.play-dir-x:disabled { opacity: .5; cursor: default; }
+.play-dir-x:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; border-radius: 4px; }
+
+/* Inicio: o jogo fechou com erro (cartao calmo, nunca bloqueia) */
+.crash-card { margin-top: 14px; display: flex; align-items: center; gap: 12px; max-width: 560px; padding: 8px 10px 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px; text-align: left; }
+.crash-card-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.crash-card-t strong { font-weight: 600; color: var(--txt2); }
+.crash-card-t .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crash-card-act { display: flex; align-items: center; gap: 6px; margin-left: auto; flex: none; }
+
+/* Sobre > Saves: copiar de outra instalacao */
+.import-list { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.import-list li { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 5px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.03); }
+.import-list code { font-size: 11.5px; overflow-wrap: anywhere; }
+.import-keep { color: var(--warn); }

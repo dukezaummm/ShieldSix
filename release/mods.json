@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "mods": [
+    {
+      "id": "lafy",
+      "version": "1.6.2-lafy1",
+      "title": "Lafy Music",
+      "min_launcher": "0.4.0",
+      "larp_compat": "any",
+      "notes_pt": "Rádio própria na roda do rádio: suas músicas, Spotify ou links do YouTube.",
+      "notes_en": "A radio station of your own on the radio wheel: your music, Spotify or YouTube links.",
+      "package": {
+        "url": "https://github.com/dukezaummm/ShieldSix/releases/download/v0.4.0/lafy-1.6.2-lafy1.zip",
+        "sha256": "95d667ebb3684a32698859f2788a2289a8568470396242af172856347b5166ca",
+        "bytes": 16953409
+      }
+    },
+    {
+      "id": "menu",
+      "version": "0.10.1-ss6",
+      "title": "Menu de mods",
+      "min_launcher": "0.4.0",
+      "larp_compat": "any",
+      "notes_pt": "Menu de mods para o modo história, em português.",
+      "notes_en": "Story-mode mod menu.",
+      "package": {
+        "url": "https://github.com/dukezaummm/ShieldSix/releases/download/v0.4.1/menu-0.10.1-ss6.zip",
+        "sha256": "0a775acfb41e50b26b45328999da23b0c051fb1e527bc738e275f40d393c0274",
+        "bytes": 2732400
+      }
+    },
+    {
+      "id": "optiscaler",
+      "version": "0.9.5-final.20261116-ss1",
+      "title": "OptiScaler (perfil 9)",
+      "min_launcher": "0.4.0",
+      "larp_compat": "any",
+      "notes_pt": "Componente do perfil 9 (instalado pelo perfil).",
+      "notes_en": "Profile 9 component (installed by the profile).",
+      "package": {
+        "url": "https://github.com/dukezaummm/ShieldSix/releases/download/v0.4.1/optiscaler-0.9.5-final.20261116-ss1.zip",
+        "sha256": "93e2e26115e779bf9d64a1f14476a7c351dd93088f048a5f7ecb6e2ccda32ca8",
+        "bytes": 19979908
+      }
+    }
+  ]
+}

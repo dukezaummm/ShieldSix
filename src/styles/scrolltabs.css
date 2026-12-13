@@ -1,0 +1,32 @@
+/* Trilho de abas numa linha (ScrollTabs): rola na horizontal sem barra visivel; setas redondas nas
+   pontas so quando ha mais abas daquele lado, com um degrade por baixo que apaga a aba cortada. */
+.stabs { position: relative; min-width: 0; }
+.stabs-track {
+  display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior-x: contain;
+}
+.stabs-track::-webkit-scrollbar { display: none; }
+.stabs-track > [role=tab] { flex: 0 0 auto; }
+.stabs-track.drag { cursor: grabbing; user-select: none; }
+.stabs-track.drag > [role=tab] { pointer-events: none; }
+
+/* degrade sob cada seta (a cor do fundo do trilho, --stabs-bg) */
+.stabs::before, .stabs::after {
+  content: ""; position: absolute; top: 1px; bottom: 1px; width: 64px; pointer-events: none; opacity: 0;
+  transition: opacity .15s; z-index: 1;
+}
+.stabs::before { left: 1px; border-radius: 11px 0 0 11px; background: linear-gradient(90deg, var(--stabs-bg, #121419) 38%, transparent); }
+.stabs::after { right: 1px; border-radius: 0 11px 11px 0; background: linear-gradient(270deg, var(--stabs-bg, #121419) 38%, transparent); }
+.stabs.has-l::before, .stabs.has-r::after { opacity: 1; }
+
+.stabs-arrow {
+  position: absolute; top: 50%; z-index: 2; transform: translateY(-50%);
+  display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--line2); background: rgba(30,33,40,.96); color: var(--txt2);
+  box-shadow: 0 2px 8px rgba(0,0,0,.45);
+}
+.stabs-arrow[hidden] { display: none; }
+.stabs-arrow.l { left: 6px; }
+.stabs-arrow.r { right: 6px; }
+.stabs-arrow:hover { color: var(--txt); border-color: rgba(255,255,255,.5); background: rgba(44,48,58,.98); }
+.stabs-arrow:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }

@@ -1,0 +1,62 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Rust / Tauri build
+src-tauri/target
+# Engine binaria embutida (grande, nao versionar)
+src-tauri/resources/engine/*.exe
+# Hash/metadados do motor (nao vazar no GitHub)
+src-tauri/resources/engine/engine.txt
+
+# Kit empacotado pelo scripts\bundle-kit.ps1 (grande, gerado a cada release): nunca versionar
+src-tauri/resources/kit/duke-kit*.zip
+src-tauri/resources/kit/duke-kit*.zip.sha256
+src-tauri/resources/kit/*.part
+
+# Chave privada de assinatura do launcher: nunca versionar
+*.key
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Executaveis soltos (launcher compilado, motor antigo): vao como asset da Release, nunca no git
+*.exe
+# Documentacao interna (notas, planos, telas): so local, fora do repositorio
+docs/
+# Notas internas de IA com caminhos deste PC: ficam so locais
+_MAPA_SHIELD_PARA_IA/
+# Cache do tsc
+*.tsbuildinfo
+# Segredos
+.env
+.env.*
+*.pem
+# Fixture de play.log usada por include_str! nos testes Rust: precisa ir para o git
+!src-tauri/tests/fixtures/*.log
+
+# prints antigos do app Duke (ficam so no PC)
+/_*.png
+
+.claude/
+
+# Pacotes de mod da release (sobem como assets, nao vao para o git)
+release/*.zip
