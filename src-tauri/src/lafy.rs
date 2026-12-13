@@ -25,9 +25,9 @@ use crate::mods_remote::{self, Catalog, Entry, Package};
 use crate::update;
 
 /// The author's latest release (the API answer, JSON). The repository is addressed by its numeric
-/// GitHub id (Lafy-Music, 1493476015), so no account name is kept in the program; the id also
+/// GitHub id (Lafy-Music, 1495228753; the old 1493476015 is gone since 0.4.3), so no account name is kept in the program; the id also
 /// survives a rename of the account or the repository.
-const RELEASES_LATEST: &str = "https://api.github.com/repositories/1493476015/releases/latest";
+const RELEASES_LATEST: &str = "https://api.github.com/repositories/1495228753/releases/latest";
 /// The catalog id of the mod.
 pub const ID: &str = "lafy";
 const THROTTLE_SECS: i64 = 10 * 60;

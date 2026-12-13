@@ -3,6 +3,13 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem
 [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.4.4] - 2026-12-13
+
+### Corrigido
+
+- **Lafy Music:** o card volta a mostrar e instalar a versão mais nova (agora 1.3.3), buscada no endereço novo do
+  repositório, com a instalação conferida por SHA-256.
+
 ## [0.4.3] - 2026-12-13
 
 Atualização rápida sobre a 0.4.2. O cache de shaders da 0.4.2 continua valendo.
