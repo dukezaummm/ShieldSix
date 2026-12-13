@@ -17847,9 +17847,9 @@
     "0",
     "1"
    ],
-   "default": "desligado",
+   "default": "ligado",
    "description": "A fila hospedeira das filas de compute do jogo vira uma fila D3D12 de compute; listas e barreiras do tipo compute (VODKA v0.7.0 #206). Recusado com LARP_ONE_QUEUE=1 e em Radeon RX 6000.",
-   "read_at": "crates/larp-gpu/src/queues.rs async_compute (lane-U 0.4.2 G2; 1/on/true/yes liga)",
+   "read_at": "crates/larp-gpu/src/queues.rs async_compute (lane-U 0.4.2 G2; ligado por padrao desde 0.4.3; 0/off/false/no desliga)",
    "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
    "apply": "proxima abertura",
    "gpu": "qualquer; build nativa etapa U",
@@ -17858,7 +17858,7 @@
     "performance": "pode subir o 1% low",
     "latency": "nenhum"
    },
-   "risk": "medio: experimental, muda a fila de compute",
+   "risk": "medio: muda a fila de compute",
    "developer": false,
    "f10": null,
    "controlled_by": {
@@ -17873,7 +17873,7 @@
    "builds": [
     "U"
    ],
-   "experimental": true,
+   "experimental": false,
    "native_only": true,
    "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
   },
@@ -18107,9 +18107,9 @@
     "0",
     "1"
    ],
-   "default": "desligado",
+   "default": "ligado",
    "description": "Na espera inicial das pipelines, tela de carregamento centralizada (spinner, porcentagem real, carregados / total) no lugar da barra do topo; em jogo a barra fica igual.",
-   "read_at": "crates/larp-gpu/src/overlay/loading.rs enabled, pipeline/make.rs progress (lane-U 0.4.2 G4; 1/on/true/yes liga)",
+   "read_at": "crates/larp-gpu/src/overlay/loading.rs enabled, pipeline/make.rs progress (lane-U 0.4.2 G4; ligado por padrao desde 0.4.3; 0/off/false/no desliga)",
    "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
    "apply": "proxima abertura",
    "gpu": "qualquer; build nativa etapa U",
@@ -18118,7 +18118,7 @@
     "performance": "nenhum",
     "latency": "nenhum"
    },
-   "risk": "baixo: experimental",
+   "risk": "baixo",
    "developer": false,
    "f10": null,
    "controlled_by": {
@@ -18133,7 +18133,7 @@
    "builds": [
     "U"
    ],
-   "experimental": true,
+   "experimental": false,
    "native_only": true,
    "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
   },

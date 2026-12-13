@@ -27212,12 +27212,12 @@
 "en": "Card: async compute"
 },
 "desc": {
-"pt": "Experimental: o trabalho de compute do jogo roda numa fila própria da placa, ao lado do gráfico; pode melhorar as quedas de quadro (1% low). Fica desligado sozinho em Radeon RX 6000.",
-"en": "Experimental: the game's compute work runs on the card's own compute queue, beside graphics; can improve frame drops (1% low). Stays off by itself on Radeon RX 6000."
+"pt": "O trabalho de compute do jogo roda numa fila própria da placa, ao lado do gráfico; melhora as quedas de quadro (1% low). Fica desligado sozinho em Radeon RX 6000. Desligue se aparecer sombra escura ou imagem estranha.",
+"en": "The game's compute work runs on the card's own compute queue, beside graphics; improves frame drops (1% low). Stays off by itself on Radeon RX 6000. Turn it off if dark shadows or odd images show up."
 },
 "def": {
-"pt": "desligado",
-"en": "off"
+"pt": "ligado",
+"en": "on"
 },
 "ui": "toggle",
 "apply": {
@@ -27255,7 +27255,7 @@
 "builds": [
 "U"
 ],
-"section": "experimental",
+"section": "main",
 "rule": {
 "values": [
 "0",
@@ -27594,16 +27594,16 @@
 "key": "LARP_LOADING_SCREEN",
 "env": "LARP_LOADING_SCREEN",
 "label": {
-"pt": "Tela de carregamento nova",
-"en": "New loading screen"
+"pt": "Tela de carregamento",
+"en": "Loading screen"
 },
 "desc": {
-"pt": "Experimental: enquanto o jogo prepara os shaders no início, mostra uma tela escura com um círculo girando, a porcentagem e quantos já foram carregados, no lugar da barra no topo. Durante o jogo a barra continua igual.",
-"en": "Experimental: while the game prepares its shaders at the start, shows a dark screen with a spinning circle, the percentage and how many are loaded, instead of the bar at the top. In game the bar stays the same."
+"pt": "Enquanto o jogo prepara os shaders no início, mostra uma tela escura com um círculo girando, a porcentagem e quantos já foram carregados. Desligada, volta a barra fina no topo. Durante o jogo a barra continua igual.",
+"en": "While the game prepares its shaders at the start, shows a dark screen with a spinning circle, the percentage and how many are loaded. Off brings back the thin bar at the top. In game the bar stays the same."
 },
 "def": {
-"pt": "desligado",
-"en": "off"
+"pt": "ligado",
+"en": "on"
 },
 "ui": "toggle",
 "apply": {
@@ -27641,7 +27641,7 @@
 "builds": [
 "U"
 ],
-"section": "experimental",
+"section": "main",
 "rule": {
 "values": [
 "0",

@@ -3,6 +3,17 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem
 [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.4.3] - 2026-12-13
+
+Atualização rápida sobre a 0.4.2. O cache de shaders da 0.4.2 continua valendo.
+
+### Mudado
+
+- **Tela de carregamento ligada por padrão:** a tela nova com círculo, porcentagem e contagem aparece enquanto o jogo
+  prepara os shaders no início. Desligada, volta a barra fina do topo.
+- **Computação assíncrona ligada por padrão:** o compute do jogo roda numa fila própria da placa, ao lado do gráfico.
+  Continua desligada sozinha em Radeon RX 6000; dá para desligar em Opções do jogo.
+
 ## [0.4.2] - 2026-12-13
 
 Versão grande sobre a 0.4.1: launcher com assistente refeito, relatórios ao time, ajuste de Ray tracing e muitas
