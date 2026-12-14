@@ -259,7 +259,7 @@ pub struct HwRec {
     pub quality: Option<&'static str>,
     /// series-s or series-x (the game's own memory and detail profile).
     pub console: &'static str,
-    /// options.ini stream_budget: default, 3000, 2500 or 2000 (duke.ps1 Get-RecommendedStreamBudget).
+    /// options.ini stream_budget: default or 3000 (duke.ps1 Get-RecommendedStreamBudget).
     pub stream_budget: &'static str,
     /// NVIDIA shader heap (duke.ps1 Get-RecommendedHeap); None on other cards.
     pub heap_mb: Option<u32>,
@@ -391,10 +391,10 @@ pub fn recommend(f: &HwFacts, rebar: Option<bool>) -> HwRec {
         "default"
     } else if vram >= 10240 {
         "3000"
-    } else if vram >= 7500 {
-        "2500"
     } else {
-        "2000"
+        // under 10 GiB the build sizes the pool by the card (2800 MB on 8 GB, 2300 MB on 6 GB), measured
+        // better than a written 2500, and 2000 or less starves the title's pool (its own stop)
+        "default"
     };
     let heap_mb = (f.vendor == "nvidia").then(|| if vram > 0 && vram < 11000 { 1024 } else { 2048 });
     // only a processor read and found under the game's own target (0 = not read: no claim)
@@ -706,7 +706,7 @@ mod tests {
         let r = recommend(&f, None);
         sound(&f, &r);
         assert_eq!(r.profiles, ["4-fsr-fg", "0-fsr-sem-fg"]);
-        assert_eq!((r.upscaler, r.frame_gen, r.quality, r.stream_budget, r.heap_mb), (Some("fsr"), Some("fsr"), Some("balanced"), "2500", None));
+        assert_eq!((r.upscaler, r.frame_gen, r.quality, r.stream_budget, r.heap_mb), (Some("fsr"), Some("fsr"), Some("balanced"), "default", None));
         // Arc A750 8 GB: Intel native first (XeSS-SR + XeSS-FG + XeLL), FSR behind it
         let f = gpu("intel", "Intel(R) Arc(TM) A750 Graphics", 8, false);
         let r = recommend(&f, None);
@@ -718,7 +718,7 @@ mod tests {
         let r = recommend(&f, None);
         sound(&f, &r);
         assert_eq!(r.profiles, ["0-fsr-sem-fg"]);
-        assert_eq!((r.frame_gen, r.quality, r.stream_budget, r.heap_mb), (None, Some("balanced"), "2000", Some(1024)));
+        assert_eq!((r.frame_gen, r.quality, r.stream_budget, r.heap_mb), (None, Some("balanced"), "default", Some(1024)));
         assert!(r.why.contains(&"fg_vram"));
     }
 

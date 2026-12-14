@@ -17,6 +17,8 @@ export function LauncherPane() {
   const rel = available ? launcher?.available ?? null : null;
   const pct = launcherPct(progress);
   const done = pct !== null && pct >= 100;
+  // copia portatil (zip): baixa a versao nova pela pagina da release, sem instalador
+  const portable = !!launcher?.portable;
 
   return (
     <Pane className={`lup-pane${rel ? " has-new" : ""}`} label={t.lup.title}
@@ -44,7 +46,7 @@ export function LauncherPane() {
               <>
                 <div className="rel-meta">
                   {rel.date && <span>{t.lup.published} {f.datetime(rel.date)}</span>}
-                  <span className="lup-sig"><ShieldCheck size={12} aria-hidden /> {t.lup.signed}</span>
+                  {!portable && <span className="lup-sig"><ShieldCheck size={12} aria-hidden /> {t.lup.signed}</span>}
                 </div>
                 <div className="lup-notes" aria-label={t.lup.notes}>
                   {rel.notes ? <Markdown text={rel.notes} onOpen={(u) => void run(() => api.openUrl(u))} /> : <p className="sub small">{t.lup.noNotes}</p>}
@@ -55,13 +57,19 @@ export function LauncherPane() {
                   </div>
                 )}
                 <div className="flex wrap">
-                  <button type="button" className="btn primary" disabled={installing || game.running || kitBusy} onClick={() => void installLauncher()}>
-                    <Download size={15} aria-hidden />
-                    {!installing ? t.lup.update : done ? t.lup.installing : `${t.lup.updating} ${pct ?? 0}%`}
-                  </button>
-                  <span className="sub small">{t.lup.restart}</span>
+                  {portable ? (
+                    <button type="button" className="btn primary" onClick={() => void installLauncher()}>
+                      <Download size={15} aria-hidden />{t.lup.download}
+                    </button>
+                  ) : (
+                    <button type="button" className="btn primary" disabled={installing || game.running || kitBusy} onClick={() => void installLauncher()}>
+                      <Download size={15} aria-hidden />
+                      {!installing ? t.lup.update : done ? t.lup.installing : `${t.lup.updating} ${pct ?? 0}%`}
+                    </button>
+                  )}
+                  <span className="sub small">{portable ? t.lup.portableD : t.lup.restart}</span>
                 </div>
-                {game.running && <div className="warn small"><TriangleAlert size={12} aria-hidden /> {t.lup.gameOpen}</div>}
+                {game.running && !portable && <div className="warn small"><TriangleAlert size={12} aria-hidden /> {t.lup.gameOpen}</div>}
               </>
             ) : launcher.configured && launcherCheckFailed(launcher) ? (
               // sem rede, GitHub fora do ar ou resposta estranha: estado neutro, nunca o erro cru do updater

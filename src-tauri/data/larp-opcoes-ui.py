@@ -189,8 +189,8 @@ KIT_LINK = {
 }
 # Escolhas do kit que ficam livres quando o kit nao as segura: upscaler_mode e do tweak desempenho
 # so com ele ligado (duke.ps1 Test-TweakOn: as duas linhas com os valores do tweak); desligado, a tela
-# grava como uma opcao comum (options.rs kit_free). A regra e os valores do LARP (settings.rs:321-336).
-KIT_FREE = {'settings:upscaler_mode'}
+# grava como uma opcao comum (options.rs kit_free); a distancia de detalhe, a outra linha do tweak, tambem. A regra e os valores do LARP (settings.rs:321-336).
+KIT_FREE = {'settings:upscaler_mode', 'settings:object_detail_distance'}
 # Opcoes que saem de Experimental para a secao normal: grupo da tela, impacto e marcas revistos. A secao
 # do settings.ini continua a do LARP ([untested], onde o F10 as grava).
 PROMOTE = {
@@ -229,6 +229,10 @@ INFO = {
     'menu:panel_shown': ('Estado do painel na tela, não é salvo: F9 no jogo.', 'What the panel shows now, not saved: F9 in game.'),
 }
 
+# Do perfil de Tecnologias, mas livres na tela de Opcoes (o jogador ajusta item a item por cima do perfil).
+# mfg_unlocker e fg_backend continuam do perfil: options.rs xess_fg_menu grava os dois quando o XeSS gera.
+FREE_PROFILE = {'settings:upscaler', 'settings:frame_generation', 'settings:frame_generator'}
+
 def rule_of(x):
     v = x['values']
     if x['id'] in ('menu:prompts',):
@@ -249,6 +253,9 @@ def rule_of(x):
         rng = {'controls:sensitivity': (0.01, 10), 'controls:walk_scale': (0.1, 0.95), 'controls:ads_sensitivity': (0.1, 2.0), 'controls:stick_drag_range': (50, 5000)}
         lo, hi = rng[x['id']]
         return {'num': 'float', 'min': lo, 'max': hi}
+    if x['id'] == 'settings:object_detail_distance':
+        # os valores do LARP para a distancia de detalhe (duke.ps1, linha do tweak desempenho)
+        return {'values': ['0.25', '0.5', '0.75', '1', '1.5', '2', '4']}
     if x['id'] == 'settings:preload_threads':
         # etapa U (larp-hle settings.rs LAYER_KEYS, b8fd70ba): as palavras do LARP_PRELOAD_THREADS ou 1..32
         return {'values': list(v), 'num': 'int', 'min': 1, 'max': 32}
@@ -335,6 +342,10 @@ for x in cat['options']:
     note = None
     if x['developer']:
         acc = 'dev'
+    elif i in FREE_PROFILE:
+        # do perfil, mas a tela tambem escolhe item a item (o perfil so preenche o ponto de partida)
+        acc = 'write'; o['store'] = 'settings'; o['section_ini'] = 'picture'
+        o['rule'] = {'values': [s.split(' ')[0] for s in x['values'] if s != '']}
     elif x['owner'] == 'profile':
         acc = 'profile'
     elif i in KIT_LINK:

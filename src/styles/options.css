@@ -126,6 +126,9 @@
 .opt-c > * { flex: 1 1 auto; min-width: 0; }
 .opt-sub { grid-column: 2; display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; line-height: 1.45; color: var(--faint); }
 .opt-sub .warn { color: var(--warn); }
+/* linha sem escolha que a abertura liga sozinha (auto_value) */
+.opt-sub .opt-auto { display: inline-flex; align-items: center; gap: 5px; color: var(--cyan); }
+.opt-sub .opt-auto svg { flex: none; }
 .opt-link {
   display: inline-flex; align-items: center; gap: 3px; padding: 0; border: 0; background: none; cursor: pointer;
   font: inherit; font-weight: 600; color: var(--cyan);
@@ -174,6 +177,8 @@
 .opt-in.bad { border-color: rgba(248,113,113,.6); }
 .opt-in:disabled { opacity: .45; }
 .opt-field.sl .opt-inw { flex: 0 0 96px; }
+/* a etiqueta do valor fora da caixa (gamma 2,40) fica na linha, nao solta por cima da secao de baixo */
+.opt-field > .opt-rng { position: static; transform: none; flex: 0 0 auto; }
 .opt-field.sl .opt-in { text-align: right; }
 .opt-field input.unset[type="range"] { opacity: .55; }
 .opt-apply { flex: none; height: 32px; }
@@ -234,6 +239,15 @@
 .opt-pbtn:hover:not(:disabled) { background: rgba(255,255,255,.08); color: var(--txt); }
 .opt-pbtn:disabled { opacity: .45; cursor: default; }
 .opt-pbtn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+/* seletor Visual (Bonito / Equilibrado / Rapido): o que bate com o estado de agora fica destacado */
+.opt-preset:has(.opt-vis) { flex-wrap: wrap; justify-content: flex-end; }
+/* o cabecalho com o seletor Visual quebra linha: em janela estreita os botoes nao cobrem o titulo nem a dica */
+.opts-sec > .lbl:has(.opt-vis) { flex-wrap: wrap; row-gap: 8px; }
+.opts-sec > .lbl:has(.opt-vis) > .opt-preset { min-width: 0; }
+.opt-vis { display: inline-flex; align-items: center; gap: 4px; }
+.opt-vis-l { display: inline-flex; align-items: center; gap: 5px; margin-right: 2px; font-size: 11.5px; font-weight: 700; color: var(--faint); text-transform: none; letter-spacing: normal; }
+.opt-vis-l svg { color: var(--cyan); }
+.opt-pbtn.on { border-color: rgba(0,211,243,.55); background: rgba(0,211,243,.12); color: var(--txt); }
 
 /* lista de mudancas no modal (atual -> novo) */
 .opt-changes { list-style: none; margin: 10px 0 0; padding: 4px 0; max-height: 250px; overflow-y: auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }

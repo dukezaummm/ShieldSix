@@ -344,7 +344,7 @@ mod tests {
         std::fs::write(kit.join("Installer").join("medir.ps1"), "#").unwrap();
         std::fs::write(kit.join("Installer").join("duke.ps1"), "#").unwrap();
         std::fs::write(kit.join("Backups").join("state.json"), "{\"choices\":{}}").unwrap();
-        let ctx = Ctx { larp: crate::larp::Larp::new(root.clone()), store: d.join("store"), native: Some(true), builds: Some(vec!["U".into()]), series_s: Some(false) };
+        let ctx = Ctx { larp: crate::larp::Larp::new(root.clone()), store: d.join("store"), native: Some(true), builds: Some(vec!["U".into()]), series_s: Some(false), ram_gb: Some(32.0), nvidia: Some(false) };
         let read = || std::fs::read_to_string(data.join("settings.ini")).unwrap();
         let state = || std::fs::read_to_string(kit.join("Backups").join("state.json")).unwrap();
         // Automático in balanced: the sun's shadows at low, nothing else

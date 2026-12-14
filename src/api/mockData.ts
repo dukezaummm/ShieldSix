@@ -241,9 +241,9 @@ export const MOCK_KIT: KitStatus = {
     { level: "ok", text: "Heap do driver em 2048 MB" },
     { level: "warn", text: "Overlay do NVIDIA App ligado (custa cerca de 1 fps)" },
     { level: "info", text: "XeLL ligado pelo XeSS-FG nativo (reflex = boost)" },
-    { level: "fail", text: "XeSS-MFG 3x/4x: precisa de placa Intel Arc" },
+    { level: "info", text: "XeSS-MFG 3x/4x: precisa de placa Intel Arc" },
   ],
-  ok: 7, warn: 1, fail: 1,
+  ok: 7, warn: 1, fail: 0,
   profile: "7-intel-nativo",
   // como o status -Json real: as capacidades da placa (RTX 3060) vem junto com as da instalacao
   capabilities: {

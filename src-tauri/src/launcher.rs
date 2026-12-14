@@ -3,9 +3,13 @@
 //!
 //! While the endpoint or the key are still the placeholders of the repository, the channel is
 //! "not configured": checks answer without error and nothing is downloaded.
+//!
+//! The portable copy (the zip: `portatil.txt` next to shieldsix.exe) checks the same way but never
+//! runs the installer: "update" opens the download page of the latest release instead.
 
 use serde::Serialize;
 use serde_json::Value;
+use std::path::Path;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_updater::UpdaterExt;
 
@@ -13,6 +17,21 @@ use tauri_plugin_updater::UpdaterExt;
 /// publica gerada com `npx tauri signer generate` e pela URL do latest.json (scripts\release-launcher.ps1).
 const PLACEHOLDER_PUBKEY: &str = "TODO";
 const PLACEHOLDER_ENDPOINT: &str = "OWNER/REPO";
+
+/// The marker file of the portable copy, next to shieldsix.exe (scripts\release-launcher.ps1 puts it in the zip).
+pub const PORTABLE_MARK: &str = "portatil.txt";
+/// Where the portable copy sends the player for a new version (the zip is downloaded by hand).
+pub const RELEASES_URL: &str = "https://github.com/dukezaummm/ShieldSix/releases/latest";
+
+/// Whether the launcher in `exe_dir` is the portable copy: the marker file sits next to the exe.
+pub fn is_portable(exe_dir: &Path) -> bool {
+    exe_dir.join(PORTABLE_MARK).is_file()
+}
+
+/// Whether this running launcher is the portable copy.
+pub fn portable_here() -> bool {
+    std::env::current_exe().ok().and_then(|e| e.parent().map(is_portable)).unwrap_or(false)
+}
 
 #[derive(Serialize)]
 pub struct LauncherRelease {
@@ -37,6 +56,8 @@ pub struct LauncherUpdate {
     pub error_code: Option<&'static str>,
     /// The updater's own text of the failure (English, for the log only; never for the screen).
     pub error_detail: Option<String>,
+    /// The portable copy (zip): a new version is downloaded from the release page, not installed.
+    pub portable: bool,
 }
 
 /// The stable code of a failed check: "offline" when the server could not be reached, else "unavailable".
@@ -96,8 +117,9 @@ fn rfc3339(ts: i64) -> Option<String> {
 pub async fn check(app: &AppHandle) -> LauncherUpdate {
     let current = app.package_info().version.to_string();
     let checked_at = chrono::Local::now().to_rfc3339();
+    let portable = portable_here();
     if !configured(app) {
-        return LauncherUpdate { configured: false, current, available: None, checked_at, error: None, error_code: None, error_detail: None };
+        return LauncherUpdate { configured: false, current, available: None, checked_at, error: None, error_code: None, error_detail: None, portable };
     }
     let res = match app.updater() {
         Ok(u) => u.check().await.map_err(|e| e.to_string()),
@@ -116,8 +138,9 @@ pub async fn check(app: &AppHandle) -> LauncherUpdate {
             error: None,
             error_code: None,
             error_detail: None,
+            portable,
         },
-        Err(e) => LauncherUpdate { configured: true, current, available: None, checked_at, error: None, error_code: Some(error_code(&e)), error_detail: Some(e) },
+        Err(e) => LauncherUpdate { configured: true, current, available: None, checked_at, error: None, error_code: Some(error_code(&e)), error_detail: Some(e), portable },
     }
 }
 
@@ -137,8 +160,13 @@ fn no_server(app: &AppHandle, step: &str, e: &dyn std::fmt::Display) -> String {
 
 /// Downloads the new installer (progress in "launcher-update-progress"), checks its signature
 /// and runs it (NSIS passive). On Windows the plugin closes the launcher and the installer opens
-/// the new version; elsewhere the app restarts itself.
+/// the new version; elsewhere the app restarts itself. The portable copy only opens the download
+/// page of the latest release (no installer runs over a folder the installer does not own).
 pub async fn install(app: &AppHandle, blocked: impl Fn() -> Option<String>) -> Result<(), String> {
+    if portable_here() {
+        use tauri_plugin_opener::OpenerExt;
+        return app.opener().open_url(RELEASES_URL, None::<&str>).map_err(|_| "Não consegui abrir a página de download da versão nova.".to_string());
+    }
     if !configured(app) {
         return Err("O canal de atualização do launcher ainda não foi configurado.".into());
     }
@@ -204,10 +232,11 @@ mod tests {
         assert_eq!(error_code("Uma conexão (os error 10060)"), "offline");
         assert_eq!(error_code(""), "unavailable");
         // the screen gets the code; the text stays out of `error`
-        let u = LauncherUpdate { configured: true, current: "0.4.1".into(), available: None, checked_at: "t".into(), error: None, error_code: Some("unavailable"), error_detail: Some("Could not fetch".into()) };
+        let u = LauncherUpdate { configured: true, current: "0.4.1".into(), available: None, checked_at: "t".into(), error: None, error_code: Some("unavailable"), error_detail: Some("Could not fetch".into()), portable: false };
         let j = serde_json::to_value(&u).unwrap();
         assert_eq!(j["error_code"], "unavailable");
         assert!(j["error"].is_null());
+        assert_eq!(j["portable"], false);
     }
 
     #[test]
@@ -270,6 +299,43 @@ mod tests {
                 assert!(!(low.starts_with("delete") || low.starts_with("rmdir")) || !low.contains(kept), "o desinstalador mexe em dado do usuario: {line}");
             }
         }
+    }
+
+    /// The portable copy is told by the marker file next to the exe, nothing else: a folder named like
+    /// it, an empty folder or a missing one are the installed launcher.
+    #[test]
+    fn portable_is_the_marker_next_to_the_exe() {
+        let dir = std::env::temp_dir().join(format!("shieldsix-portable-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(!is_portable(&dir));
+        // a folder with the marker's name is not the marker
+        std::fs::create_dir_all(dir.join(PORTABLE_MARK)).unwrap();
+        assert!(!is_portable(&dir));
+        std::fs::remove_dir(dir.join(PORTABLE_MARK)).unwrap();
+        std::fs::write(dir.join(PORTABLE_MARK), "x").unwrap();
+        assert!(is_portable(&dir));
+        assert!(!is_portable(&dir.join("game")));
+        assert!(!is_portable(&dir.join("nao-existe")));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(RELEASES_URL.starts_with("https://github.com/") && RELEASES_URL.ends_with("/releases/latest"));
+    }
+
+    /// The marker never collides with the installer or the data folder: the installer does not ship it
+    /// (it is not a resource) and nothing of the user's data has its name, so installer_never_owns_user_data
+    /// keeps holding for the installed launcher.
+    #[test]
+    fn portable_marker_is_neither_installed_nor_user_data() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let conf: Value = serde_json::from_str(&std::fs::read_to_string(root.join("tauri.conf.json")).unwrap()).unwrap();
+        for r in conf["bundle"]["resources"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+            assert!(!r.to_ascii_lowercase().contains(PORTABLE_MARK), "o instalador levaria o marcador do portatil: {r}");
+        }
+        for e in std::fs::read_dir(root.join("src")).unwrap() {
+            let text = std::fs::read_to_string(e.unwrap().path()).unwrap_or_default();
+            assert!(!text.contains(&format!("data_dir().join(\"{PORTABLE_MARK}\")")), "o marcador do portatil nao pode ser dado do usuario");
+        }
+        installer_never_owns_user_data();
     }
 
     #[test]

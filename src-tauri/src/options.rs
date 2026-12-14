@@ -240,11 +240,15 @@ pub struct Ctx {
     pub builds: Option<Vec<String>>,
     /// The game starts as a Series S (None: the kit's console choice, [`crate::kit::chosen_series_x`]; tests set it).
     pub series_s: Option<bool>,
+    /// The PC's RAM in GB (None: [`crate::sys::hardware`]; tests set it).
+    pub ram_gb: Option<f64>,
+    /// An NVIDIA card (None: [`crate::sys::hardware`]; tests set it).
+    pub nvidia: Option<bool>,
 }
 
 impl Ctx {
     pub fn real(larp: Larp) -> Ctx {
-        Ctx { larp, store: crate::prefs::data_dir().join("larp-opcoes"), native: None, builds: None, series_s: None }
+        Ctx { larp, store: crate::prefs::data_dir().join("larp-opcoes"), native: None, builds: None, series_s: None, ram_gb: None, nvidia: None }
     }
     /// What the installed exe is for the options gated by build (`rc4`, `D`, `E`).
     fn build_tokens(&self) -> Vec<String> {
@@ -256,6 +260,12 @@ impl Ctx {
     }
     /// Whether the kit's native build is installed (update::is_native: its stage by the kit's
     /// BUILD-NATIVA.json, or the exe's hash known as a native build).
+    fn ram_gb(&self) -> f64 {
+        self.ram_gb.unwrap_or_else(|| crate::sys::hardware().ram_gb)
+    }
+    fn is_nvidia(&self) -> bool {
+        self.nvidia.unwrap_or_else(|| crate::sys::hardware().is_nvidia())
+    }
     fn is_native(&self) -> bool {
         self.native.unwrap_or_else(|| {
             crate::larp::native_build(&self.larp).is_some() || crate::build_id::identify(&self.larp).kind == crate::build_id::BuildKind::Native
@@ -887,6 +897,11 @@ pub fn apply(ctx: &Ctx, changes: &[(String, Op)]) -> Result<usize, String> {
             crate::prefs::write_atomic(file, out.as_bytes())?;
         }
     }
+    // 2b. XeSS frame generation chosen here, not by a profile: the native XeSS-FG refuses to run with the
+    //     MFG Unlocker or Streamline on, so menu_style.ini gets the two lines a profile would write
+    if plan.iter().any(|(o, new, _)| o.key == "frame_generator" && new.as_deref().is_some_and(|v| v.trim().eq_ignore_ascii_case("xess"))) {
+        xess_fg_menu(ctx, &now, &mut recs)?;
+    }
     // 3. the kit's record: read again, change choices.env / choices.intro only, written whole
     if !state_edits.is_empty() {
         let mut st = read_state(ctx).ok_or("Backups\\state.json sumiu")?;
@@ -941,6 +956,27 @@ pub fn apply(ctx: &Ctx, changes: &[(String, Op)]) -> Result<usize, String> {
     Ok(n)
 }
 
+/// menu_style.ini with `mfg_unlocker = 0` and `fg_backend = ngx` (profiles 7 and 8 write the same):
+/// without them an MFG Unlocker or Streamline in bin\ is taken up and the native XeSS-FG does not start.
+fn xess_fg_menu(ctx: &Ctx, now: &str, recs: &mut Vec<(String, Rec)>) -> Result<(), String> {
+    let file = ctx.menu();
+    let (mut text, crlf) = read_ini(&file).unwrap_or_default();
+    let before = text.clone();
+    for (key, val) in [("mfg_unlocker", "0"), ("fg_backend", "ngx")] {
+        let prev = menu_get(&text, key);
+        if prev.as_deref().map(str::trim) != Some(val) {
+            text = menu_set(&text, key, val);
+            recs.push((format!("menu:{key}"), Rec::new(prev, Some(val.to_string()), now)));
+        }
+    }
+    if text != before {
+        backup(ctx, &file)?;
+        let out = if crlf { text.replace("\r\n", "\n").replace('\n', "\r\n") } else { text };
+        crate::prefs::write_atomic(&file, out.as_bytes())?;
+    }
+    Ok(())
+}
+
 // ------------------------------------------------------------------ status
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -963,6 +999,10 @@ pub struct Val {
     pub undo: bool,
     /// The value Undo puts back (None: no line / not set).
     pub undo_value: Option<String>,
+    /// With no choice of the player: the value the launcher passes by itself on the next start
+    /// ([`auto_env`]: the system heap with little RAM, the folded mesh shaders on NVIDIA, XeSS-FG's
+    /// interface in fallback). None: nothing automatic, LARP's default holds.
+    pub auto_value: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -1053,7 +1093,15 @@ pub fn status(ctx: &Ctx, running: bool, kit_busy: bool) -> Status {
         let modified = current.as_deref().is_some_and(|v| !v.is_empty() && v != "default" && !(o.id == PROFILE_ID && v.eq_ignore_ascii_case("classic")));
         let file_text = store_of_src(&o.src).and_then(|s| texts.get(s)).map(String::as_str);
         let rec = mine.and_then(|h| h.get(&o.id)).filter(|r| r.still(&current, file_text));
-        values.insert(o.id.clone(), Val { current, modified, undo: rec.is_some(), undo_value: rec.and_then(|r| r.previous.clone()) });
+        values.insert(o.id.clone(), Val { current, modified, undo: rec.is_some(), undo_value: rec.and_then(|r| r.previous.clone()), auto_value: None });
+    }
+    // what the start passes by itself where the player chose nothing (the same rule as start_env)
+    for (k, v) in auto_env(ctx, &launch_env(ctx)) {
+        if let Some(val) = all().iter().find(|o| o.store.as_deref() == Some("env") && o.var() == k).and_then(|o| values.get_mut(&o.id)) {
+            if val.current.is_none() {
+                val.auto_value = Some(v);
+            }
+        }
     }
     // precedence the screen must not hide
     let mut notes = BTreeMap::new();
@@ -1206,6 +1254,112 @@ fn dlss_preset_env(ctx: &Ctx) -> Vec<(String, String)> {
     vec![("LARP_DLSS_PRESET".to_string(), DLSS_PRESET_DEFAULT.to_string())]
 }
 
+/// Under this much RAM the start asks for the system heap (`LARP_ALLOCATOR=system`), as Clancy does
+/// for everyone: measured there with the same frame times and 0.7 to 1.0 GB less committed memory, which
+/// a 16 GB PC needs more than the allocator's speed. From this size up mimalloc stays (the build's own
+/// default: the translation workers and recording threads do not queue on the system heap's locks).
+pub const SYSTEM_HEAP_BELOW_GB: f64 = 24.0;
+
+/// The start variables the launcher adds by itself to the player's `env`, each only where the player
+/// did not choose it: [`auto_allocator_of`], [`auto_mesh_fold_of`] and [`auto_xefg_hudless_of`]. The
+/// start ([`start_env`]) and the options screen ([`status`], `auto_value`) both read this.
+fn auto_env(ctx: &Ctx, env: &[(String, String)]) -> Vec<(String, String)> {
+    auto_env_of(env, ctx.ram_gb(), ctx.is_nvidia(), ctx.is_native(), &ctx.build_tokens())
+}
+
+fn auto_env_of(env: &[(String, String)], ram_gb: f64, nvidia: bool, native: bool, tokens: &[String]) -> Vec<(String, String)> {
+    // a PC with little RAM: the system heap (a plain start goes through medir.ps1 for it)
+    // an NVIDIA card: the folded mesh shaders (same picture, less card time)
+    // XeSS-FG's interface: fallback (VODKA's and Clancy's way)
+    [auto_allocator_of(env, ram_gb, native, tokens), auto_mesh_fold_of(env, nvidia, native, tokens), auto_xefg_hudless_of(env, native, tokens)]
+        .into_iter()
+        .flatten()
+        .collect()
+}
+
+/// `LARP_ALLOCATOR=system` on a PC with less than [`SYSTEM_HEAP_BELOW_GB`] of RAM, when the player did
+/// not choose an allocator and the installed build reads the variable (native build, stage J and on).
+fn auto_allocator_of(env: &[(String, String)], ram_gb: f64, native: bool, tokens: &[String]) -> Option<(String, String)> {
+    const NAME: &str = "LARP_ALLOCATOR";
+    if env.iter().any(|(k, _)| k == NAME) {
+        return None;
+    }
+    let o = all().iter().find(|o| o.var() == NAME)?;
+    if (o.native && !native) || !o.fits(tokens) {
+        return None;
+    }
+    (ram_gb > 0.0 && ram_gb < SYSTEM_HEAP_BELOW_GB).then(|| (NAME.to_string(), "system".to_string()))
+}
+
+/// `LARP_MESH_FOLD32=1` on an NVIDIA card (32-lane waves), when the player did not choose it and the
+/// installed build reads it: a 64/96/128-lane mesh shader with no cross-lane exchange runs as one
+/// 32-lane wave. The picture is the same (only how the card schedules the work changes); LarpCity
+/// ships it on by default. The variable is part of the shader cache key, so it goes in on every
+/// start (one rebuild with the first start, then the warm cache holds).
+
+fn auto_mesh_fold_of(env: &[(String, String)], nvidia: bool, native: bool, tokens: &[String]) -> Option<(String, String)> {
+    const NAME: &str = "LARP_MESH_FOLD32";
+    if !nvidia || env.iter().any(|(k, _)| k == NAME) {
+        return None;
+    }
+    let o = all().iter().find(|o| o.var() == NAME)?;
+    if (o.native && !native) || !o.fits(tokens) {
+        return None;
+    }
+    Some((NAME.to_string(), "1".to_string()))
+}
+
+/// `LARP_XEFG_HUDLESS=fallback` when the player did not choose it and the installed build reads it:
+/// every frame gives Intel's frame generation the title's picture before the layer's planes, so the
+/// screen's edges and the layer's panel stay out of the interpolation (the engine's own default,
+/// `interpolate`, interpolated the whole picture and the edges shook with a dark shadow). It only
+/// matters while XeSS-FG is the run's generator; the engine ignores it otherwise.
+
+fn auto_xefg_hudless_of(env: &[(String, String)], native: bool, tokens: &[String]) -> Option<(String, String)> {
+    const NAME: &str = "LARP_XEFG_HUDLESS";
+    if env.iter().any(|(k, _)| k == NAME || k == "LARP_FG_HUDLESS") {
+        return None;
+    }
+    let o = all().iter().find(|o| o.var() == NAME)?;
+    if (o.native && !native) || !o.fits(tokens) || !o.rule.as_ref().is_some_and(|r| r.values.iter().any(|v| v == "fallback")) {
+        return None;
+    }
+    Some((NAME.to_string(), "fallback".to_string()))
+}
+
+/// The start variables of a normal start: the player's ([`launch_env`]) and the automatic ones.
+fn start_env(ctx: &Ctx) -> Vec<(String, String)> {
+    let mut env = launch_env(ctx);
+    // the automatic ones, each unless the player chose it
+    let auto = auto_env(ctx, &env);
+    env.extend(auto);
+    env
+}
+
+/// powershell.exe arguments for medir.ps1 with `env` as its -Extra and the same console.
+fn medir_args(ctx: &Ctx, mut env: Vec<(String, String)>, series_x: bool) -> Vec<String> {
+    // medir.ps1 clears every LARP_* like bin\launch.ps1: the profile's 0/ngx go in so many words too
+    for (k, v) in profile_fg_env(ctx).into_iter().chain(dlss_preset_env(ctx)) {
+        if !env.iter().any(|(e, _)| *e == k) {
+            env.push((k, v));
+        }
+    }
+    let extra: Vec<String> = env.iter().map(|(k, v)| format!("'{k}={}'", q(v))).collect();
+    vec![
+        "-NoProfile".into(),
+        "-ExecutionPolicy".into(),
+        "Bypass".into(),
+        "-Command".into(),
+        format!(
+            "& '{}' -NoCardTimes -LarpDir '{}' -Extra {}{}; exit $LASTEXITCODE",
+            q(&ctx.larp.medir_ps1().to_string_lossy()),
+            q(&ctx.larp.root.to_string_lossy()),
+            extra.join(","),
+            if series_x { " -SeriesX" } else { "" }
+        ),
+    ]
+}
+
 /// powershell.exe arguments for a start: the start variables (if any) through the kit's medir.ps1
 /// -Extra (bin\launch.ps1 clears every LARP_* and takes none), with the same console; else
 /// `larp::play_args` as before, plus -Intro when the player asked for the intro.
@@ -1214,29 +1368,9 @@ pub fn launch_args(ctx: &Ctx, mode: PlayMode, series_x: bool) -> Vec<String> {
     if mode != PlayMode::Normal {
         return base;
     }
-    let mut env = launch_env(ctx);
-    let medir = ctx.larp.medir_ps1();
-    if !env.is_empty() && medir.is_file() {
-        // medir.ps1 clears every LARP_* like bin\launch.ps1: the profile's 0/ngx go in so many words too
-        for (k, v) in profile_fg_env(ctx).into_iter().chain(dlss_preset_env(ctx)) {
-            if !env.iter().any(|(e, _)| *e == k) {
-                env.push((k, v));
-            }
-        }
-        let extra: Vec<String> = env.iter().map(|(k, v)| format!("'{k}={}'", q(v))).collect();
-        return vec![
-            "-NoProfile".into(),
-            "-ExecutionPolicy".into(),
-            "Bypass".into(),
-            "-Command".into(),
-            format!(
-                "& '{}' -NoCardTimes -LarpDir '{}' -Extra {}{}; exit $LASTEXITCODE",
-                q(&medir.to_string_lossy()),
-                q(&ctx.larp.root.to_string_lossy()),
-                extra.join(","),
-                if series_x { " -SeriesX" } else { "" }
-            ),
-        ];
+    let env = start_env(ctx);
+    if !env.is_empty() && ctx.larp.medir_ps1().is_file() {
+        return medir_args(ctx, env, series_x);
     }
     let mut a = base;
     let intro = intro_choice(read_state(ctx).as_ref()).as_deref() == Some("1");
@@ -1244,6 +1378,26 @@ pub fn launch_args(ctx: &Ctx, mode: PlayMode, series_x: bool) -> Vec<String> {
         a.push("-Intro".into());
     }
     a
+}
+
+/// The build's switch for a run that only makes the pipelines earlier games listed, writes them to
+/// the cache and leaves before any input (larp-gpu pipeline/make.rs `preload_done`). Kept out of the
+/// warm cache's identity (pipeline/manifest.rs RUNTIME_ONLY), so the blobs it writes are the ones the
+/// next normal start looks for.
+pub const PRELOAD_VAR: &str = "LARP_PRELOAD";
+
+/// powershell.exe arguments for Ferramentas' "Preparar shaders": the same start as Jogar (the same
+/// variables and console, so the pipelines made are the next game's) through medir.ps1 -Extra, with
+/// [`PRELOAD_VAR`] on. None without medir.ps1 (no kit): bin\launch.ps1 clears every LARP_* and takes
+/// none, so the switch could not reach the game.
+pub fn prepare_args(ctx: &Ctx, series_x: bool) -> Option<Vec<String>> {
+    if !ctx.larp.medir_ps1().is_file() {
+        return None;
+    }
+    let mut env = start_env(ctx);
+    env.retain(|(k, _)| k != PRELOAD_VAR);
+    env.push((PRELOAD_VAR.to_string(), "1".to_string()));
+    Some(medir_args(ctx, env, series_x))
 }
 
 // ------------------------------------------------------------------ commands
@@ -1451,7 +1605,7 @@ mod tests {
             std::fs::write(root.join("DUKE-LARP-XESS").join("Installer").join("duke.ps1"), "#").unwrap();
             std::fs::write(root.join("DUKE-LARP-XESS").join("Backups").join("state.json"), "\u{feff}{\"profile\":\"7-intel-nativo\",\"choices\":{\"console\":{\"value\":\"series-s\"}},\"edits\":[1,2]}").unwrap();
         }
-        Ctx { larp: Larp::new(root), store: d.join("store"), native: Some(false), builds: Some(Vec::new()), series_s: Some(false) }
+        Ctx { larp: Larp::new(root), store: d.join("store"), native: Some(false), builds: Some(Vec::new()), series_s: Some(false), ram_gb: Some(32.0), nvidia: Some(false) }
     }
 
     #[test]
@@ -1508,8 +1662,8 @@ mod tests {
                 assert!(o.rule.is_some() && o.store.is_some(), "{}", o.id);
             }
         }
-        // only the tweak's upscaler_mode is free while the kit does not hold it
-        assert_eq!(all().iter().filter(|o| kit_free(o)).map(|o| o.id.as_str()).collect::<Vec<_>>(), ["settings:upscaler_mode"]);
+        // only the tweak's two lines are free while the kit does not hold it
+        assert_eq!(all().iter().filter(|o| kit_free(o)).map(|o| o.id.as_str()).collect::<Vec<_>>(), ["settings:upscaler_mode", "settings:object_detail_distance"]);
         assert!(crate::kit::TWEAKS.contains(&"desempenho"));
         // the texture level bias: a regular row of Upscaling (group 1), LARP's values and file section
         let tlb = find("settings:texture_level_bias").unwrap();
@@ -1519,7 +1673,14 @@ mod tests {
         assert_eq!((tlb.access.as_str(), tlb.store.as_deref(), tlb.section_ini.as_deref()), ("write", Some("settings"), Some("untested")));
         assert_eq!(tlb.rule.as_ref().unwrap().values, ["-2", "-1", "-0.5", "0", "0.5", "1"]);
         // profile keys read only, kit choices linked, dev never written
-        for id in ["settings:upscaler", "settings:frame_generation", "settings:frame_generator", "menu:mfg_unlocker", "menu:fg_backend"] {
+        // upscaler and frame generation: chosen here too, item by item over a profile; the two menu
+        // switches stay the profile's (XeSS-FG writes them itself, xess_fg_menu)
+        for id in ["settings:upscaler", "settings:frame_generation", "settings:frame_generator"] {
+            let o = find(id).unwrap();
+            assert_eq!((o.access.as_str(), o.store.as_deref()), ("write", Some("settings")), "{id}");
+        }
+        assert!(find("settings:frame_generator").unwrap().rule.as_ref().unwrap().values.iter().any(|v| v == "xess"));
+        for id in ["menu:mfg_unlocker", "menu:fg_backend"] {
             assert_eq!(find(id).unwrap().access, "profile");
         }
         for id in ["settings:upscaler_mode", "settings:object_detail_distance", "options:stream_budget", "launch:-SeriesS", "cli:nv-profile"] {
@@ -1556,8 +1717,9 @@ mod tests {
         assert!(f("env:LARP_XESS_PATH", &d.to_string_lossy()).is_ok());
         assert!(f("env:LARP_MFG_UNLOCKER_DLL", &d.to_string_lossy()).is_err());
         // read only rows refuse any value
-        assert!(f("settings:upscaler", "dlss").is_err());
+        assert!(f("menu:fg_backend", "ngx").is_err());
         assert!(f("env:LARP_CARD_TIMES", "1").is_err());
+        assert!(f("settings:upscaler", "dlss").is_ok(), "upscaler: chosen here too");
     }
 
     #[test]
@@ -1615,8 +1777,19 @@ mod tests {
         apply(&ctx, &[("controls:bind:jump".into(), Op::Set("SPACE".into()))]).unwrap();
         assert!(std::fs::read_to_string(ctx.controls()).unwrap().contains("jump = SPACE"));
         // read only rows refused
-        assert!(apply(&ctx, &[("settings:upscaler".into(), Op::Set("dlss".into()))]).is_err());
+        assert!(apply(&ctx, &[("menu:fg_backend".into(), Op::Set("ngx".into()))]).is_err());
         assert!(apply(&ctx, &[("options:stream_budget".into(), Op::Set("2000".into()))]).is_err());
+        // upscaler and frame generation item by item; XeSS as the generator writes the menu's two switches
+        std::fs::write(ctx.menu(), "display_mode = borderless\nfg_backend = streamline\nmfg_unlocker = 1\n").unwrap();
+        apply(&ctx, &[("settings:upscaler".into(), Op::Set("dlss".into())), ("settings:frame_generator".into(), Op::Set("xess".into()))]).unwrap();
+        let s = std::fs::read_to_string(ctx.settings()).unwrap();
+        assert!(ini_get(&s, "upscaler").as_deref() == Some("dlss") && ini_get(&s, "frame_generator").as_deref() == Some("xess"), "{s}");
+        let m = std::fs::read_to_string(ctx.menu()).unwrap();
+        assert_eq!((menu_get(&m, "mfg_unlocker").as_deref(), menu_get(&m, "fg_backend").as_deref(), menu_get(&m, "display_mode").as_deref()), (Some("0"), Some("ngx"), Some("borderless")), "{m}");
+        // another generator leaves the menu as it is
+        std::fs::write(ctx.menu(), "fg_backend = streamline\n").unwrap();
+        apply(&ctx, &[("settings:frame_generator".into(), Op::Set("dlss".into()))]).unwrap();
+        assert_eq!(std::fs::read_to_string(ctx.menu()).unwrap(), "fg_backend = streamline\n");
         // start variables need the kit
         assert!(apply(&ctx, &[("env:LARP_HDR".into(), Op::Set("1".into()))]).unwrap_err().contains("kit"));
         // never ran: no settings.ini yet, the build's default one is written and the change goes in
@@ -1665,8 +1838,9 @@ mod tests {
         // the title's own upscaler takes no mode
         with("quality", "off");
         assert!(mode("settings:upscaler_mode", "balanced").unwrap_err().contains("off"));
-        // the tweak's other line stays the kit's; without the kit nothing holds the mode
-        assert!(mode("settings:object_detail_distance", "1").is_err());
+        // the tweak's other line is free the same way: a value from the list, nothing else
+        assert!(mode("settings:object_detail_distance", "1").is_ok());
+        assert!(mode("settings:object_detail_distance", "3").is_err());
         with("balanced", "fsr");
         std::fs::remove_file(ctx.larp.duke_ps1()).unwrap();
         assert!(!status(&ctx, false, false).tweak_on);
@@ -1717,6 +1891,27 @@ mod tests {
         // tests mode unchanged
         let t = launch_args(&ctx, PlayMode::Test { test: crate::larp::TestId::Ryzen2 }, false);
         assert!(t.iter().any(|x| x == "LARP_SUBRENDER_WORKERS=6"));
+    }
+
+    /// "Preparar shaders": the same start as Jogar through medir.ps1 with the preparation switch on
+    /// (once, even if a value was recorded), the console kept; none without the kit's medir.ps1.
+    #[test]
+    fn preparation_start_is_jogars_with_the_switch() {
+        let ctx = fake("prep", true);
+        // no start variable chosen: Jogar would be bin\launch.ps1, the preparation still goes through medir.ps1
+        let a = prepare_args(&ctx, false).unwrap();
+        assert_eq!(a[3], "-Command");
+        assert!(a[4].contains("medir.ps1' -NoCardTimes -LarpDir '") && a[4].contains("'LARP_PRELOAD=1'"), "{}", a[4]);
+        assert!(!a[4].contains("-SeriesX"), "{}", a[4]);
+        // the player's variables go with it, as on Jogar, and the console too
+        apply(&ctx, &[("env:LARP_HDR".into(), Op::Set("1".into()))]).unwrap();
+        let jogar = launch_args(&ctx, PlayMode::Normal, true)[4].clone();
+        let prep = prepare_args(&ctx, true).unwrap()[4].clone();
+        assert!(prep.contains("'LARP_HDR=1'") && prep.ends_with("-SeriesX; exit $LASTEXITCODE"), "{prep}");
+        assert_eq!(prep.replace(",'LARP_PRELOAD=1'", ""), jogar);
+        assert_eq!(prep.matches("LARP_PRELOAD").count(), 1);
+        // without the kit there is no way to pass the switch
+        assert!(prepare_args(&fake("prep-nokit", false), false).is_none());
     }
 
     /// DLSS preset K by default on a start through medir.ps1, never over the player's pick (M stays an
@@ -1849,7 +2044,7 @@ mod tests {
         std::fs::write(root.join("bin").join("launch.ps1"), "param([switch]$Intro, [switch]$SeriesS)").unwrap();
         std::fs::write(root.join("DUKE-LARP-XESS").join("Installer").join("medir.ps1"), "#").unwrap();
         std::fs::write(root.join("DUKE-LARP-XESS").join("Backups").join("state.json"), r#"{"choices":{"env":{"LARP_HDR":"1"}}}"#).unwrap();
-        let ctx = Ctx { larp: Larp::new(root), store: d.join("store"), native: Some(false), builds: Some(Vec::new()), series_s: Some(false) };
+        let ctx = Ctx { larp: Larp::new(root), store: d.join("store"), native: Some(false), builds: Some(Vec::new()), series_s: Some(false), ram_gb: Some(32.0), nvidia: Some(false) };
         let a = launch_args(&ctx, PlayMode::Normal, false);
         assert!(a[4].contains("D\u{2019}\u{2019}Avila"), "{}", a[4]);
         assert!(!a[4].replace("\u{2019}\u{2019}", "").contains('\u{2019}'), "{}", a[4]);
@@ -2214,6 +2409,102 @@ mod tests {
         ctx.builds = Some(["rc4", "C", "D", "E", "F", "I", "J", "Z"].map(String::from).to_vec());
         apply(&ctx, &[("settings:resolution".into(), Op::Set("2560x1080".into()))]).unwrap();
         assert!(std::fs::read_to_string(ctx.settings()).unwrap().contains("resolution = 2560x1080"));
+    }
+
+    /// The start's automatic variables are the three rules together, each skipped where the player chose.
+    #[test]
+    fn auto_env_joins_the_three_rules() {
+        let all_stages: Vec<String> = ["D", "E", "J", "U"].map(String::from).to_vec();
+        let three = auto_env_of(&[], 15.9, true, true, &all_stages);
+        assert_eq!(three, vec![
+            ("LARP_ALLOCATOR".to_string(), "system".to_string()),
+            ("LARP_MESH_FOLD32".to_string(), "1".to_string()),
+            ("LARP_XEFG_HUDLESS".to_string(), "fallback".to_string()),
+        ]);
+        let mine = [("LARP_MESH_FOLD32".to_string(), "0".to_string())];
+        assert!(!auto_env_of(&mine, 15.9, true, true, &all_stages).iter().any(|(k, _)| k == "LARP_MESH_FOLD32"), "player's choice wins");
+        assert_eq!(auto_env_of(&[], 32.0, false, true, &all_stages), vec![("LARP_XEFG_HUDLESS".to_string(), "fallback".to_string())]);
+        assert!(auto_env_of(&[], 15.9, true, false, &all_stages).is_empty(), "LARP 1.3.0: nothing");
+    }
+
+    /// The options screen gets what the start passes by itself (auto_value) only on the rows the player
+    /// left alone; a chosen row shows the choice and no automatic value.
+    #[test]
+    fn status_shows_the_automatic_values() {
+        let mut ctx = fake("autoval", true);
+        ctx.native = Some(true);
+        ctx.builds = Some(["D", "E", "J", "U"].map(String::from).to_vec());
+        ctx.ram_gb = Some(15.9);
+        ctx.nvidia = Some(true);
+        let st = status(&ctx, false, false);
+        assert_eq!(st.values["env:LARP_ALLOCATOR"].auto_value.as_deref(), Some("system"));
+        assert_eq!(st.values["env:LARP_MESH_FOLD32"].auto_value.as_deref(), Some("1"));
+        assert_eq!(st.values["env:LARP_XEFG_HUDLESS"].auto_value.as_deref(), Some("fallback"));
+        assert!(st.values.iter().filter(|(_, v)| v.auto_value.is_some()).count() == 3, "only the three automatic rows");
+        // the player's choice: no automatic value on that row, the others stay
+        apply(&ctx, &[("env:LARP_MESH_FOLD32".into(), Op::Set("0".into()))]).unwrap();
+        let st = status(&ctx, false, false);
+        assert_eq!(st.values["env:LARP_MESH_FOLD32"].current.as_deref(), Some("0"));
+        assert_eq!(st.values["env:LARP_MESH_FOLD32"].auto_value, None);
+        assert_eq!(st.values["env:LARP_ALLOCATOR"].auto_value.as_deref(), Some("system"));
+        // 32 GB on AMD/Intel: only XeSS-FG's interface is automatic
+        ctx.ram_gb = Some(32.0);
+        ctx.nvidia = Some(false);
+        let st = status(&ctx, false, false);
+        assert_eq!(st.values["env:LARP_ALLOCATOR"].auto_value, None);
+        assert_eq!(st.values["env:LARP_XEFG_HUDLESS"].auto_value.as_deref(), Some("fallback"));
+    }
+
+    /// XeSS-FG's interface in fallback unless the player chose (or turned the capture off), never on
+    /// a build without the option.
+    #[test]
+    fn xefg_starts_in_fallback() {
+        let u = vec!["D".to_string(), "E".to_string(), "J".to_string(), "U".to_string()];
+        let on = Some(("LARP_XEFG_HUDLESS".to_string(), "fallback".to_string()));
+        assert_eq!(auto_xefg_hudless_of(&[], true, &u), on);
+        assert_eq!(auto_xefg_hudless_of(&[("LARP_XEFG_HUDLESS".into(), "interpolate".into())], true, &u), None, "player's choice wins");
+        assert_eq!(auto_xefg_hudless_of(&[("LARP_FG_HUDLESS".into(), "0".into())], true, &u), None, "capture off stays off");
+        assert_eq!(auto_xefg_hudless_of(&[], false, &u), None, "LARP 1.3.0 does not read it");
+        assert_eq!(auto_xefg_hudless_of(&[], true, &[]), None, "build without it");
+    }
+
+    /// The folded mesh shaders on an NVIDIA card with a build that reads LARP_MESH_FOLD32, never over
+    /// the player's own choice (0 included), never on AMD/Intel or a build without it.
+    #[test]
+    fn nvidia_starts_with_folded_mesh_shaders() {
+        let u = vec!["J".to_string(), "U".to_string()];
+        let on = Some(("LARP_MESH_FOLD32".to_string(), "1".to_string()));
+        assert_eq!(auto_mesh_fold_of(&[], true, true, &u), on);
+        assert_eq!(auto_mesh_fold_of(&[], false, true, &u), None, "AMD/Intel: nothing");
+        assert_eq!(auto_mesh_fold_of(&[("LARP_MESH_FOLD32".into(), "0".into())], true, true, &u), None, "player's choice wins");
+        assert_eq!(auto_mesh_fold_of(&[], true, false, &u), None, "LARP 1.3.0 does not read it");
+        assert_eq!(auto_mesh_fold_of(&[], true, true, &["J".to_string()]), None, "build before stage U");
+    }
+
+    /// The system heap below 24 GB of RAM on a build that reads LARP_ALLOCATOR, never over the player's
+    /// own choice, never on a build without it; mimalloc (nothing passed) from 24 GB up.
+    #[test]
+    fn little_ram_starts_with_the_system_heap() {
+        let j = vec!["J".to_string(), "U".to_string()];
+        let sys = Some(("LARP_ALLOCATOR".to_string(), "system".to_string()));
+        assert_eq!(auto_allocator_of(&[], 15.9, true, &j), sys);
+        assert_eq!(auto_allocator_of(&[], 23.9, true, &j), sys);
+        assert_eq!(auto_allocator_of(&[], 24.0, true, &j), None, "24 GB: mimalloc");
+        assert_eq!(auto_allocator_of(&[], 31.9, true, &j), None);
+        assert_eq!(auto_allocator_of(&[], 0.0, true, &j), None, "RAM unknown: nothing");
+        assert_eq!(auto_allocator_of(&[("LARP_ALLOCATOR".into(), "mimalloc".into())], 15.9, true, &j), None, "player's choice wins");
+        assert_eq!(auto_allocator_of(&[], 15.9, false, &j), None, "LARP 1.3.0 does not read it");
+        assert_eq!(auto_allocator_of(&[], 15.9, true, &["D".to_string()]), None, "build before stage J");
+        // the start: through medir.ps1 with the variable, even with no option chosen
+        let mut ctx = fake("lowram", true);
+        ctx.native = Some(true);
+        ctx.builds = Some(j.clone());
+        ctx.ram_gb = Some(15.9);
+        let a = launch_args(&ctx, PlayMode::Normal, false);
+        assert!(a[4].contains("'LARP_ALLOCATOR=system'") && a[4].contains("medir.ps1"), "{}", a[4]);
+        ctx.ram_gb = Some(32.0);
+        let a = launch_args(&ctx, PlayMode::Normal, false);
+        assert!(!a.iter().any(|x| x.contains("LARP_ALLOCATOR")), "{a:?}");
     }
 
     /// Series S: upscaler_mode native is not offered nor written (V20-01); a native in the file stays.

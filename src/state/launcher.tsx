@@ -47,6 +47,8 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
   gameRef.current = game.running;
   const installLauncher = useCallback(async () => {
     if (installing) return;
+    // copia portatil: so abre a pagina de download (nada fecha, nada instala)
+    if (launcher?.portable) { await run(api.launcherUpdateInstall); return; }
     if (gameRef.current) {
       toast(DICTS[lang].lup.gameOpen, "warn");
       return;
@@ -57,7 +59,7 @@ export function LauncherProvider({ children }: { children: ReactNode }) {
     await run(api.launcherUpdateInstall);
     setInstalling(false);
     setProgress(null);
-  }, [installing, run, toast, lang]);
+  }, [installing, run, toast, lang, launcher?.portable]);
 
   // funcao nova a cada assinatura: o mock guarda os ouvintes num Set e o cancelamento atrasado do
   // StrictMode tiraria o mesmo setProgress que a segunda assinatura acabou de pôr

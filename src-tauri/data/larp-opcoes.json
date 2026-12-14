@@ -14961,10 +14961,11 @@
    "values": [
     "composite",
     "interpolate",
-    "off"
+    "off",
+    "fallback"
    ],
-   "default": "interpolate",
-   "description": "Como o XeSS-FG nativo trata a interface: interpolate (padrão) gera os quadros com a imagem inteira e funciona com DLSS; composite cola o HUD por cima dos quadros gerados, mas precisa de uma imagem sem HUD e desliga a geração se ela faltar; off = etapa C.",
+   "default": "fallback",
+   "description": "Como o XeSS-FG nativo trata a interface: fallback (padrão) entrega em todo quadro a imagem do jogo sem as camadas do launcher, como VODKA e Clancy; interpolate interpola a imagem inteira; composite cola o HUD e precisa de imagem sem HUD; off = etapa C.",
    "read_at": "DUKE-LARP-XESS/Fonte/etapa-E-v1.3.1-rc.4/changes.diff (crates/larp-gpu/src/xefg.rs hudless_mode); etapa D: Fonte/etapa-D-v1.3.1-rc.4/BUILD-NATIVA.json switches",
    "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
    "apply": "proxima abertura",

@@ -123,6 +123,7 @@ export const api = {
   zipLogs: () => call("zip_logs", none),
   shaderCacheInfo: () => call("shader_cache_info", none),
   shaderCacheClear: () => call("shader_cache_clear", none),
+  shaderPrepare: () => call("shader_prepare", none),
   savesStatus: () => call("saves_status", none),
   savesRestore: (id: string) => call("saves_restore", { id }),
   savesOpen: (id: string | null = null) => call("saves_open", { id }),

@@ -3,6 +3,37 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem
 [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.4.6] - 2026-12-13
+
+A primeira abertura depois de atualizar demora bem mais na tela de carregamento: os gráficos são preparados de novo
+uma vez.
+
+### Novo
+
+- **Seletor Visual** (Bonito, Equilibrado, Rápido) e **Qualidade ultra** com alvo por opção: o pesado fica um nível
+  abaixo de ultra.
+- **Ajustes automáticos** por placa e memória, mostrados em Opções como "Automático".
+- **Preparar shaders** em Kit > Ferramentas, sem entrar no jogo.
+- **Versão portátil em zip**, com atualização pela página da release.
+- **Aviso** de geração de quadros em placas de 8 GB ou menos.
+- **Botão de apoio** com link e botão de suporte e bug no topo.
+
+### Build do jogo
+
+- Menos travadas: gráficos do mundo preparados e mantidos desde a tela de carregamento, espera curta por quadro.
+- Streaming de texturas em lote (menos engasgo ao mirar e dar zoom) e memória de streaming dimensionada pela placa
+  em 6 e 8 GB.
+- Menos uso de processador por quadro e entrada no mundo mais rápida.
+- Sombra do sol sem quadrados pretos; geração de quadros XeSS com interface fora dos quadros gerados por padrão e
+  reinício em corte de câmera.
+- Mouse recapturado após mapa e menu, mapa pelo controle sem prender o cursor, barra de espaço no barco, pausa com
+  controle desconectado.
+- Correções de estabilidade.
+
+### Corrigido
+
+- Texto do gamma sobreposto ao botão Qualidade ultra em Opções.
+
 ## [0.4.5] - 2026-12-13
 
 ### Novo

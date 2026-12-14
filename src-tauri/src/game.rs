@@ -254,9 +254,10 @@ fn game_pids(all: Vec<u32>, own: &[u32]) -> Vec<u32> {
     all.into_iter().filter(|p| !own.contains(p)).collect()
 }
 
-/// Running: ours, or a larp.exe started some other way (not a command-line run of the launcher).
+/// Running: ours, the shaders' preparation ([`prepare_shaders`], the game started only to make
+/// them), or a larp.exe started some other way (not a command-line run of the launcher).
 pub fn running() -> bool {
-    if current().running {
+    if current().running || preparing() {
         return true;
     }
     let own = OWN_CLI.lock().unwrap_or_else(|p| p.into_inner());
@@ -264,6 +265,9 @@ pub fn running() -> bool {
 }
 
 pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: bool) -> Result<(), String> {
+    if preparing() {
+        return Err(PREPARING_REFUSAL.into());
+    }
     let Some(_starting) = Starting::take() else {
         return Err("O jogo ja esta abrindo.".into());
     };
@@ -378,6 +382,167 @@ pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: 
     let larp = larp.clone();
     std::thread::spawn(move || watch(app, larp, child, st, started, live, build, lines));
     Ok(())
+}
+
+/// Set while [`prepare_shaders`] has the game open to make its shaders: it counts as the game
+/// running ([`running`]), and Jogar says why it waits.
+static PREPARING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+const PREPARING_REFUSAL: &str = "Os shaders estão sendo preparados: espere terminar para jogar.";
+
+struct Preparing;
+impl Preparing {
+    fn take() -> Option<Preparing> {
+        use std::sync::atomic::Ordering;
+        PREPARING.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).ok().map(|_| Preparing)
+    }
+}
+impl Drop for Preparing {
+    fn drop(&mut self) {
+        PREPARING.store(false, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// The shaders' preparation is running.
+pub fn preparing() -> bool {
+    PREPARING.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+/// What a shaders' preparation came to.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct ShaderPrep {
+    /// "done": the build made the listed pipelines and left by itself; "no_list": no earlier game
+    /// listed any yet (nothing started); "unfinished": the game closed some other way (its window
+    /// closed by hand, an error, or a build without the preparation run).
+    pub state: &'static str,
+    pub secs: u64,
+    /// Pipelines the build made, as its last line says.
+    pub made: Option<u64>,
+}
+
+/// The line the build writes when a preparation run is done and leaves (larp-gpu make.rs `preload_done`).
+const PRELOAD_DONE: &str = "preload done, leaving";
+
+/// Whether the run's log says the preparation ended as it should, and how many pipelines it made
+/// (`made=N` on that line). An exit code other than 0 is never "done".
+pub fn preload_outcome(code: Option<i32>, log: &str) -> (bool, Option<u64>) {
+    let Some(line) = log.lines().rev().map(crate::perf::strip_ansi).find(|l| l.contains(PRELOAD_DONE)) else {
+        return (false, None);
+    };
+    let made = line.split_whitespace().find_map(|w| w.strip_prefix("made=")).and_then(|n| n.trim_matches(|c: char| !c.is_ascii_digit()).parse().ok());
+    (code == Some(0), made)
+}
+
+/// The run's log file names under logs\: the build writes play.log for any start, so the last
+/// game's log is set aside first and put back after; the preparation's own goes to prepare.log.
+const PLAY_LOG: &str = "play.log";
+const PLAY_LOG_KEPT: &str = "play.before-prepare.log";
+const PREPARE_LOG: &str = "prepare.log";
+
+/// Sets the last game's play.log aside (renamed) before a preparation run. Whether one was.
+pub fn set_play_log_aside(logs: &std::path::Path) -> bool {
+    let kept = logs.join(PLAY_LOG_KEPT);
+    let _ = std::fs::remove_file(&kept);
+    std::fs::rename(logs.join(PLAY_LOG), &kept).is_ok()
+}
+
+/// After a preparation run: its play.log becomes prepare.log, and the last game's goes back.
+/// The text of the run's log ("" when there is none).
+pub fn put_play_log_back(logs: &std::path::Path, kept: bool) -> String {
+    let play = logs.join(PLAY_LOG);
+    let text = std::fs::read(&play).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+    let prepare = logs.join(PREPARE_LOG);
+    let _ = std::fs::remove_file(&prepare);
+    let _ = std::fs::rename(&play, &prepare);
+    if kept {
+        let _ = std::fs::rename(logs.join(PLAY_LOG_KEPT), &play);
+    }
+    text
+}
+
+/// Whether earlier games left a list of pipelines for a preparation run to make
+/// (`<cache>\pipelines\created-pipelines.bin`, larp-gpu pipeline/created.rs).
+pub fn has_pipeline_list(cache: &std::path::Path) -> bool {
+    std::fs::metadata(cache.join("pipelines").join("created-pipelines.bin")).is_ok_and(|m| m.is_file() && m.len() > 0)
+}
+
+/// Ferramentas' "Preparar shaders": the game started as Jogar starts it, with the build's preparation
+/// switch ([`crate::options::prepare_args`]): its loading screen makes every pipeline earlier games
+/// listed, writes them to the cache and the game leaves by itself, so the next start is not held
+/// compiling them. Waits for it to close (minutes, at most as long as the start's own hold). `say`
+/// gets the lines for the launcher's log. Err: why it did not start.
+pub fn prepare_shaders(larp: &Larp, say: &dyn Fn(String)) -> Result<ShaderPrep, String> {
+    if preparing() {
+        return Err("Os shaders já estão sendo preparados.".into());
+    }
+    let Some(starting) = Starting::take() else {
+        return Err("O jogo está abrindo: espere ele fechar para preparar os shaders.".into());
+    };
+    if running() {
+        return Err("Feche o jogo antes de preparar os shaders.".into());
+    }
+    if crate::kit::rebuilding() || crate::vault::restoring() || crate::dist::syncing() || crate::dist::cache_busy() || crate::saves::restoring() || crate::saves_import::importing() {
+        return Err("Outra tarefa do launcher está rodando: espere terminar para preparar os shaders.".into());
+    }
+    crate::onboard::ready_to_play(larp)?;
+    if !has_pipeline_list(&crate::tools::cache_to_clear(&larp.root)) {
+        return Ok(ShaderPrep { state: "no_list", secs: 0, made: None });
+    }
+    let ctx = crate::options::Ctx::real(larp.clone());
+    let Some(args) = crate::options::prepare_args(&ctx, crate::kit::chosen_series_x(larp)) else {
+        return Err("Esta ferramenta precisa dos arquivos do kit: instale-os na tela Kit.".into());
+    };
+    // the kit's lock until the game counts as running, as Jogar takes it (a background vault sync does not stop it)
+    let held = match crate::kit::hold() {
+        Some(h) => Some(h),
+        None if crate::vault::busy() && !crate::vault::restoring() => None,
+        None => return Err("Uma ação do kit está rodando: espere terminar para preparar os shaders.".into()),
+    };
+    let _preparing = Preparing::take().ok_or_else(|| "Os shaders já estão sendo preparados.".to_string())?;
+    // as on Jogar: the kit's OptiScaler (bin\dxgi.dll) loads in any profile, so outside its own it
+    // goes first (by hash only), or the preparation run would start with it loaded
+    if crate::optiscaler::guard(larp, crate::kit::recorded_profile(larp).as_deref()).into_iter().inspect(|l| say(l.clone())).count() > 0 {
+        crate::kit::invalidate_status();
+    }
+    let logs = larp.logs();
+    let _ = std::fs::create_dir_all(&logs);
+    let kept = set_play_log_aside(&logs);
+    let began = Instant::now();
+    let mut child = match larp::ps_command(larp, &args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
+        Ok(c) => c,
+        Err(e) => {
+            put_play_log_back(&logs, kept);
+            return Err(format!("Não consegui abrir o jogo: {e}"));
+        }
+    };
+    // counted as running from here on (PREPARING): the kit's lock and the start's guard can go
+    drop(held);
+    drop(starting);
+    say("Preparando os shaders: a janela do jogo abre e fecha sozinha no fim.".to_string());
+    let lines: Lines = Default::default();
+    if let Some(o) = child.stdout.take() {
+        keep_lines(o, lines.clone());
+    }
+    if let Some(e) = child.stderr.take() {
+        keep_lines(e, lines.clone());
+    }
+    let code = child.wait().ok().and_then(|s| s.code());
+    let secs = began.elapsed().as_secs();
+    let log = put_play_log_back(&logs, kept);
+    let (done, made) = preload_outcome(code, &log);
+    if !done {
+        let tail: Vec<String> = lines.lock().map(|q| q.iter().rev().take(6).rev().cloned().collect()).unwrap_or_default();
+        for l in tail {
+            say(l);
+        }
+    }
+    let state = if done { "done" } else { "unfinished" };
+    say(match (done, made) {
+        (true, Some(n)) => format!("Shaders preparados em {secs} s ({n} pipelines)."),
+        (true, None) => format!("Shaders preparados em {secs} s."),
+        (false, _) => "A preparação não terminou: o jogo fechou antes do fim.".to_string(),
+    });
+    Ok(ShaderPrep { state, secs, made })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -608,6 +773,55 @@ mod tests {
         drop(a);
         let b = Starting::take().expect("free again after the first one finished");
         drop(b);
+    }
+
+    #[test]
+    fn preparation_is_done_only_with_the_builds_last_line_and_exit_0() {
+        let log = "\u{1b}[32m INFO\u{1b}[0m larp_gpu::pipeline::make: pipelines: every queued one is made\n\u{1b}[32m INFO\u{1b}[0m larp_gpu::pipeline::make: pipelines: preload done, leaving made=74632 blobs_not_written=0\nexit 0";
+        assert_eq!(preload_outcome(Some(0), log), (true, Some(74632)));
+        // the window closed by hand, or a build that never had the switch: no such line
+        assert_eq!(preload_outcome(Some(0), "INFO pipelines: every queued one is made\nexit 0"), (false, None));
+        // the line but an error code: not done
+        assert!(!preload_outcome(Some(1), "pipelines: preload done, leaving made=3").0);
+        assert!(!preload_outcome(None, "").0);
+        // a line without the count still counts
+        assert_eq!(preload_outcome(Some(0), "pipelines: preload done, leaving"), (true, None));
+    }
+
+    #[test]
+    fn the_last_games_log_is_set_aside_and_put_back() {
+        let logs = std::env::temp_dir().join(format!("shieldsix-prep-logs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&logs);
+        std::fs::create_dir_all(&logs).unwrap();
+        std::fs::write(logs.join("play.log"), "last game").unwrap();
+        assert!(set_play_log_aside(&logs));
+        assert!(!logs.join("play.log").exists());
+        std::fs::write(logs.join("play.log"), "preparation").unwrap();
+        assert_eq!(put_play_log_back(&logs, true), "preparation");
+        assert_eq!(std::fs::read_to_string(logs.join("play.log")).unwrap(), "last game");
+        assert_eq!(std::fs::read_to_string(logs.join("prepare.log")).unwrap(), "preparation");
+        assert!(!logs.join("play.before-prepare.log").exists());
+        // no earlier game: nothing to put back, the run's log still goes to prepare.log
+        std::fs::remove_file(logs.join("play.log")).unwrap();
+        assert!(!set_play_log_aside(&logs));
+        std::fs::write(logs.join("play.log"), "second").unwrap();
+        assert_eq!(put_play_log_back(&logs, false), "second");
+        assert!(!logs.join("play.log").exists());
+        assert_eq!(std::fs::read_to_string(logs.join("prepare.log")).unwrap(), "second");
+        let _ = std::fs::remove_dir_all(&logs);
+    }
+
+    #[test]
+    fn a_preparation_needs_a_list_left_by_earlier_games() {
+        let cache = std::env::temp_dir().join(format!("shieldsix-prep-list-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&cache);
+        assert!(!has_pipeline_list(&cache));
+        std::fs::create_dir_all(cache.join("pipelines")).unwrap();
+        std::fs::write(cache.join("pipelines").join("created-pipelines.bin"), b"").unwrap();
+        assert!(!has_pipeline_list(&cache), "an empty list is no list");
+        std::fs::write(cache.join("pipelines").join("created-pipelines.bin"), b"VICPSOS1").unwrap();
+        assert!(has_pipeline_list(&cache));
+        let _ = std::fs::remove_dir_all(&cache);
     }
 
     #[test]

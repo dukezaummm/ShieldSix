@@ -59,3 +59,8 @@ export function stackFor(st: Stack, nvidia: boolean): Stack {
   const nv = (s: Slot) => (s.label && /dlss|reflex/i.test(s.label) ? OFF : s);
   return { up: nv(st.up), fg: nv(st.fg), lat: nv(st.lat) };
 }
+
+/** Placa de 8 GB ou menos (o que a placa diz, 8176 ou 8192 MB, entra): com geracao de quadros a memoria de video pode estourar. */
+export function fgVramTight(vramMb: number | null | undefined): boolean {
+  return !!vramMb && vramMb > 0 && vramMb < 9 * 1024;
+}

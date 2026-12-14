@@ -58,7 +58,9 @@ export function mockOptionsStatus(): OptionsStatus {
   for (const o of OPTS) {
     const c = cur(o.id);
     if (c === null && o.access !== "write" && !["settings.ini", "menu_style.ini", "controls.ini", "options.ini"].includes(o.src)) continue;
-    values[o.id] = { current: c, modified: !!c && c !== "default", undo: o.id in hist, undo_value: hist[o.id] ?? null };
+    // como o backend (auto_env): sem escolha, a placa NVIDIA do mock liga a geometria em grupos menores e o XeSS-FG abre em fallback
+    const auto = c !== null || !native() ? null : o.id === "env:LARP_MESH_FOLD32" ? "1" : o.id === "env:LARP_XEFG_HUDLESS" ? "fallback" : null;
+    values[o.id] = { current: c, modified: !!c && c !== "default", undo: o.id in hist, undo_value: hist[o.id] ?? null, auto_value: auto };
   }
   const notes: Record<string, OptTxt> = {};
   // a saida: LARP_NATIVE_OUTPUT, depois LARP_NATIVE_SIZE, depois LARP_RESOLUTION (como o backend)

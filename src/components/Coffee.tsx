@@ -6,7 +6,7 @@ import { useI18n } from "../i18n";
 import { useStore } from "../state/store";
 
 /** Link de apoio do projeto (Buy Me a Coffee). Vazio esconde a box no Sobre e no Inicio: trocar so esta linha. */
-export const COFFEE_URL = "";
+export const COFFEE_URL = "https://buymeacoffee.com/dukezaum";
 
 // fechada no Inicio: vale ate o launcher fechar (trocar de aba nao traz de volta, reabrir o launcher traz)
 let closedOnHome = false;
@@ -51,7 +51,7 @@ export function CommunityBox({ onHome }: { onHome?: boolean }) {
   return (
     <div className={`coffee community${onHome ? " on-home" : ""}`}>
       <Row title={<span className="coffee-t"><Users size={14} aria-hidden />{c.title}</span>} desc={c.desc}>
-        <button type="button" className="btn sub sm" onClick={() => void run(() => api.openUrl(COMMUNITY_URL))}>
+        <button type="button" className="btn join sm" onClick={() => void run(() => api.openUrl(COMMUNITY_URL))}>
           <Users size={13} aria-hidden />{c.go}
         </button>
       </Row>

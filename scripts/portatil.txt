@@ -1,0 +1,8 @@
+ShieldSix portátil
+
+Extraia este zip numa pasta própria, fora de Arquivos de Programas (por exemplo C:\Jogos\ShieldSix), e abra o shieldsix.exe.
+Precisa do WebView2 do Windows: já vem no Windows 11; no Windows 10, instale o Microsoft Edge WebView2 Runtime se o launcher não abrir.
+
+A build do jogo fica na subpasta game, ao lado do shieldsix.exe. Os ajustes ficam em %LOCALAPPDATA%\ShieldSix.
+Para atualizar, baixe o zip novo da página de download e extraia por cima desta pasta.
+Não apague este arquivo: é ele que marca esta cópia como portátil.

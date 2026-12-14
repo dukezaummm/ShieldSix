@@ -1147,6 +1147,7 @@ async fn launcher_update_check(app: AppHandle) -> Res<launcher::LauncherUpdate> 
 }
 
 /// Downloads, verifies (signature) and runs the new installer; the launcher closes and reopens.
+/// The portable copy (launcher::is_portable) only opens the download page of the latest release.
 #[tauri::command]
 async fn launcher_update_install(app: AppHandle) -> Res<()> {
     launcher::install(&app, || {
@@ -1312,6 +1313,7 @@ pub fn run() {
             tools::zip_logs,
             tools::shader_cache_info,
             tools::shader_cache_clear,
+            tools::shader_prepare,
             saves::saves_status,
             saves::saves_restore,
             saves::saves_open,

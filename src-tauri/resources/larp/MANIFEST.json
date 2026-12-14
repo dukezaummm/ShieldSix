@@ -7,11 +7,11 @@
                   "stage":  "U",
                   "folder":  "etapa-U-v1.3.1",
                   "forBuild":  "LarpCity v1.3.1 - Windows NVIDIA",
-                  "sha256":  "51D682C2AEEE2D7A6660AB7177C9EB17FCB5CD09B033D4647362E73C826A68D8",
+                  "sha256":  "CDB846446A81DF1CD3CE6DD6DF6CD2150207574D7CFDB1B5831016A3DD7D38D1",
                   "acceptedSha256":  [
 
                                      ],
-                  "bytes":  22811136,
+                  "bytes":  23139840,
                   "requiresCpu":  [
                                       "sse3",
                                       "ssse3",
@@ -50,8 +50,8 @@
                   },
                   {
                       "path":  "bin\\larp.exe",
-                      "sha256":  "51D682C2AEEE2D7A6660AB7177C9EB17FCB5CD09B033D4647362E73C826A68D8",
-                      "bytes":  22811136,
+                      "sha256":  "CDB846446A81DF1CD3CE6DD6DF6CD2150207574D7CFDB1B5831016A3DD7D38D1",
+                      "bytes":  23139840,
                       "seed":  false
                   },
                   {
@@ -1970,7 +1970,7 @@
                   },
                   {
                       "path":  "BUILD.txt",
-                      "sha256":  "5BEDAE9FD1B4E76400DBB765A40B92D6D8554A4E6BB9F6E4AA6F9301314D49A6",
+                      "sha256":  "26BE9B9C1D905447CD374967B55052A4DF1C625CB76070769460EF109433953D",
                       "bytes":  515,
                       "seed":  false
                   },
@@ -2042,14 +2042,14 @@
                   },
                   {
                       "path":  "source\\BUILD-INFO.json",
-                      "sha256":  "42DCC7DF1C63F18681DFA3810D097529F5337A1BD4F09F0978A0572038B473BF",
-                      "bytes":  53871,
+                      "sha256":  "F1DFCEFCD79EE5E008C3C7AA8A19785F6DBE7C4C65B8B9E2E3A2E9BA77BD94F3",
+                      "bytes":  53882,
                       "seed":  false
                   },
                   {
                       "path":  "source\\changes.diff",
-                      "sha256":  "97784644B65DDCA322F3427627A2A37F4A14872D0074F03F136FFABB6126CA97",
-                      "bytes":  18349091,
+                      "sha256":  "FEDFD50E2E20497E580B5A4247B1E414705061B9877C9197A341A00340D3142D",
+                      "bytes":  19441945,
                       "seed":  false
                   },
                   {

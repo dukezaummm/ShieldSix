@@ -3411,10 +3411,10 @@
   "env:LARP_XEFG_HUDLESS": {
    "label_pt": "HUD no XeSS-FG nativo",
    "label_en": "HUD with native XeSS-FG",
-   "desc_pt": "Como o XeSS-FG nativo trata a interface: interpolate (padrão) gera os quadros com a imagem inteira e funciona com DLSS; composite cola o HUD por cima dos quadros gerados, mas precisa de uma imagem sem HUD e desliga a geração se ela faltar; off é o comportamento antigo. LARP_FG_HUDLESS=0 também desliga.",
-   "desc_en": "How native XeSS-FG handles the interface: interpolate (default) generates frames from the whole image and works with DLSS; composite pastes the HUD over generated frames but needs a HUD-less image and turns generation off if it is missing; off is the old behaviour. LARP_FG_HUDLESS=0 also turns it off.",
-   "default_pt": "interpolate",
-   "default_en": "interpolate"
+   "desc_pt": "Como o XeSS-FG nativo trata a interface: fallback (padrão) entrega em todo quadro a imagem do jogo sem as camadas do launcher e tira a interface da interpolação, sem bordas tremendo e funcionando com DLSS; interpolate gera os quadros com a imagem inteira, interface e bordas juntas; composite cola o HUD por cima dos quadros gerados, mas precisa de uma imagem sem HUD e desliga a geração se ela faltar; off é o comportamento antigo. LARP_FG_HUDLESS=0 também desliga.",
+   "desc_en": "How native XeSS-FG handles the interface: fallback (default) gives every frame the game picture without the launcher layers and keeps the interface out of the interpolation, no shaking edges and works with DLSS; interpolate generates frames from the whole image, interface and edges included; composite pastes the HUD over generated frames but needs a HUD-less image and turns generation off if it is missing; off is the old behaviour. LARP_FG_HUDLESS=0 also turns it off.",
+   "default_pt": "fallback",
+   "default_en": "fallback"
   },
   "env:LARP_RT_FAST_TRACE": {
    "label_pt": "Ray tracing: PREFER_FAST_TRACE (TLAS)",

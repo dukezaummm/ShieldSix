@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import {
-  ArrowRight, Cpu, FlaskConical, FolderOpen, Gamepad2, Image, Languages, Monitor, Mouse, RefreshCw, RotateCcw, RotateCw,
+  ArrowRight, Cpu, Eye, FlaskConical, FolderOpen, Gamepad2, Image, Languages, Monitor, Mouse, RefreshCw, RotateCcw, RotateCw,
   Search, SlidersHorizontal, Sparkles, Timer, TriangleAlert, Undo2, Volume2, Wrench, Loader2, type LucideIcon } from "lucide-react";
 import { api, type Lang, type OptChange, type OptionsStatus, type PadSdl, type RtMode } from "../api";
 import { Dropdown } from "../components/Dropdown";
@@ -13,6 +13,7 @@ import { Skeleton } from "../components/Skeleton";
 import { Tooltip } from "../components/Tooltip";
 import { tpl, useI18n } from "../i18n";
 import { OPT_BY_ID, OPT_GROUPS, OPTS, canWrite, checkValue, chosen, defaultValue, invalidateOptions, keySuggestions, kitFree, labelOf, lowersTo, offered, rangeText, readOptions, tx, unlabel, upscalerModes, type OptDef, type T2 } from "../lib/larpOptions";
+import { VISUAL, VISUAL_KEYS, lowVram, needsRaise, parseBatch, sameValue, ultraTarget, type Level, type VisualKey } from "../lib/qualityPlan";
 import { useStore } from "../state/store";
 import "../styles/options.css";
 
@@ -43,9 +44,14 @@ type PageTxt = {
   invalid: string; saved: string; savedEnv: string; restored: string; undone: string; modifiedN: string; pathPick: string;
   on: string; off: string; auto: string; dflt: string; inUse: string; legend: string; mkLat: string; mkLow: string; allRestart: string; envSub: string;
   words: Record<string, string>; mipSoft: string;
+  /** Sem escolha: o valor que o launcher poe sozinho na abertura (auto_value). `is` vale para os outros valores. */
+  autoNow: { is: string; byVal: Record<string, string> };
   fps: { other: string; custom: string; apply: string; envNote: string; saved: string };
   rt: { label: string; auto: string; on: string; off: string; help: string; nowFull: string; nowLow: string; offWarn: string; saved: string };
-  ult: { btn: string; undo: string; title: string; lead: string; impact: string; ok: string; none: string; undoTitle: string; undoLead: string; done: string; undone: string; titleDef: string };
+  ult: { btn: string; undo: string; title: string; tip: string; lead: string; lowVram: string; impact: string; ok: string; none: string; undoTitle: string; undoLead: string; done: string; undone: string; titleDef: string };
+  /** Seletor "Visual" (Bonito / Equilibrado / Rapido) no cabecalho de Qualidade. */
+  vis: { label: string; names: Record<VisualKey, string>; tips: Record<VisualKey, string>; now: string; title: string; lead: string; ok: string; none: string;
+    skippedOne: string; skippedN: string; undo: string; undoTitle: string; undoLead: string; done: string; undone: string };
   resNow: string; resTitle: string; ultra: string; superUltra: string; fixedPath: string; tabs: string; general: string; reference: string; atStart: string;
   alsoFrom: string; defPh: string; defMark: string; defTitle: string; streamGame: string; streamFrom: string; tabsPrev: string; tabsNext: string; resDef: string; resDefSub: string;
   /** Suporte a controle PlayStation (SDL3.dll do kit em bin): uma linha discreta no grupo de controles. */
@@ -105,7 +111,7 @@ const PT: PageTxt = {
   },
   undoHint: "O arquivo é copiado antes e \"Desfazer\" volta o arquivo inteiro.",
   profileNote: "Controlado pelo perfil.",
-  kitFree: "Tweak desempenho desligado: você escolhe aqui.", noUpscaler: "Sem efeito com o upscaler desligado (off): escolha DLSS, FSR, DittoSR ou XeSS no perfil.",
+  kitFree: "Tweak desempenho desligado: você escolhe aqui.", noUpscaler: "Sem efeito com o upscaler desligado (off): escolha DLSS, FSR, DittoSR ou XeSS no upscaler.",
   noFgLibs: "Nem FSR nem DLSS estão na pasta bin: sem um deles a geração de quadros e a nitidez podem não ter efeito. Instale em Componentes.",
   kitNote: { tweak: "Escolha do kit (tweak desempenho).", stream: "Escolha do kit (orçamento de streaming). Perfis não sobrescrevem depois de escolhido.", console: "Escolha do kit (console Series S ou X).", heap: "Escolha do kit (heap de shader da NVIDIA), também no PC Setup." },
   goTech: "Abrir Tecnologias",
@@ -113,6 +119,14 @@ const PT: PageTxt = {
   invalid: "Valor fora do que o jogo aceita", saved: "Salvo: {o} = {v}", savedEnv: "Salvo: {o} = {v} (vale na próxima abertura)", restored: "Padrão restaurado", undone: "Desfeito",
   modifiedN: "{n} mudadas", pathPick: "Escolha a pasta",
   on: "Ligado", off: "Desligado", auto: "Auto", dflt: "Padrão", mipSoft: "Suave",
+  autoNow: {
+    is: "Automático: {v}",
+    byVal: {
+      "env:LARP_MESH_FOLD32=1": "Automático: ligado nesta placa",
+      "env:LARP_XEFG_HUDLESS=fallback": "Automático: fallback (interface fora dos quadros gerados)",
+      "env:LARP_ALLOCATOR=system": "Automático: alocador do Windows nesta RAM",
+    },
+  },
   words: { low: "Baixa", medium: "Média", high: "Alta", ultra: "Ultra", max: "Máxima", full: "Cheio", "1 level down": "1 nível abaixo", "2 levels down": "2 níveis abaixo", centered: "Centralizado", "screen edges": "Bordas da tela", windowed: "Janela", borderless: "Sem borda", classic: "Clássico", modern: "Moderno", custom: "Personalizado", new: "Novo", small: "Pequeno", large: "Grande", xlarge: "Muito grande", boost: "Boost", below: "Abaixo", normal: "Normal", all: "Todos", process: "Processo", title: "Título", fast: "Rápidos", free: "Livre", strong: "Forte", weak: "Fraca", wheel: "Roda", direct: "Direto", stick: "Stick", split: "Dividido", map: "Mapa", verify: "Verificar", mini: "Mini", keys: "Teclado", wall: "Rígida", dynamic: "Dinâmica", blue: "Azul", red: "Vermelha", amber: "Âmbar", magenta: "Magenta", white: "Branca",
     mnk: "Mouse e teclado", pad: "Controle", xbox: "Xbox", playstation: "PlayStation", "series-x": "Series X", "series-s": "Series S",
     black: "Preto", plum: "Ameixa", graphite: "Grafite", navy: "Marinho", petrol: "Petróleo", forest: "Floresta", wine: "Vinho", violet: "Violeta", brown: "Marrom", midnight: "Meia-noite",
@@ -131,11 +145,28 @@ const PT: PageTxt = {
   fps: { other: "Outro", custom: "Outro limite (1 a 1000)", apply: "Aplicar", envNote: "30, 40, 60, 120 e 240 ficam salvos no launcher; outro valor (144, por exemplo) vai como opção de abertura. Com geração de quadros o ritmo do jogo vai até 250 FPS de base.", saved: "Limite de FPS: {v}" },
   ult: {
     btn: "Qualidade ultra", undo: "Desfazer ultra", title: "Aplicar Qualidade ultra",
-    lead: "Põe {n} opções de qualidade do jogo em ultra (sombras, iluminação, reflexos, água, texturas e outras). São opções experimentais: o efeito não foi medido nesta build.",
-    impact: "Impacto: mais carga na GPU e mais VRAM. O FPS pode cair, e em placas de 6 a 8 GB pode faltar memória de vídeo (travadas ou o jogo fechando com erro da placa). Cada arquivo é copiado antes e \"Desfazer ultra\" volta tudo de uma vez.",
-    ok: "Aplicar ultra", none: "Todas as opções de qualidade já estão em ultra.",
+    tip: "Ultra no que é leve e aparece (texturas, árvores, partículas, água, iluminação); sombras, reflexos e o resto pesado ficam em alta para não derrubar o FPS.",
+    lead: "Sobe {n} opções de qualidade do jogo. As leves e que mais aparecem (texturas, árvores, partículas, água, iluminação) vão para ultra; as pesadas (sombras, reflexos, iluminação global, volumetria, cabelo, tesselação) ficam em alta e as sombras em ray tracing em média, para não derrubar o FPS. Nada que você já subiu é rebaixado.",
+    lowVram: "Sua placa tem menos de 10 GB de memória de vídeo: as texturas ficam em alta.",
+    impact: "Impacto: mais carga na GPU e mais memória de vídeo, bem menos que tudo em ultra. São opções experimentais. Cada arquivo é copiado antes e \"Desfazer ultra\" volta tudo de uma vez.",
+    ok: "Aplicar ultra", none: "As opções de qualidade já estão no nível do Qualidade ultra ou acima.",
     undoTitle: "Desfazer Qualidade ultra", undoLead: "Volta {n} opções ao valor de antes do ultra.", done: "Qualidade ultra aplicada ({n} opções)", undone: "Qualidade ultra desfeita",
     titleDef: "padrão do título",
+  },
+  vis: {
+    label: "Visual", names: { pretty: "Bonito", balanced: "Equilibrado", fast: "Rápido" },
+    tips: {
+      pretty: "Detalhe dos objetos e texturas de pessoas no padrão do jogo, nitidez 0,5 e upscaler em Qualidade.",
+      balanced: "Detalhe dos objetos um pouco menor, texturas de pessoas em alta, nitidez 0,5 e upscaler em Qualidade.",
+      fast: "Detalhe dos objetos menor, texturas de pessoas em alta, nitidez 0,3 e upscaler em Equilibrado: mais FPS.",
+    },
+    now: "É o visual de agora.",
+    title: "Aplicar visual {v}", lead: "Muda {n} opções para o visual {v}. Cada arquivo é copiado antes e \"Desfazer visual\" volta tudo de uma vez.",
+    ok: "Aplicar", none: "O visual {v} já está assim.",
+    skippedOne: "1 opção ficou de fora: não dá para gravar agora (é do kit ou está bloqueada).",
+    skippedN: "{k} opções ficaram de fora: não dá para gravar agora (são do kit ou estão bloqueadas).",
+    undo: "Desfazer visual", undoTitle: "Desfazer visual", undoLead: "Volta {n} opções ao valor de antes do visual.",
+    done: "Visual {v} aplicado ({n} opções)", undone: "Visual desfeito",
   },
   resNow: "O jogo abre em {v}", resTitle: "a do título (2160p no Series X, 1080p no Series S)", ultra: "ultrawide", superUltra: "super ultrawide",
   fixedPath: "Fixa do pacote: a build define sozinha.", tabs: "Grupos de opções", general: "Geral", reference: "Referência", atStart: "Ao abrir o jogo",
@@ -190,7 +221,7 @@ const EN: PageTxt = {
   },
   undoHint: "The file is copied first and \"Undo\" puts the whole file back.",
   profileNote: "Controlled by the profile.",
-  kitFree: "Performance tweak off: you choose here.", noUpscaler: "No effect with the upscaler off: pick DLSS, FSR, DittoSR or XeSS in the profile.",
+  kitFree: "Performance tweak off: you choose here.", noUpscaler: "No effect with the upscaler off: pick DLSS, FSR, DittoSR or XeSS as the upscaler.",
   noFgLibs: "Neither FSR nor DLSS is in the bin folder: without one of them frame generation and sharpening may have no effect. Install them in Components.",
   kitNote: { tweak: "Kit choice (performance tweak).", stream: "Kit choice (streaming budget). Profiles do not overwrite it once chosen.", console: "Kit choice (Series S or X console).", heap: "Kit choice (NVIDIA shader heap), also in PC Setup." },
   goTech: "Open Technologies",
@@ -198,6 +229,14 @@ const EN: PageTxt = {
   invalid: "Value outside what the game accepts", saved: "Saved: {o} = {v}", savedEnv: "Saved: {o} = {v} (takes effect at the next start)", restored: "Default restored", undone: "Undone",
   modifiedN: "{n} changed", pathPick: "Choose the folder",
   on: "On", off: "Off", auto: "Auto", dflt: "Default", mipSoft: "Soft",
+  autoNow: {
+    is: "Automatic: {v}",
+    byVal: {
+      "env:LARP_MESH_FOLD32=1": "Automatic: on for this card",
+      "env:LARP_XEFG_HUDLESS=fallback": "Automatic: fallback (interface kept out of generated frames)",
+      "env:LARP_ALLOCATOR=system": "Automatic: Windows allocator for this RAM",
+    },
+  },
   words: { low: "Low", medium: "Medium", high: "High", ultra: "Ultra", max: "Max", full: "Full", centered: "Centered", "screen edges": "Screen edges", windowed: "Windowed", borderless: "Borderless", classic: "Classic", modern: "Modern", custom: "Custom", new: "New", small: "Small", large: "Large", xlarge: "Extra large", boost: "Boost", below: "Below", normal: "Normal", all: "All", fast: "Fast", free: "Free", strong: "Strong", weak: "Weak", verify: "Verify", dynamic: "Dynamic", process: "Process", title: "Title", wheel: "Wheel", direct: "Direct", stick: "Stick", split: "Split", map: "Map", mini: "Mini", keys: "Keyboard", wall: "Rigid", blue: "Blue", red: "Red", amber: "Amber", magenta: "Magenta", white: "White",
     mnk: "Mouse and keyboard", pad: "Controller", xbox: "Xbox", playstation: "PlayStation", "series-x": "Series X", "series-s": "Series S",
     black: "Black", plum: "Plum", graphite: "Graphite", navy: "Navy", petrol: "Petrol", forest: "Forest", wine: "Wine", violet: "Violet", brown: "Brown", midnight: "Midnight",
@@ -216,11 +255,28 @@ const EN: PageTxt = {
   fps: { other: "Other", custom: "Other limit (1 to 1000)", apply: "Apply", envNote: "30, 40, 60, 120 and 240 are saved in the launcher; any other value (144, for example) goes as a start option. With frame generation the game's pacing tops out at 250 base FPS.", saved: "FPS limit: {v}" },
   ult: {
     btn: "Ultra quality", undo: "Undo ultra", title: "Apply Ultra quality",
-    lead: "Sets {n} game quality options to ultra (shadows, lighting, reflections, water, textures and more). These are experimental options: the effect was not measured in this build.",
-    impact: "Impact: more GPU load and more VRAM. FPS may drop, and 6 to 8 GB cards may run out of video memory (stutter, or the game closing with a graphics card error). Each file is copied first and \"Undo ultra\" puts everything back at once.",
-    ok: "Apply ultra", none: "Every quality option is already at ultra.",
+    tip: "Ultra on what is light and shows (textures, trees, particles, water, lighting); shadows, reflections and the other heavy ones stay on high so FPS does not drop.",
+    lead: "Raises {n} game quality options. The light ones that show the most (textures, trees, particles, water, lighting) go to ultra; the heavy ones (shadows, reflections, global illumination, volumetrics, hair, tessellation) stay on high and ray-traced shadows on medium, so FPS does not drop. Nothing you already raised is lowered.",
+    lowVram: "Your card has less than 10 GB of video memory: textures stay on high.",
+    impact: "Impact: more GPU load and more video memory, far less than everything on ultra. These are experimental options. Each file is copied first and \"Undo ultra\" puts everything back at once.",
+    ok: "Apply ultra", none: "The quality options are already at the Ultra quality level or above.",
     undoTitle: "Undo Ultra quality", undoLead: "Puts {n} options back to their value before ultra.", done: "Ultra quality applied ({n} options)", undone: "Ultra quality undone",
     titleDef: "game default",
+  },
+  vis: {
+    label: "Look", names: { pretty: "Pretty", balanced: "Balanced", fast: "Fast" },
+    tips: {
+      pretty: "Object detail and people textures at the game's default, sharpening 0.5 and the upscaler on Quality.",
+      balanced: "Slightly lower object detail, people textures on high, sharpening 0.5 and the upscaler on Quality.",
+      fast: "Lower object detail, people textures on high, sharpening 0.3 and the upscaler on Balanced: more FPS.",
+    },
+    now: "This is the current look.",
+    title: "Apply the {v} look", lead: "Changes {n} options to the {v} look. Each file is copied first and \"Undo look\" puts everything back at once.",
+    ok: "Apply", none: "The {v} look is already set.",
+    skippedOne: "1 option was left out: it cannot be written now (it belongs to the kit or is blocked).",
+    skippedN: "{k} options were left out: they cannot be written now (they belong to the kit or are blocked).",
+    undo: "Undo look", undoTitle: "Undo look", undoLead: "Puts {n} options back to their value before the look.",
+    done: "{v} look applied ({n} options)", undone: "Look undone",
   },
   resNow: "The game opens at {v}", resTitle: "the game's own (2160p on Series X, 1080p on Series S)", ultra: "ultrawide", superUltra: "super ultrawide",
   fixedPath: "Fixed by the package: the build sets it on its own.", tabs: "Option groups", general: "General", reference: "Reference", atStart: "At game start",
@@ -234,6 +290,7 @@ const TXT: Record<Lang, PageTxt> = { pt: PT, en: EN };
 const WARM_KEY = "shieldsix.opts.warmSeen";
 const READS = new Set(["settings.ini", "menu_style.ini", "controls.ini", "options.ini"]);
 const ULTRA_KEY = "shieldsix.opts.ultraIds";
+const VISUAL_KEY = "shieldsix.opts.visualBatch";
 const FPS_OPT = "options:frame_rate";
 const FPS_ENV = "env:LARP_FRAME_RATE";
 /** As escolhas que o launch.ps1 do pacote aceita no options.ini (o resto vai como variavel de abertura). */
@@ -247,7 +304,8 @@ const ESSENTIALS = ["settings:resolution", "menu:display_mode", "settings:upscal
 const DEF = "\u0000default";
 /** Observacao ate este tamanho fica embaixo do controle; maior vai para o "?". */
 const SHORT_NOTE = 72;
-/** As opcoes de qualidade do jogo (low/medium/high/ultra) que o "Qualidade ultra" sobe juntas. */
+/** As opcoes de qualidade do jogo (low/medium/high/ultra) que o "Qualidade ultra" sobe juntas, cada uma ate o
+ *  seu alvo (qualityPlan.ultraTarget: ultra no leve, alto no pesado). */
 const ULTRA_OPTS = OPTS.filter((o) => o.access === "write" && o.section === "experimental" && o.rule?.values?.join(",") === "low,medium,high,ultra");
 
 // ---------- abas e subsecoes ----------
@@ -413,8 +471,10 @@ type Ask =
   | { kind: "reset"; o: OptDef }
   | { kind: "undo"; o: OptDef; v: string | null }
   | { kind: "group"; name: string; ids: string[] }
-  | { kind: "ultra"; list: { o: OptDef; from: string | null }[] }
+  | { kind: "ultra"; list: { o: OptDef; from: string | null; to: Level }[]; low: boolean }
   | { kind: "ultraUndo"; ids: string[] }
+  | { kind: "visual"; key: VisualKey; list: { o: OptDef; from: string | null; to: string | null }[]; skipped: number }
+  | { kind: "visualUndo"; ids: string[] }
   | { kind: "quality"; o: OptDef; v: string };
 
 /** Por que esta opcao nao pode ser escrita agora (null: pode). */
@@ -429,7 +489,42 @@ function blocked(o: OptDef, s: OptionsStatus | null, x: PageTxt): string | null 
   return null;
 }
 
-function helpText(o: OptDef, lang: Lang, x: PageTxt, cur: string | null, showCur: boolean): string {
+/** O valor `cur` ja e o alvo de um visual (null = Padrao: sem escolha). */
+function atTarget(o: OptDef, cur: string | null | undefined, to: string | null): boolean {
+  return to === null ? chosen(o, cur) === null : sameValue(chosen(o, cur), to);
+}
+
+/** O que um visual muda agora: as opcoes que a tela grava (mesmos bloqueios das linhas) e fora do alvo;
+ *  `skipped` conta as que precisariam mudar e nao podem ser gravadas agora (kit, tweak ligado, bloqueio). */
+function visualPlan(key: VisualKey, s: OptionsStatus, x: PageTxt): { list: { o: OptDef; from: string | null; to: string | null }[]; skipped: number } {
+  const list: { o: OptDef; from: string | null; to: string | null }[] = [];
+  let skipped = 0;
+  for (const [id, to] of Object.entries(VISUAL[key])) {
+    const o = OPT_BY_ID.get(id);
+    if (!o) { skipped++; continue; }
+    const from = s.values[id]?.current ?? null;
+    if (atTarget(o, from, to)) continue;
+    let ok = canWrite(o, s) && !blocked(o, s, x);
+    if (ok && to !== null) {
+      const v = checkValue(o, to, s.builds ?? []);
+      const vals = offered(o, s).rule?.values;
+      ok = v !== null && (!vals?.length || vals.includes(v));
+    }
+    if (ok) list.push({ o, from, to }); else skipped++;
+  }
+  return { list, skipped };
+}
+
+/** O visual que bate com o estado de agora (so as opcoes que esta tela grava contam), ou null. */
+function visualNow(s: OptionsStatus): VisualKey | null {
+  return VISUAL_KEYS.find((k) => Object.entries(VISUAL[k]).every(([id, to]) => {
+    const o = OPT_BY_ID.get(id);
+    if (!o || (o.access !== "write" && !kitFree(o))) return true;
+    return atTarget(o, s.values[id]?.current, to);
+  })) ?? null;
+}
+
+function helpText(o: OptDef, lang: Lang, x: PageTxt, cur: string | null, showCur: boolean, auto: string | null = null): string {
   const h = x.help;
   const imp = [o.impact.quality && `${h.q}: ${tx(o.impact.quality, lang)}`, o.impact.performance && `${h.p}: ${tx(o.impact.performance, lang)}`, o.impact.latency && `${h.l}: ${tx(o.impact.latency, lang)}`].filter(Boolean).join("; ");
   const vals = o.rule?.values?.length ? o.rule.values.join(", ") : o.rule?.num ? rangeText(o.rule, lang) : o.rule?.keys ? x.keysHint : "";
@@ -439,7 +534,7 @@ function helpText(o: OptDef, lang: Lang, x: PageTxt, cur: string | null, showCur
   const c = chosen(o, cur);
   return [
     tx(o.desc, lang),
-    showCur ? `${x.current}: ${c !== null ? valLabel(c, x, false) : x.notSet} · ${x.def}: ${tx(o.def, lang)}` : `${x.def}: ${tx(o.def, lang)}`,
+    showCur ? `${x.current}: ${c !== null ? valLabel(c, x, false) : auto !== null ? autoText(o, auto, x) : x.notSet} · ${x.def}: ${tx(o.def, lang)}` : `${x.def}: ${tx(o.def, lang)}`,
     alias.length > 0 && `${x.alsoFrom}: ${alias.join("; ")}`,
     o.apply && `${h.apply}: ${tx(o.apply, lang)}`,
     imp && `${h.impact}: ${imp}`,
@@ -458,6 +553,12 @@ function matches(o: OptDef, q: string): boolean {
   const s = q.toLowerCase();
   const all = [o, ...(ALIAS[o.id] ?? []).map((id) => OPT_BY_ID.get(id)).filter((a): a is OptDef => !!a)];
   return all.some((a) => [a.label.pt, a.label.en, a.key, a.env ?? "", a.desc.pt, a.desc.en].some((t) => t.toLowerCase().includes(s)));
+}
+
+/** "Automático: ligado nesta placa": o valor que a abertura poe sozinha numa linha sem escolha (auto_value). */
+function autoText(o: OptDef, v: string, x: PageTxt): string {
+  const bool = (o.rule?.values ?? []).includes("0");
+  return x.autoNow.byVal[`${o.id}=${v}`] ?? tpl(x.autoNow.is, { v: valLabel(v, x, bool) });
 }
 
 /** Nome legivel de um valor do catalogo (off/on, 0/1 de liga-desliga, auto, default). */
@@ -481,7 +582,7 @@ function resName(v: string, x: PageTxt): { n: string; d: string } {
 /** `essentialsOnly`: so o topo "Essenciais" (com o Aplicar RECOMENDADAS), para o topo de Tecnologias. */
 export function LarpOptions({ essentialsOnly = false }: { essentialsOnly?: boolean } = {}) {
   const { lang } = useI18n();
-  const { toast, setTab, kitBusy, game, track, refreshKit, prefs, refreshPrefs } = useStore();
+  const { toast, setTab, kitBusy, game, track, refreshKit, prefs, refreshPrefs, info } = useStore();
   const rtMode: RtMode = prefs?.rt_mode ?? "auto";
   const x = TXT[lang];
   const [stRaw, setSt] = useState<OptionsStatus | null>(null);
@@ -600,10 +701,18 @@ export function LarpOptions({ essentialsOnly = false }: { essentialsOnly?: boole
     void run(o.id, () => api.optionsReset([o.id], "default"), x.restored, [{ id: o.id, op: "default" }]);
   };
   const batch = (key: string, changes: OptChange[], ok: string) => run(key, () => api.optionsApply(changes), ok, changes);
-  const [ultraIds, setUltraIds] = useState<string[]>(() => {
-    try { return JSON.parse(localStorage.getItem(ULTRA_KEY) ?? "[]") as string[]; } catch { return []; }
-  });
-  const keepUltra = (ids: string[]) => { setUltraIds(ids); if (ids.length) localStorage.setItem(ULTRA_KEY, JSON.stringify(ids)); else localStorage.removeItem(ULTRA_KEY); };
+  // o ultimo lote do "Qualidade ultra": id -> alvo gravado (o desfazer confere que cada um ainda esta no alvo)
+  const [ultraBatch, setUltraBatch] = useState<Record<string, string | null>>(() => parseBatch(localStorage.getItem(ULTRA_KEY)));
+  const keepUltra = (b: Record<string, string | null>) => {
+    setUltraBatch(b);
+    if (Object.keys(b).length) localStorage.setItem(ULTRA_KEY, JSON.stringify(b)); else localStorage.removeItem(ULTRA_KEY);
+  };
+  // o ultimo lote do seletor Visual (id -> alvo, null = Padrao), para o desfazer em lote
+  const [visualBatch, setVisualBatch] = useState<Record<string, string | null>>(() => parseBatch(localStorage.getItem(VISUAL_KEY)));
+  const keepVisual = (b: Record<string, string | null>) => {
+    setVisualBatch(b);
+    if (Object.keys(b).length) localStorage.setItem(VISUAL_KEY, JSON.stringify(b)); else localStorage.removeItem(VISUAL_KEY);
+  };
   const doAsk = async () => {
     if (!ask) return;
     const a = ask;
@@ -624,12 +733,21 @@ export function LarpOptions({ essentialsOnly = false }: { essentialsOnly?: boole
     else if (a.kind === "reset") await run(a.o.id, () => api.optionsReset([a.o.id], "default"), x.restored, [{ id: a.o.id, op: "default" }]);
     else if (a.kind === "undo") await run(a.o.id, () => api.optionsReset([a.o.id], "previous"), x.undone, [{ id: a.o.id, op: "previous" }]);
     else if (a.kind === "ultra") {
-      const ch = a.list.map((c) => ({ id: c.o.id, op: "set" as const, value: "ultra" }));
+      const ch = a.list.map((c) => ({ id: c.o.id, op: "set" as const, value: c.to }));
       // so guarda o lote se a escrita valeu
-      if (await run("ultra", () => api.optionsApply(ch), tpl(x.ult.done, { n: ch.length }), ch)) keepUltra(ch.map((c) => c.id));
+      if (await run("ultra", () => api.optionsApply(ch), tpl(x.ult.done, { n: ch.length }), ch)) keepUltra(Object.fromEntries(ch.map((c) => [c.id, c.value])));
     } else if (a.kind === "ultraUndo") {
       const ch = a.ids.map((id) => ({ id, op: "previous" as const }));
-      if (await run("ultra", () => api.optionsApply(ch), x.ult.undone, ch)) keepUltra([]);
+      if (await run("ultra", () => api.optionsApply(ch), x.ult.undone, ch)) keepUltra({});
+    } else if (a.kind === "visual") {
+      const ch: OptChange[] = a.list.map((c) => (c.to === null ? { id: c.o.id, op: "default" as const } : { id: c.o.id, op: "set" as const, value: c.to }));
+      const name = x.vis.names[a.key];
+      const left = a.skipped === 1 ? x.vis.skippedOne : a.skipped > 1 ? tpl(x.vis.skippedN, { k: a.skipped }) : "";
+      const msg = [tpl(x.vis.done, { v: name, n: ch.length }), left].filter(Boolean).join(". ");
+      if (await run("visual", () => api.optionsApply(ch), msg, ch)) keepVisual(Object.fromEntries(a.list.map((c) => [c.o.id, c.to])));
+    } else if (a.kind === "visualUndo") {
+      const ch = a.ids.map((id) => ({ id, op: "previous" as const }));
+      if (await run("visual", () => api.optionsApply(ch), x.vis.undone, ch)) keepVisual({});
     } else await run(`tab:${a.name}`, () => api.optionsReset(a.ids, "default"), x.restored, a.ids.map((id) => ({ id, op: "default" as const })));
   };
 
@@ -641,12 +759,50 @@ export function LarpOptions({ essentialsOnly = false }: { essentialsOnly?: boole
 
   const rowProps = { st: st!, x, lang, busy: busy !== null, onSet: setValue, onClear: clearValue, onAsk: setAsk, goTech, onBatch: batch, noFgLibs };
 
-  // "Qualidade ultra": predefinicao no cabecalho de Qualidade (Graficos); desfazer volta o lote inteiro
-  const ultraTodo = st ? ULTRA_OPTS.filter((o) => st.values[o.id]?.current !== "ultra") : [];
+  // "Qualidade ultra": predefinicao no cabecalho de Qualidade (Graficos), um alvo por opcao (o pesado em alto,
+  // texturas em alto com menos de 10 GB); so sobe o que esta abaixo do alvo. Desfazer volta o lote inteiro
+  const vramMb = info?.vram_mb ?? null;
+  const ultraTodo = st
+    ? ULTRA_OPTS.map((o) => ({ o, from: st.values[o.id]?.current ?? null, to: ultraTarget(o.key, vramMb) })).filter((c) => needsRaise(c.from, c.to))
+    : [];
   const ultraWhy = ULTRA_OPTS.length ? blocked(ULTRA_OPTS[0], st, x) : "";
-  const ultraUndoable = !!st && ultraIds.length > 0 && ultraIds.every((id) => st.values[id]?.undo && st.values[id]?.current === "ultra");
+  const ultraIds = Object.keys(ultraBatch);
+  const ultraUndoable = !!st && ultraIds.length > 0 && ultraIds.every((id) => st.values[id]?.undo && (st.values[id]?.current ?? null) === ultraBatch[id]);
+  // seletor "Visual": aplica pelo mesmo lote com desfazer; o que bate com o estado de agora fica destacado
+  const visNow = st ? visualNow(st) : null;
+  const visualIds = Object.keys(visualBatch);
+  const visualUndoable = !!st && visualIds.length > 0 && visualIds.every((id) => {
+    const o = OPT_BY_ID.get(id);
+    return !!o && !!st.values[id]?.undo && atTarget(o, st.values[id]?.current, visualBatch[id]);
+  });
+  const pickVisual = (k: VisualKey) => {
+    if (!st) return;
+    const p = visualPlan(k, st, x);
+    if (!p.list.length) {
+      toast(p.skipped === 1 ? x.vis.skippedOne : p.skipped > 1 ? tpl(x.vis.skippedN, { k: p.skipped }) : tpl(x.vis.none, { v: x.vis.names[k] }), p.skipped ? "warn" : "ok");
+      return;
+    }
+    setAsk({ kind: "visual", key: k, ...p });
+  };
   const ultraHead = (
     <span className="opt-preset">
+      <span className="opt-vis" role="group" aria-label={x.vis.label}>
+        <span className="opt-vis-l"><Eye size={12} aria-hidden />{x.vis.label}</span>
+        {VISUAL_KEYS.map((k) => (
+          <button
+            key={k} type="button" className={`opt-pbtn${visNow === k ? " on" : ""}`} aria-pressed={visNow === k}
+            disabled={!!ultraWhy || !!busy} title={ultraWhy || (visNow === k ? `${x.vis.tips[k]} ${x.vis.now}` : x.vis.tips[k])}
+            onClick={() => pickVisual(k)}
+          >
+            {x.vis.names[k]}
+          </button>
+        ))}
+      </span>
+      {visualUndoable && (
+        <button type="button" className="opt-pbtn" disabled={!!ultraWhy || !!busy} onClick={() => setAsk({ kind: "visualUndo", ids: visualIds })}>
+          <Undo2 size={12} aria-hidden />{x.vis.undo}
+        </button>
+      )}
       {ultraUndoable && (
         <button type="button" className="opt-pbtn" disabled={!!ultraWhy || !!busy} onClick={() => setAsk({ kind: "ultraUndo", ids: ultraIds })}>
           <Undo2 size={12} aria-hidden />{x.ult.undo}
@@ -654,8 +810,8 @@ export function LarpOptions({ essentialsOnly = false }: { essentialsOnly?: boole
       )}
       <button
         type="button" className="opt-pbtn" disabled={!!ultraWhy || !!busy || !ultraTodo.length}
-        title={ultraWhy || (!ultraTodo.length ? x.ult.none : undefined)}
-        onClick={() => setAsk({ kind: "ultra", list: ultraTodo.map((o) => ({ o, from: st?.values[o.id]?.current ?? null })) })}
+        title={ultraWhy || (!ultraTodo.length ? x.ult.none : x.ult.tip)}
+        onClick={() => setAsk({ kind: "ultra", list: ultraTodo, low: lowVram(vramMb) })}
       >
         <Sparkles size={12} aria-hidden />{x.ult.btn}
       </button>
@@ -695,10 +851,11 @@ export function LarpOptions({ essentialsOnly = false }: { essentialsOnly?: boole
   const askModal = ask ? (
     <Modal
       title={ask.kind === "lower" ? x.lowerTitle : ask.kind === "profile" ? x.prof.title : ask.kind === "reset" ? x.resetOneTitle : ask.kind === "undo" ? x.undoTitle
-        : ask.kind === "ultra" ? x.ult.title : ask.kind === "ultraUndo" ? x.ult.undoTitle : ask.kind === "quality" ? x.ess.qTitle : x.resetGroupTitle}
+        : ask.kind === "ultra" ? x.ult.title : ask.kind === "ultraUndo" ? x.ult.undoTitle : ask.kind === "visual" ? tpl(x.vis.title, { v: x.vis.names[ask.key] })
+        : ask.kind === "visualUndo" ? x.vis.undoTitle : ask.kind === "quality" ? x.ess.qTitle : x.resetGroupTitle}
       onClose={() => setAsk(null)}
       onConfirm={() => void doAsk()}
-      confirmLabel={ask.kind === "quality" ? x.ess.qOk : ask.kind === "lower" ? x.lowerOk : ask.kind === "profile" ? x.prof.ok : ask.kind === "undo" || ask.kind === "ultraUndo" ? x.undo : ask.kind === "ultra" ? x.ult.ok : x.reset}
+      confirmLabel={ask.kind === "quality" ? x.ess.qOk : ask.kind === "lower" ? x.lowerOk : ask.kind === "profile" ? x.prof.ok : ask.kind === "undo" || ask.kind === "ultraUndo" || ask.kind === "visualUndo" ? x.undo : ask.kind === "ultra" ? x.ult.ok : ask.kind === "visual" ? x.vis.ok : x.reset}
       tone={ask.kind === "lower" || ask.kind === "ultra" ? "warn" : "normal"}
       enterConfirms
     >
@@ -711,16 +868,32 @@ export function LarpOptions({ essentialsOnly = false }: { essentialsOnly?: boole
         {ask.kind === "group" && tpl(x.resetGroupLead, { n: ask.ids.length, g: ask.name })}
         {ask.kind === "ultra" && tpl(x.ult.lead, { n: ask.list.length })}
         {ask.kind === "ultraUndo" && tpl(x.ult.undoLead, { n: ask.ids.length })}
+        {ask.kind === "visual" && tpl(x.vis.lead, { n: ask.list.length, v: x.vis.names[ask.key] })}
+        {ask.kind === "visualUndo" && tpl(x.vis.undoLead, { n: ask.ids.length })}
         {ask.kind === "quality" && tpl(x.ess.qLead, { v: valLabel(ask.v, x, false) })}
       </p>
       {ask.kind === "ultra" && (
         <>
+          {ask.low && <p>{x.ult.lowVram}</p>}
           <p className="opts-lat">{x.ult.impact}</p>
           <ul className="opt-changes">
-            {ask.list.map(({ o, from }) => (
+            {ask.list.map(({ o, from, to }) => (
               <li key={o.id}>
                 <span>{label(o)}</span>
-                <span className="opt-chg"><i>{from === null || from === "default" ? x.ult.titleDef : valLabel(from, x, false)}</i> <ArrowRight size={11} aria-hidden /> <b>{valLabel("ultra", x, false)}</b></span>
+                <span className="opt-chg"><i>{from === null || from === "default" ? x.ult.titleDef : valLabel(from, x, false)}</i> <ArrowRight size={11} aria-hidden /> <b>{valLabel(to, x, false)}</b></span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {ask.kind === "visual" && (
+        <>
+          {ask.skipped > 0 && <p className="opts-lat">{ask.skipped === 1 ? x.vis.skippedOne : tpl(x.vis.skippedN, { k: ask.skipped })}</p>}
+          <ul className="opt-changes">
+            {ask.list.map(({ o, from, to }) => (
+              <li key={o.id}>
+                <span>{label(o)}</span>
+                <span className="opt-chg"><i>{chosen(o, from) === null ? x.ult.titleDef : valLabel(from as string, x, false)}</i> <ArrowRight size={11} aria-hidden /> <b>{to === null ? x.ult.titleDef : valLabel(to, x, false)}</b></span>
               </li>
             ))}
           </ul>
@@ -891,6 +1064,8 @@ function Marker({ o, x, lang, hideRestart }: { o: OptDef; x: PageTxt; lang: Lang
 function OptRow({ o, st, x, lang, busy, onSet, onClear, onAsk, goTech, hideRestart, kitLine, noFgLibs }: { o: OptDef; hideRestart: boolean; kitLine?: string } & RowProps) {
   const val = st.values[o.id];
   const cur = val?.current ?? null;
+  // sem escolha do jogador: o que a abertura poe sozinha (placa, RAM, build); a linha mostra isso e nao "Padrão"
+  const auto = chosen(o, cur) === null ? val?.auto_value ?? null : null;
   // a escolha do tweak do kit: grava como as outras com o tweak desligado
   const free = canWrite(o, st);
   const why = free ? blocked(o, st, x) : null;
@@ -907,7 +1082,8 @@ function OptRow({ o, st, x, lang, busy, onSet, onClear, onAsk, goTech, hideResta
   else if (o.access === "kit" && o.link) lines.push(<span key="k">{x.kitNote[o.link]}{goTech && <> <button type="button" className="opt-link" onClick={goTech}>{x.goTech}<ArrowRight size={12} aria-hidden /></button></>}</span>);
   const under = !lines.length ? extra.filter((s) => s.length <= SHORT_NOTE).slice(0, 1) : [];
   under.forEach((s, i) => lines.push(<span key={`o${i}`}>{s}</span>));
-  const help = [helpText(o, lang, x, cur, showCur), ...extra.filter((s) => !under.includes(s))].join("\n\n");
+  if (auto !== null && free) lines.push(<span key="auto" className="opt-auto"><Sparkles size={12} aria-hidden />{autoText(o, auto, x)}</span>);
+  const help = [helpText(o, lang, x, cur, showCur, auto), ...extra.filter((s) => !under.includes(s))].join("\n\n");
   return (
     <div className={`opt-row${mod ? " mod" : ""}${!free ? " ro" : ""}`}>
       <div className="opt-l">
@@ -926,7 +1102,7 @@ function OptRow({ o, st, x, lang, busy, onSet, onClear, onAsk, goTech, hideResta
       </div>
       <div className="opt-c" title={why || undefined}>
         {free
-          ? <Control o={offered(o, st)} cur={cur} disabled={!!why || busy} x={x} lang={lang} onSet={(v) => onSet(o, v)} onClear={() => onClear(o)} />
+          ? <Control o={offered(o, st)} cur={cur} auto={auto} disabled={!!why || busy} x={x} lang={lang} onSet={(v) => onSet(o, v)} onClear={() => onClear(o)} />
           : <ReadOnly o={o} cur={cur} x={x} st={st} lang={lang} />}
       </div>
       {lines.length > 0 && <div className="opt-sub">{lines}</div>}
@@ -1135,8 +1311,8 @@ function ResBlock({ o, st, x, lang, busy, onSet, onClear }: { o: OptDef } & RowP
 
 /** Todo controle mostra o valor que vale: o escolhido, ou sem escolha o padrao do LARP (marcado com o
  *  ponto de "padrão") quando ele e um dos valores; senao uma escolha "Padrão" propria, que tira a linha. */
-function Control({ o, cur, disabled, x, lang, onSet, onClear }: {
-  o: OptDef; cur: string | null; disabled: boolean; x: PageTxt; lang: Lang; onSet: (v: string) => void; onClear: () => void;
+function Control({ o, cur, auto = null, disabled, x, lang, onSet, onClear }: {
+  o: OptDef; cur: string | null; auto?: string | null; disabled: boolean; x: PageTxt; lang: Lang; onSet: (v: string) => void; onClear: () => void;
 }) {
   const r = o.rule ?? {};
   const vals = r.values ?? [];
@@ -1147,7 +1323,10 @@ function Control({ o, cur, disabled, x, lang, onSet, onClear }: {
   const [draft, setDraft] = useState(set ?? "");
   useEffect(() => { setDraft(set ?? ""); }, [set]);
   const [slide, setSlide] = useState<number | null>(null);
-  const pick = (v: string) => { if (v === DEF) onClear(); else if (v !== set) onSet(v); };
+  // sem escolha, o valor que vale na abertura: o automatico (quando e um dos valores) antes do padrao do LARP
+  const live = set ?? (auto !== null && (r.values ?? []).includes(auto) ? auto : null);
+  // clicar no valor que ja vale (o escolhido, ou o automatico) nao grava: o automatico segue a placa/RAM
+  const pick = (v: string) => { if (v === DEF) onClear(); else if (v !== live) onSet(v); };
 
   // so valores: pilulas, controle deslizante de passos ou lista
   if (vals.length && !r.num) {
@@ -1160,16 +1339,16 @@ function Control({ o, cur, disabled, x, lang, onSet, onClear }: {
     if (o.ui === "slider" && vals.length > 5) {
       // passos do catalogo em ordem numerica ("off" antes); grava ao soltar
       const steps = [...vals].sort((a, b) => (Number.isFinite(Number(a)) ? Number(a) : -Infinity) - (Number.isFinite(Number(b)) ? Number(b) : -Infinity));
-      const base = set !== null ? steps.indexOf(set) : dv !== null ? steps.indexOf(dv) : -1;
+      const base = live !== null ? steps.indexOf(live) : dv !== null ? steps.indexOf(dv) : -1;
       const idx = slide ?? base;
       const commit = () => {
         if (slide === null) return;
         const v = steps[slide];
         setSlide(null);
-        if (v !== (set ?? dv)) onSet(v);
+        if (v !== (live ?? dv)) onSet(v);
       };
       const shownV = idx >= 0 ? steps[idx] : null;
-      const isDef = slide === null && set === null;
+      const isDef = slide === null && live === null;
       return (
         <div className="opt-slide">
           <input
@@ -1195,7 +1374,7 @@ function Control({ o, cur, disabled, x, lang, onSet, onClear }: {
     // ate 5 escolhas curtas: pilulas (quebram em duas linhas se a coluna for estreita); senao a lista
     const chars = pills.reduce((n, p) => n + p.l.length, 0);
     if (known && pills.length <= 5 && chars + pills.length * 3 <= 44) {
-      return <Pills label={tx(o.label, lang)} defLabel={x.defMark} disabled={disabled} value={set ?? dv ?? DEF} options={pills} onPick={pick} />;
+      return <Pills label={tx(o.label, lang)} defLabel={x.defMark} disabled={disabled} value={live ?? dv ?? DEF} options={pills} onPick={pick} />;
     }
     const res = o.id === "env:LARP_NATIVE_OUTPUT" || o.id === "env:LARP_NATIVE_SIZE";
     const items = vals.map((v) => ({
@@ -1210,7 +1389,7 @@ function Control({ o, cur, disabled, x, lang, onSet, onClear }: {
     ];
     return (
       <fieldset className="opt-fs" disabled={disabled}>
-        <Dropdown items={list} value={!known ? RAW : set ?? dv ?? DEF} label={tx(o.label, lang)} onChange={(v) => { if (v !== RAW) pick(v); }} />
+        <Dropdown items={list} value={!known ? RAW : live ?? dv ?? DEF} label={tx(o.label, lang)} onChange={(v) => { if (v !== RAW) pick(v); }} />
       </fieldset>
     );
   }

@@ -32,6 +32,8 @@ pub struct CacheInfo {
     pub exists: bool,
     pub bytes: u64,
     pub files: u64,
+    /// Earlier games left a list of pipelines: "Preparar shaders" has something to make.
+    pub list: bool,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -201,7 +203,7 @@ pub fn cache_info(cache: &Path) -> CacheInfo {
             files += f;
         }
     }
-    CacheInfo { dir: short(cache), exists: cache.is_dir(), bytes, files }
+    CacheInfo { dir: short(cache), exists: cache.is_dir(), bytes, files, list: crate::game::has_pipeline_list(cache) }
 }
 
 /// Apaga o conteudo de cache\shaders e cache\pipelines. As pastas ficam (o larp as recria de qualquer
@@ -297,6 +299,22 @@ pub async fn shader_cache_clear(app: AppHandle) -> Result<CacheClear, String> {
             let _ = app.emit("kit-output", Line { action: "shader_cache", line: line.to_string() });
         }
         Ok(r)
+    })
+    .await
+}
+
+// ------------------------------------------------------------------ preparar shaders
+
+/// Ferramentas' "Preparar shaders" ([`crate::game::prepare_shaders`]): the game opens on its loading
+/// screen, makes the shaders earlier games used and closes by itself.
+#[tauri::command]
+pub async fn shader_prepare(app: AppHandle) -> Result<crate::game::ShaderPrep, String> {
+    blocking(move || {
+        let l = current()?;
+        let say = |line: String| {
+            let _ = app.emit("kit-output", Line { action: "shader_prepare", line });
+        };
+        crate::game::prepare_shaders(&l, &say)
     })
     .await
 }

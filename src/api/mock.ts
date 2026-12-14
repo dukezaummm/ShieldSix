@@ -807,7 +807,7 @@ const handlers: Handlers = {
   async shader_cache_info() {
     await wait(120);
     const bytes = mockShaderCache;
-    return { dir: `${state.prefs.larp_dir ?? "C:\\Jogos\\Larp"}\\cache`, exists: true, bytes, files: bytes ? 41_230 : 0 };
+    return { dir: `${state.prefs.larp_dir ?? "C:\\Jogos\\Larp"}\\cache`, exists: true, bytes, files: bytes ? 41_230 : 0, list: bytes > 0 };
   },
   async saves_status() { await wait(120); return mockSavesStatus(state.prefs.save_backup !== false); },
   async saves_restore({ id }) { await wait(500); return mockSavesRestore(id, state.running); },
@@ -835,6 +835,14 @@ const handlers: Handlers = {
     const out = await stream("shader_cache", ["shaders: limpo", "pipelines: limpo"]);
     mockShaderCache = 0;
     return { ok: true, freed, files: freed ? 41_230 : 0, failed: 0, output: out };
+  },
+  // ?mock=prepfail: a janela do jogo fechada antes do fim
+  async shader_prepare() {
+    if (state.running) throw "Feche o jogo antes de preparar os shaders.";
+    if (!mockShaderCache) return { state: "no_list" as const, secs: 0, made: null };
+    const fail = mockFlag("prepfail");
+    await stream("shader_prepare", ["Preparando os shaders: a janela do jogo abre e fecha sozinha no fim.", fail ? "A preparação não terminou: o jogo fechou antes do fim." : "Shaders preparados em 94 s (12480 pipelines)."]);
+    return fail ? { state: "unfinished" as const, secs: 31, made: null } : { state: "done" as const, secs: 94, made: 12_480 };
   },
   async kit_bundle_info() {
     await wait(60);
@@ -931,11 +939,14 @@ const handlers: Handlers = {
     // ?mock=launcher-fail = busca falhou (como o backend manda: error sempre null, motivo em error_code)
     if (configured && mockFlag("launcher-fail")) {
       return { configured, current: "0.4.0", available: null, checked_at: new Date().toISOString(), error: null,
-        error_code: "offline", error_detail: "error sending request for url (mock)" };
+        error_code: "offline", error_detail: "error sending request for url (mock)", portable: mockFlag("portable") };
     }
-    return { configured, current: "0.4.0", available, checked_at: new Date().toISOString(), error: null, error_code: null, error_detail: null };
+    // ?mock=portable = copia portatil (zip): "Baixar nova versao" abre a pagina da release
+    return { configured, current: "0.4.0", available, checked_at: new Date().toISOString(), error: null, error_code: null, error_detail: null, portable: mockFlag("portable") };
   },
   async launcher_update_install() {
+    // portatil: o app de verdade so abre a pagina de download da release mais recente
+    if (mockFlag("portable")) { window.open("https://github.com/dukezaummm/ShieldSix/releases/latest", "_blank"); return null; }
     if (state.running) throw "Feche o jogo (larp.exe) antes de atualizar o launcher.";
     const total = 9_400_000;
     for (let i = 1; i <= 25; i++) {

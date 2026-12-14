@@ -14,8 +14,12 @@
      Com -Local a build sai com createUpdaterArtifacts desligado (--config): sem chave, sem .sig.
   3. Escreve src-tauri\target\release\bundle\nsis\latest.json com a assinatura do .sig e o
      <instalador>.sha256 (formato do sha256sum).
+  3b. Gera a copia portatil ShieldSix_<versao>_x64-portatil.zip (+ .sha256) em bundle\nsis: shieldsix.exe,
+     resources\kit e resources\larp (os mesmos arquivos que o instalador leva, tauri.conf.json
+     bundle.resources) e portatil.txt (scripts\portatil.txt), o marcador que o launcher le
+     (launcher::is_portable: atualiza pela pagina da release, sem instalador). O latest.json nao muda.
   4. Com -Upload, cria a release vX.Y.Z como RASCUNHO (gh), sobe instalador, .sig, .sha256,
-     latest.json, release\mods.json e os zips do catalogo que apontam para esta tag, e so no fim
+     latest.json, o zip portatil e o .sha256 dele, release\mods.json e os zips do catalogo que apontam para esta tag, e so no fim
      libera a release como Latest (sem janela em que latest.json/mods.json dao 404).
      Notas (-Notes/-NotesFile) sao obrigatorias fora do -Local.
 
@@ -79,6 +83,47 @@ $bundle = Join-Path $targetDir "release\bundle\nsis"
 
 $kitDirRes = Join-Path $root "src-tauri\resources\kit"
 $bundleKit = Join-Path $PSScriptRoot "bundle-kit.ps1"
+# Copia portatil: o exe da build, os recursos como o instalador leva (bundle.resources: so os arquivos
+# do primeiro nivel de cada pasta, como o glob "pasta/*") e o marcador portatil.txt. Fora do fluxo NSIS.
+function New-PortableZip {
+  $exe = Join-Path $targetDir "release\shieldsix.exe"
+  if (-not (Test-Path -LiteralPath $exe)) { throw "Falta $exe para a copia portatil (a build rodou?)." }
+  $mark = Join-Path $PSScriptRoot "portatil.txt"
+  if (-not (Test-Path -LiteralPath $mark)) { throw "Falta scripts\portatil.txt (o marcador da copia portatil)." }
+  $zipName = "${product}_${version}_x64-portatil.zip"
+  $zipPath = Join-Path $bundle $zipName
+  Remove-Item -LiteralPath $zipPath -ErrorAction SilentlyContinue
+  Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+  $zip = [IO.Compression.ZipFile]::Open($zipPath, [IO.Compression.ZipArchiveMode]::Create)
+  try {
+    $add = {
+      param($src, $name)
+      # zips (kit, payload) ja vem comprimidos: guardados como estao
+      $lvl = if ($src -like '*.zip') { [IO.Compression.CompressionLevel]::NoCompression } else { [IO.Compression.CompressionLevel]::Optimal }
+      $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $src, $name, $lvl)
+    }
+    & $add $exe "shieldsix.exe"
+    & $add $mark "portatil.txt"
+    $n = 0
+    foreach ($r in @($cfg.bundle.resources)) {
+      $rel = ([string]$r) -replace '/', '\'
+      if ($rel -notmatch '^(.+)\\\*$') { throw "Recurso do bundle fora do formato pasta/* ($r): ajuste New-PortableZip." }
+      $dir = Join-Path $root ("src-tauri\" + $Matches[1])
+      foreach ($f in @(Get-ChildItem -LiteralPath $dir -File -ErrorAction SilentlyContinue)) {
+        & $add $f.FullName (($Matches[1] -replace '\\', '/') + "/" + $f.Name)
+        $n++
+      }
+    }
+  } finally {
+    $zip.Dispose()
+  }
+  $h = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+  $sha = "$zipPath.sha256"
+  [IO.File]::WriteAllText($sha, "$h  $zipName`n", (New-Object Text.ASCIIEncoding))
+  Write-Host ("Copia portatil: {0} ({1:N1} MB, {2} recurso(s)), SHA-256 {3}" -f $zipName, ((Get-Item -LiteralPath $zipPath).Length / 1MB), $n, $h)
+  return @($zipPath, $sha)
+}
+
 function Get-KitZips { @(Get-ChildItem -LiteralPath $kitDirRes -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'duke-kit*.zip' }) }
 
 if (-not $SkipBuild) {
@@ -151,6 +196,7 @@ if ($Local) {
   if (-not $setup) { throw "Instalador ${product}_${version}_*-setup.exe nao encontrado em bundle\nsis." }
   Write-Host "Instalador local (sem assinatura do atualizador, nada publicado): $($setup.FullName)"
   Write-Host ("  {0:N1} MB" -f ($setup.Length / 1MB))
+  $null = New-PortableZip
   return
 }
 
@@ -214,6 +260,8 @@ $shaPath = "$($setup.FullName).sha256"
 $setupHash = (Get-FileHash -LiteralPath $setup.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText($shaPath, "$setupHash  $asset`n", (New-Object Text.ASCIIEncoding))
 Write-Host "SHA-256 do instalador: $setupHash ($([IO.Path]::GetFileName($shaPath)))"
+# copia portatil (zip) ao lado do instalador; o latest.json continua so com o instalador
+$portable = New-PortableZip
 
 # catalogo de mods: o launcher le releases/latest/download/mods.json, entao toda release que vira Latest
 # leva o mods.json; os zips que ele aponta para ESTA tag sobem junto (os de tags antigas ficam la)
@@ -238,7 +286,7 @@ Write-Host "Instalador: $($setup.Name)  ($([math]::Round($setup.Length / 1MB, 1)
 
 if ($Upload) {
   if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw "gh (GitHub CLI) nao encontrado: suba os arquivos pela pagina da release." }
-  $files = @($setup.FullName, $sigFile, $shaPath, $latestPath)
+  $files = @($setup.FullName, $sigFile, $shaPath, $latestPath) + $portable
   if (Test-Path -LiteralPath $modsJson) { $files += $modsJson }
   $files += $modAssets
   & gh release view $tag --repo $Repo *> $null
@@ -257,7 +305,7 @@ if ($Upload) {
   if ($LASTEXITCODE -ne 0) { throw "gh release edit --draft=false --latest falhou: libere a release $tag pela pagina." }
   Write-Host "Release $tag publicada (Latest) em https://github.com/$Repo/releases/tag/$tag"
 } else {
-  $names = @($setup.Name, "$($setup.Name).sig", "$($setup.Name).sha256", "latest.json")
+  $names = @($setup.Name, "$($setup.Name).sig", "$($setup.Name).sha256", "latest.json") + @($portable | ForEach-Object { [IO.Path]::GetFileName($_) })
   if (Test-Path -LiteralPath $modsJson) { $names += "release\mods.json" }
   $names += @($modAssets | ForEach-Object { "release\" + [IO.Path]::GetFileName($_) })
   Write-Host "Suba para a release $tag do GitHub (como rascunho, e so libere no fim): $($names -join ', ') (ou rode de novo com -Upload)."

@@ -5,6 +5,64 @@ aponta a sua cópia do jogo; nada mais. Ele abre o jogo com o perfil certo para 
 desempenho de cada sessão e cuida dos componentes de imagem (XeSS, XeLL, DLSS, OptiScaler) e dos mods opcionais,
 que também vêm dentro do instalador.
 
+## O que ele faz
+
+- **Escolhe por você.** Lê a sua placa de vídeo, a memória da placa e a RAM e recomenda o perfil, o heap de shaders
+  e o console certos para o seu PC. Um clique em **Aplicar recomendadas** e pronto.
+- **Qualidade ultra otimizada.** Um botão sobe as opções de imagem de uma vez, deixando só o que pesa demais um
+  nível abaixo de ultra. Dá para desfazer com outro clique.
+- **Visual do seu jeito.** Seletor **Bonito**, **Equilibrado** ou **Rápido**, que ajusta detalhe, nitidez e
+  upscaler juntos.
+- **Ajustes automáticos por placa.** O que depende do hardware o launcher liga sozinho a cada abertura, e a tela
+  Opções mostra cada um marcado como **Automático**.
+- **Sem travadas de shader.** Os shaders do mundo são preparados na tela de carregamento, e **Preparar shaders**
+  compila tudo sem entrar no jogo (ótimo depois de atualizar o driver).
+- **Desempenho medido de verdade.** Cada sessão vira um relatório com FPS médio, 1% low, travadas, latência e
+  memória da placa, lido do próprio jogo. Compare sessões e testes lado a lado.
+- **Cofre e backups.** Guarda uma cópia dos seus ajustes para restaurar em outro PC, e todo arquivo trocado fica
+  guardado antes.
+- **Tudo dentro do instalador.** Componentes de imagem (XeSS, XeLL, DLSS, OptiScaler) e mods opcionais vêm junto,
+  conferidos por SHA-256. Remover um mod devolve a pasta do jogo como estava.
+- **Atualização assinada.** O launcher avisa da versão nova e confere a assinatura do download antes de instalar.
+- **Privacidade.** Relatório de bug e feedback só saem quando você clica em enviar, sem seu nome nem suas pastas. O
+  relatório de erro do jogo também não leva nada disso e pode ser desligado na tela Sobre.
+- **Versão portátil.** Um zip para usar sem instalar, com os mesmos recursos.
+
+## Telas
+
+**Início:** um botão para jogar, com o perfil e a placa reconhecidos.
+
+![Tela inicial com o botão Jogar](docs/telas/inicio.png)
+
+**Tecnologias:** perfis de imagem, geração de quadros e latência, com o recomendado para a sua placa em destaque.
+
+![Tela Tecnologias com os perfis](docs/telas/tecnologias.png)
+
+**Opções do jogo:** a seção Qualidade com o seletor Visual e o botão Qualidade ultra.
+
+![Opções do jogo na seção Qualidade](docs/telas/opcoes-qualidade.png)
+
+**Desempenho:** o relatório de cada sessão, com FPS ao longo da partida, travadas e latência.
+
+![Relatório de desempenho de uma sessão](docs/telas/desempenho.png)
+
+**Testes:** compara opções no seu processador e aponta a vencedora com os seus números.
+
+![Tela Testes com a comparação entre opções](docs/telas/testes.png)
+
+**Kit:** ferramentas de diagnóstico, Preparar shaders e o cofre dos seus ajustes.
+
+![Tela Kit com ferramentas e cofre](docs/telas/kit-ferramentas.png)
+
+**Mods:** instale, atualize ou remova com um clique.
+
+![Tela Mods com o catálogo](docs/telas/mods.png)
+
+## Em breve
+
+O launcher vai ler o registro de cada sessão e se ajustar sozinho ao seu PC, preparar os shaders sozinho e medir
+cada versão.
+
 ## Requisitos
 
 - Windows 10 ou 11, 64 bits (x64).
@@ -32,6 +90,18 @@ que também vêm dentro do instalador.
    (com consentimento), ajusta o heap da NVIDIA e oferece trazer saves e cache de outra instalação (a pasta antiga só
    é lida, nada nela é apagado).
 5. Desinstalar o ShieldSix apaga só os arquivos da build e do programa: saves, cache, logs e ajustes ficam.
+
+### Versão portátil (zip)
+
+A mesma release traz `ShieldSix_<versão>_x64-portatil.zip` (com o `.sha256` ao lado), para usar sem instalar:
+
+1. Extraia o zip numa pasta própria, fora de Arquivos de Programas (por exemplo `C:\Jogos\ShieldSix`).
+2. Abra o `shieldsix.exe`. Precisa do WebView2 do Windows (já vem no Windows 11; no Windows 10, instale o Microsoft
+   Edge WebView2 Runtime se o launcher não abrir).
+3. A build do jogo fica na subpasta `game`, ao lado do `shieldsix.exe`; os ajustes ficam em
+   `%LOCALAPPDATA%\ShieldSix`, como na versão instalada.
+4. Para atualizar, o launcher avisa da versão nova e abre a página de download: baixe o zip novo e extraia por cima
+   da mesma pasta. O arquivo `portatil.txt` é o que marca a cópia como portátil: não apague.
 
 ### Aviso do SmartScreen
 

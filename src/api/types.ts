@@ -416,6 +416,8 @@ export type LauncherRelease = { version: string; notes: string | null; date: str
 export type LauncherUpdate = {
   configured: boolean; current: string; available: LauncherRelease | null; checked_at: string; error: string | null;
   error_code?: "offline" | "unavailable" | null; error_detail?: string | null;
+  /** Copia portatil (zip): a versao nova e baixada pela pagina da release, sem instalador. */
+  portable: boolean;
 };
 export type LauncherProgress = { bytes: number; total: number };
 
@@ -517,7 +519,7 @@ export type ModResult = ActionResult & {
 };
 
 // ---------- eventos ----------
-export type KitOutputEvent = { action: KitAction | "profile" | "tweak" | "stream-budget" | "console" | "heap" | "update" | "vault" | "kit_install" | "zip_logs" | "shader_cache"; line: string };
+export type KitOutputEvent = { action: KitAction | "profile" | "tweak" | "stream-budget" | "console" | "heap" | "update" | "vault" | "kit_install" | "zip_logs" | "shader_cache" | "shader_prepare"; line: string };
 
 /** A build do ShieldSix (nativa do kit) para este LARP (native_available). Compatibilidade pela VERSAO
  *  da pasta (BUILD.txt + arquivos-chave), nunca pelo hash do exe. ok = entra no proximo perfil aplicado. */
@@ -654,7 +656,8 @@ export type PdfExported = { path: string; bytes: number };
 
 // ---------- Opcoes do LARP (options.rs) ----------
 export type OptTxt = { pt: string; en: string };
-export type OptVal = { current: string | null; modified: boolean; undo: boolean; undo_value: string | null };
+/** `auto_value`: sem escolha do jogador, o valor que o launcher passa sozinho na proxima abertura (null: nenhum). */
+export type OptVal = { current: string | null; modified: boolean; undo: boolean; undo_value: string | null; auto_value?: string | null };
 /** Uma mudanca de um lote: "set" com value, "default" (padrao do LARP) ou "previous" (desfazer). */
 export type OptChange = { id: string; op: "set"; value: string } | { id: string; op: "default" | "previous" };
 
@@ -882,6 +885,8 @@ export type Commands = {
   shader_cache_info: { args: NoArgs; ret: ShaderCacheInfo };
   /** Apaga o conteudo de cache\shaders e cache\pipelines (jogo fechado; dstorage e images ficam). */
   shader_cache_clear: { args: NoArgs; ret: ShaderCacheClear };
+  /** Ferramentas > Preparar shaders: o jogo abre so para compilar os shaders ja usados e fecha sozinho. Espera fechar. */
+  shader_prepare: { args: NoArgs; ret: ShaderPrep };
   /** Backups dos saves (%LOCALAPPDATA%\ShieldSix\saves-backup), o mais novo primeiro. */
   saves_status: { args: NoArgs; ret: SavesStatus };
   /** Restaura um backup (jogo fechado); antes copia os saves atuais. Devolve esse backup previo. */
@@ -923,7 +928,10 @@ export type Backend = {
 
 /** Kit > Ferramentas: zip de logs do `larp zip-logs` e limpeza do cache de shaders. */
 export type ZipLogs = { ok: boolean; zip: string | null; kb: number | null; files: number; output: string };
-export type ShaderCacheInfo = { dir: string; exists: boolean; bytes: number; files: number };
+/** list: partidas anteriores deixaram a lista de shaders que "Preparar shaders" compila. */
+export type ShaderCacheInfo = { dir: string; exists: boolean; bytes: number; files: number; list: boolean };
+/** done: compilou e fechou sozinho; no_list: nenhuma partida ainda (nada abriu); unfinished: fechou antes do fim. */
+export type ShaderPrep = { state: "done" | "no_list" | "unfinished"; secs: number; made: number | null };
 export type ShaderCacheClear = { ok: boolean; freed: number; files: number; failed: number; output: string };
 
 /** bin\SDL3.dll (suporte a controle PlayStation). state: absent | kit (copiado e registrado pelo kit) |

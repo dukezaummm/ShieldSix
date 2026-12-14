@@ -53,6 +53,10 @@
 .coffee-t { display: inline-flex; align-items: center; gap: 7px; }
 .coffee-t svg { color: var(--warn); flex: none; }
 .community .coffee-t svg { color: var(--cyan); }
+/* Entrar da comunidade: botao cheio no azul do ShieldSix, para destacar */
+.btn.join { background: var(--cyan); color: #0B0B10; border: 1px solid var(--cyan); box-shadow: 0 6px 18px -8px rgba(0,211,243,.55); }
+.btn.join:hover { background: #2BDDF6; border-color: #2BDDF6; }
+.btn.join:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .coffee.on-home .trow { padding-right: 34px; }
 .coffee-x { position: absolute; top: 6px; right: 6px; display: flex; padding: 3px; border: 0; border-radius: 6px; background: none; color: var(--faint); cursor: pointer; }
 .coffee-x:hover { color: var(--txt); background: rgba(255,255,255,.06); }

@@ -500,7 +500,18 @@
 "latency": true,
 "lowers": false,
 "section": "main",
-"access": "profile"
+"store": "settings",
+"section_ini": "picture",
+"rule": {
+"values": [
+"off",
+"dlss",
+"fsr",
+"dittosr",
+"xess"
+]
+},
+"access": "write"
 },
 {
 "id": "settings:upscaler_mode",
@@ -924,7 +935,19 @@
 "latency": true,
 "lowers": false,
 "section": "main",
-"access": "profile"
+"store": "settings",
+"section_ini": "picture",
+"rule": {
+"values": [
+"off",
+"2x",
+"3x",
+"4x",
+"5x",
+"6x"
+]
+},
+"access": "write"
 },
 {
 "id": "settings:frame_generator",
@@ -988,7 +1011,18 @@
 "latency": true,
 "lowers": false,
 "section": "main",
-"access": "profile"
+"store": "settings",
+"section_ini": "picture",
+"rule": {
+"values": [
+"dlss",
+"fsr",
+"mvfg",
+"ditto",
+"xess"
+]
+},
+"access": "write"
 },
 {
 "id": "settings:reflex",
@@ -4104,6 +4138,19 @@
 "lowers": true,
 "section": "experimental",
 "link": "tweak",
+"rule": {
+"values": [
+"0.25",
+"0.5",
+"0.75",
+"1",
+"1.5",
+"2",
+"4"
+]
+},
+"store": "settings",
+"section_ini": "picture",
 "access": "kit"
 },
 {
@@ -22868,8 +22915,8 @@
 "en": "How native XeSS-FG handles the interface: interpolate (default) generates frames from the whole image and works with DLSS; composite pastes the HUD over generated frames but needs a HUD-less image and turns generation off if it is missing; off is the old behaviour. Turning off \"Frame generation without HUD\" also turns it off."
 },
 "def": {
-"pt": "interpolate",
-"en": "interpolate"
+"pt": "fallback",
+"en": "fallback"
 },
 "ui": "select",
 "apply": {
@@ -22913,7 +22960,8 @@
 "values": [
 "composite",
 "interpolate",
-"off"
+"off",
+"fallback"
 ]
 },
 "store": "env",

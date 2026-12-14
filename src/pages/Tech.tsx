@@ -24,7 +24,7 @@ import { useLocal } from "../lib/useLocal";
 import {
   TECH, activeProfile, currentStack, isOptiProfile, nativeGate, profileShortName, profileStack, byProfileNumber, type Slot, type Stack,
 } from "../lib/tech";
-import { isNvidia, stackFor } from "../lib/gpu";
+import { fgVramTight, isNvidia, stackFor } from "../lib/gpu";
 import { heapRec, profileRec } from "../lib/recommend";
 import { recText } from "../lib/recText";
 import { OptionsEssentials } from "./OptionsLazy";
@@ -234,6 +234,8 @@ export function Tech() {
   // DLSS e Reflex so sao afirmados em placa NVIDIA
   const now = stackFor(currentStack(kit, active), nvidia);
   const locked = game.running || busy || kitBusy;
+  // geracao de quadros ligada numa placa de 8 GB ou menos: os quadros extras pesam na memoria de video
+  const fgTight = !!now.fg.label && fgVramTight(info?.vram_mb);
 
   const setHeap = async (mb: HeapMb) => {
     setBusy(true);
@@ -491,6 +493,11 @@ export function Tech() {
                     {n.tone === "warn" ? <TriangleAlert size={12} aria-hidden /> : n.tone === "ok" ? <Check size={12} aria-hidden /> : null} {n.text}
                   </div>
                 ))}
+                {fgTight && (
+                  <div className="warn small" role="note">
+                    <TriangleAlert size={12} aria-hidden /> {tt.fgSmallCard}
+                  </div>
+                )}
                 <div className="th-tiles">
                   {tiles.map(({ k, s, help }) => (
                     <div key={k} className={`th-tile${s.label ? " on" : ""}${s.intel ? " intel" : ""}`}>

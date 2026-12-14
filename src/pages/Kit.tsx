@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
-  ChevronRight, Eraser, FileArchive, FolderArchive, FileDown, FolderOpen, History, PackageCheck, PackageMinus, PackagePlus, RefreshCw, ScrollText, ShieldCheck, Stethoscope, TriangleAlert, Wrench,
+  ChevronRight, Eraser, FileArchive, FolderArchive, FileDown, FolderOpen, History, PackageCheck, PackageMinus, PackagePlus, RefreshCw, ScrollText, ShieldCheck, Stethoscope, TriangleAlert, Wrench, Zap,
 } from "lucide-react";
 import { api, type KitAction, type KitBundle, type ShaderCacheInfo } from "../api";
 import { Badge, type BadgeKind } from "../components/Badge";
@@ -40,7 +40,7 @@ export function Kit() {
   const { kitLog, clearKitLog } = useLive();
   const [busy, setBusy] = useState<KitAction | null>(null);
   const [ask, setAsk] = useState<KitAction | null>(null);
-  const [shown, setShown] = useState<KitAction | "zip_logs" | "shader_cache" | null>(null);
+  const [shown, setShown] = useState<KitAction | "zip_logs" | "shader_cache" | "shader_prepare" | null>(null);
   const [outOpen, setOutOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   // arquivos novos copiados e o perfil ainda nao reaplicado: Reaplicar vira a acao principal (fica no store:
@@ -121,9 +121,9 @@ export function Kit() {
     await loadBundle();
   };
 
-  // ferramentas fora do duke.ps1: larp zip-logs e limpar o cache de shaders (<Larp>\cache)
-  const [tool, setTool] = useState<"zip" | "cache" | null>(null);
-  const [askTool, setAskTool] = useState<"zip" | "cache" | null>(null);
+  // ferramentas fora do duke.ps1: larp zip-logs, limpar e preparar o cache de shaders (<Larp>\cache)
+  const [tool, setTool] = useState<"zip" | "cache" | "prep" | null>(null);
+  const [askTool, setAskTool] = useState<"zip" | "cache" | "prep" | null>(null);
   const [cache, setCache] = useState<ShaderCacheInfo | null>(null);
   const loadCache = useCallback(async () => {
     try { setCache(await api.shaderCacheInfo()); } catch { setCache(null); }
@@ -146,6 +146,21 @@ export function Kit() {
     const r = await track(api.shaderCacheClear);
     setTool(null);
     if (r) toast(r.ok ? tpl(k.cacheCleared, { size: f.bytes(r.freed) }) : tpl(k.cachePartial, { size: f.bytes(r.freed), n: r.failed }), r.ok ? "ok" : "warn");
+    await loadCache();
+  };
+  // o jogo abre so para compilar os shaders das partidas anteriores e fecha sozinho (espera fechar)
+  const prepShaders = async () => {
+    setAskTool(null);
+    setTool("prep");
+    setShown("shader_prepare");
+    setOutOpen(true);
+    const r = await run(api.shaderPrepare);
+    setTool(null);
+    if (r) {
+      if (r.state === "done") toast(tpl(k.prepDone, { time: f.dur(r.secs) }), "ok");
+      else if (r.state === "no_list") toast(k.prepNone, "info");
+      else toast(k.prepUnfinished, "warn");
+    }
     await loadCache();
   };
 
@@ -224,7 +239,7 @@ export function Kit() {
     }
   }
 
-  const runningName = busy ? label(busy) : updating ? t.kit.kitUpdating : installing ? k.install : tool === "zip" ? k.zipLogs : tool === "cache" ? k.cache : null;
+  const runningName = busy ? label(busy) : updating ? t.kit.kitUpdating : installing ? k.install : tool === "zip" ? k.zipLogs : tool === "cache" ? k.cache : tool === "prep" ? k.prep : null;
   const outVisible = outOpen && (!!lines || working);
 
   // ---------- verificacao: problemas primeiro ----------
@@ -349,6 +364,11 @@ export function Kit() {
                   {tool === "cache" ? <Spinner /> : <Eraser size={13} aria-hidden />}{k.clearBtn}
                 </button>
               </Row>
+              <Row title={k.prep} desc={<>{k.prepD}{cache && !cache.list && <> {k.prepNoList}</>}</>}>
+                <button type="button" className="btn sub sm" disabled={locked || noLarp || noKit || game.running || (!!cache && !cache.list)} onClick={() => setAskTool("prep")}>
+                  {tool === "prep" ? <Spinner /> : <Zap size={13} aria-hidden />}{k.prepBtn}
+                </button>
+              </Row>
             </div>
             <details className="kit-adv">
               <summary><ChevronRight size={13} aria-hidden />{k.advanced}</summary>
@@ -421,6 +441,12 @@ export function Kit() {
         <Modal title={`${t.kit.confirmTitle}: ${k.cache}`} tone="warn" onClose={() => setAskTool(null)} onConfirm={() => void clearCache()} confirmLabel={k.clearBtn}>
           <p className="sub">{tpl(k.cacheLead, { size: cache ? f.bytes(cache.bytes) : "?" })}</p>
           <div className="rec warnbox"><TriangleAlert size={14} aria-hidden /> {k.cacheSlow}</div>
+        </Modal>
+      )}
+      {askTool === "prep" && (
+        <Modal title={k.prep} onClose={() => setAskTool(null)} onConfirm={() => void prepShaders()} confirmLabel={k.prepBtn}>
+          <p className="sub">{k.prepD}</p>
+          <div className="rec">{k.prepLead}</div>
         </Modal>
       )}
       {askInst && (
