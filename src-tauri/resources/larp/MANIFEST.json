@@ -7,11 +7,11 @@
                   "stage":  "U",
                   "folder":  "etapa-U-v1.3.1",
                   "forBuild":  "LarpCity v1.3.1 - Windows NVIDIA",
-                  "sha256":  "05B7EFFA2881DAC86CC8C10C8CE953977EC0814BAE44B62D40CD0692EED5EE61",
+                  "sha256":  "8732F659FCCC1DF2925BC809B2DDD30DBAE53B73F457CFEC1117084A98718ABA",
                   "acceptedSha256":  [
 
                                      ],
-                  "bytes":  23607296,
+                  "bytes":  23887872,
                   "requiresCpu":  [
                                       "sse3",
                                       "ssse3",
@@ -44,20 +44,20 @@
     "files":  [
                   {
                       "path":  "bin\\configure.ps1",
-                      "sha256":  "EAD2F6D9452DE1611D9F6ACC856BBAF35F51EFE9E0C85FB84BC6237EEB1AD428",
-                      "bytes":  1080,
+                      "sha256":  "57529980CFE77ADC47797387BD13F041FC83D15E585DA6C3A5D5496E5253960F",
+                      "bytes":  1101,
                       "seed":  false
                   },
                   {
                       "path":  "bin\\larp.exe",
-                      "sha256":  "05B7EFFA2881DAC86CC8C10C8CE953977EC0814BAE44B62D40CD0692EED5EE61",
-                      "bytes":  23607296,
+                      "sha256":  "8732F659FCCC1DF2925BC809B2DDD30DBAE53B73F457CFEC1117084A98718ABA",
+                      "bytes":  23887872,
                       "seed":  false
                   },
                   {
                       "path":  "bin\\launch.ps1",
-                      "sha256":  "D25ADA196B73E3ABEB950D3FF92BBAE5C21D35573C80D1B9047BAEFBFEB635BF",
-                      "bytes":  8377,
+                      "sha256":  "228E09CC488A61A60BBD32CAFF044D5DD179C7CBD61FF0B874FA2A6F3783B9D8",
+                      "bytes":  8029,
                       "seed":  false
                   },
                   {
@@ -1970,7 +1970,7 @@
                   },
                   {
                       "path":  "BUILD.txt",
-                      "sha256":  "82C630E10112F896AE95F6FEF4E57BC0DF64F15077E15FD47E479ED8381835E4",
+                      "sha256":  "D4744737F99B9A2AB84EEA907820E2139742F2EE1526F252CCF99D09AB60F693",
                       "bytes":  515,
                       "seed":  false
                   },
@@ -2042,14 +2042,14 @@
                   },
                   {
                       "path":  "source\\BUILD-INFO.json",
-                      "sha256":  "82225AF8816FDC8FCA8C4AA2D2B0EAB887F867C272209A95051138288026E9A5",
-                      "bytes":  54154,
+                      "sha256":  "CD2AA1E03F7E44FBA61543826DBA6C09C2EA2B3D9EFBC41F7529700F005B5D3C",
+                      "bytes":  54351,
                       "seed":  false
                   },
                   {
                       "path":  "source\\changes.diff",
-                      "sha256":  "690ACFEFD52B671B367FE17496588ED5FE9654AC54F3717FC9D5AA1D879EDD7B",
-                      "bytes":  20253990,
+                      "sha256":  "B579E79C6BCE86C52EDAB881397E52AD0665513E335EFD710AA7FE8741FF10E6",
+                      "bytes":  20702317,
                       "seed":  false
                   },
                   {

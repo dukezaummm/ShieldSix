@@ -266,6 +266,15 @@ impl Ctx {
     fn is_nvidia(&self) -> bool {
         self.nvidia.unwrap_or_else(|| crate::sys::hardware().is_nvidia())
     }
+    /// The card's maker as [`crate::sys::Hardware::gpu_vendor`] says; with `nvidia` set (tests): "nvidia"
+    /// or unknown.
+    fn gpu_vendor(&self) -> &'static str {
+        match self.nvidia {
+            Some(true) => "nvidia",
+            Some(false) => "",
+            None => crate::sys::hardware().gpu_vendor,
+        }
+    }
     fn is_native(&self) -> bool {
         self.native.unwrap_or_else(|| {
             crate::larp::native_build(&self.larp).is_some() || crate::build_id::identify(&self.larp).kind == crate::build_id::BuildKind::Native
@@ -1023,6 +1032,9 @@ pub struct Status {
     pub builds: Vec<String>,
     /// The game starts as a Series S: upscaler_mode native is not offered (V20-01).
     pub series_s: bool,
+    /// The card's maker ("nvidia", "amd", "intel", "other"; "" unknown): the screen marks options of
+    /// another maker's card (DLSS and Reflex on AMD, Anti-Lag 2 off AMD).
+    pub gpu_vendor: String,
     /// The kit's `desempenho` tweak holds its lines in settings.ini: its choices (upscaler_mode) are
     /// the kit's; off, this page writes them.
     pub tweak_on: bool,
@@ -1162,6 +1174,7 @@ pub fn status(ctx: &Ctx, running: bool, kit_busy: bool) -> Status {
         native,
         builds,
         series_s: ctx.series_s(),
+        gpu_vendor: ctx.gpu_vendor().to_string(),
         tweak_on: tweak_held(ctx, texts.get("settings").map(String::as_str)),
         files,
         values,
@@ -1243,20 +1256,10 @@ fn profile_fg_env_of(menu_text: &str) -> Vec<(String, String)> {
     out
 }
 
-/// The DLSS model preset asked by default: K (lighter than M, the transformer preset the builds before
-/// stage U ask by themselves). Only with DLSS as the upscaler (settings.ini `upscaler` dlss or the
-/// game's own choice, DLSS where there is one) and only when the player did not pick one: their
-/// LARP_DLSS_PRESET (M included) goes as chosen. bin\launch.ps1 of the ShieldSix build passes the same
-/// K on a plain start.
-pub const DLSS_PRESET_DEFAULT: &str = "K";
-
-fn dlss_preset_env(ctx: &Ctx) -> Vec<(String, String)> {
-    let up = read_ini(&ctx.settings()).and_then(|(t, _)| ini_get(&t, "upscaler")).map(|u| u.trim().to_ascii_lowercase());
-    if up.as_deref().is_some_and(|u| !matches!(u, "" | "default" | "dlss")) {
-        return Vec::new();
-    }
-    vec![("LARP_DLSS_PRESET".to_string(), DLSS_PRESET_DEFAULT.to_string())]
-}
+// The DLSS model preset: the launcher asks none by itself (it used to send K whenever DLSS was the
+// upscaler). With no pick the build decides, as Clancy 1.9.0 does (apps/clancy-launcher play.rs:708-718
+// sends a preset only for an older DLSS the player picked); a LARP_DLSS_PRESET the player picked (here
+// or in user.env, which launch.ps1 reads last) goes as before.
 
 /// Under this much RAM the start asks for the system heap (`LARP_ALLOCATOR=system`), as Clancy does
 /// for everyone: measured there with the same frame times and 0.7 to 1.0 GB less committed memory, which
@@ -1406,7 +1409,7 @@ fn start_env(ctx: &Ctx) -> Vec<(String, String)> {
 /// powershell.exe arguments for medir.ps1 with `env` as its -Extra and the same console.
 fn medir_args(ctx: &Ctx, mut env: Vec<(String, String)>, series_x: bool) -> Vec<String> {
     // medir.ps1 clears every LARP_* like bin\launch.ps1: the profile's 0/ngx go in so many words too
-    for (k, v) in profile_fg_env(ctx).into_iter().chain(dlss_preset_env(ctx)) {
+    for (k, v) in profile_fg_env(ctx) {
         if !env.iter().any(|(e, _)| *e == k) {
             env.push((k, v));
         }
@@ -1445,6 +1448,39 @@ pub fn launch_args(ctx: &Ctx, mode: PlayMode, series_x: bool) -> Vec<String> {
         a.push("-Intro".into());
     }
     a
+}
+
+/// larp.exe's switch that loads no mod for that run (lane-U apps/larp mods.rs:443 `load_mods`).
+pub const NO_MODS_VAR: &str = "LARP_NO_MODS";
+
+/// powershell.exe arguments for "Abrir uma vez sem mods": the same start as Jogar, with
+/// [`NO_MODS_VAR`] on for this one run (nothing recorded). Through medir.ps1 -Extra when Jogar goes
+/// that way (start variables chosen); else bin\launch.ps1 with -NoMods when it declares it (it sets the
+/// variable after reading user.env, so user.env still applies and cannot turn mods back on); else
+/// medir.ps1 with the switch alone (user.env not read for that run). Err when no way reaches the game.
+pub fn launch_args_no_mods(ctx: &Ctx, series_x: bool) -> Result<Vec<String>, String> {
+    let launch = std::fs::read_to_string(ctx.larp.launch_ps1()).ok();
+    no_mods_args_with(ctx, series_x, launch.as_deref())
+}
+
+fn no_mods_args_with(ctx: &Ctx, series_x: bool, launch: Option<&str>) -> Result<Vec<String>, String> {
+    let medir = ctx.larp.medir_ps1().is_file();
+    let mut env = start_env(ctx);
+    env.retain(|(k, _)| k != NO_MODS_VAR);
+    if !env.is_empty() && medir {
+        env.push((NO_MODS_VAR.to_string(), "1".to_string()));
+        return Ok(medir_args(ctx, env, series_x));
+    }
+    let mut a = launch_args(ctx, PlayMode::Normal, series_x);
+    let plain = a.get(3).map(String::as_str) == Some("-File") && a.get(4).is_some_and(|p| Path::new(p) == ctx.larp.launch_ps1());
+    if plain && launch.is_some_and(|t| crate::larp::declares_switch(t, "nomods")) {
+        a.push("-NoMods".into());
+        return Ok(a);
+    }
+    if medir {
+        return Ok(medir_args(ctx, vec![(NO_MODS_VAR.to_string(), "1".to_string())], series_x));
+    }
+    Err("Não deu para abrir sem mods nesta instalação: atualize o ShieldSix e tente de novo.".into())
 }
 
 /// The build's switch for a run that only makes the pipelines earlier games listed, writes them to
@@ -1935,8 +1971,8 @@ mod tests {
         let a = launch_args(&ctx, PlayMode::Normal, true);
         assert_eq!(a[3], "-Command");
         assert!(a[4].contains("medir.ps1' -NoCardTimes -LarpDir '"), "{}", a[4]);
-        // DLSS (the game's own choice here) and no preset picked: K goes with them
-        assert!(a[4].ends_with("-Extra 'LARP_HDR=1','LARP_PROMPTS=playstation','LARP_DLSS_PRESET=K' -SeriesX; exit $LASTEXITCODE"), "{}", a[4]);
+        // no DLSS preset picked: none goes with them (the build decides)
+        assert!(a[4].ends_with("-Extra 'LARP_HDR=1','LARP_PROMPTS=playstation' -SeriesX; exit $LASTEXITCODE"), "{}", a[4]);
         // a value edited by hand outside the white list is dropped at start
         let mut s: Value = serde_json::from_str(&std::fs::read_to_string(ctx.state()).unwrap()).unwrap();
         s["choices"]["env"]["LARP_HDR"] = Value::String("1'; calc; '".into());
@@ -1981,22 +2017,84 @@ mod tests {
         assert!(prepare_args(&fake("prep-nokit", false), false).is_none());
     }
 
-    /// DLSS preset K by default on a start through medir.ps1, never over the player's pick (M stays an
-    /// option) and never with another upscaler.
+    /// AMD Anti-Lag 2 (the build's F10 row `antilag2`, stage U): written to settings.ini [picture], off/on,
+    /// marked AMD only for the screen; the screen learns the card's maker from the status.
     #[test]
-    fn dlss_preset_k_by_default_and_the_players_pick_kept() {
+    fn anti_lag_2_row_and_the_cards_maker() {
+        let o = find("settings:antilag2").unwrap();
+        assert_eq!((o.access.as_str(), o.store.as_deref(), o.section_ini.as_deref(), o.builds.clone()), ("write", Some("settings"), Some("picture"), vec!["U".to_string()]));
+        assert_eq!(o.rule.as_ref().unwrap().values, ["off", "on"]);
+        let ui: Value = serde_json::from_str(UI).unwrap();
+        let row = |id: &str| ui["options"].as_array().unwrap().iter().find(|o| o["id"] == id).unwrap().clone();
+        let al = row("settings:antilag2");
+        assert_eq!((al["amd"].as_bool(), al["nvidia"].as_bool(), al["latency"].as_bool(), al["g"].as_u64()), (Some(true), Some(false), Some(true), row("settings:reflex")["g"].as_u64()));
+        assert_eq!(row("settings:reflex")["nvidia"].as_bool(), Some(true));
+        assert!(row("settings:reflex").get("amd").is_none());
+        // the maker: tests set nvidia; unknown otherwise
+        let mut ctx = fake("vendor", false);
+        assert_eq!(status(&ctx, false, false).gpu_vendor, "");
+        ctx.nvidia = Some(true);
+        assert_eq!(status(&ctx, false, false).gpu_vendor, "nvidia");
+        // written only on a build that reads it
+        ctx.builds = Some(vec!["U".into()]);
+        ctx.native = Some(true);
+        apply(&ctx, &[("settings:antilag2".into(), Op::Set("on".into()))]).unwrap();
+        assert!(std::fs::read_to_string(ctx.settings()).unwrap().contains("antilag2 = on"));
+    }
+
+    /// "Abrir uma vez sem mods": LARP_NO_MODS=1 for that run only, by the same way Jogar goes, never
+    /// recorded; a normal Jogar afterwards is unchanged.
+    #[test]
+    fn no_mods_once_goes_the_way_jogar_goes() {
+        let ctx = fake("nomods", true);
+        let before = launch_args(&ctx, PlayMode::Normal, false);
+        // plain start, launch.ps1 without -NoMods: medir.ps1 with the switch alone
+        let a = no_mods_args_with(&ctx, false, Some("param([switch]$Intro, [switch]$SeriesS)")).unwrap();
+        assert!(a[4].contains("medir.ps1' -NoCardTimes") && a[4].ends_with("-Extra 'LARP_NO_MODS=1'; exit $LASTEXITCODE"), "{}", a[4]);
+        // launch.ps1 that declares it: the same plain start plus -NoMods (user.env still read)
+        let ps = "param([switch]$Intro, [switch]$SeriesS, [switch]$NoMods)";
+        let a = no_mods_args_with(&ctx, false, Some(ps)).unwrap();
+        assert_eq!(a[..a.len() - 1], before[..]);
+        assert_eq!(a.last().map(String::as_str), Some("-NoMods"));
+        // start variables chosen: through medir.ps1 with them, the switch once
+        apply(&ctx, &[("env:LARP_HDR".into(), Op::Set("1".into()))]).unwrap();
+        let a = no_mods_args_with(&ctx, true, Some(ps)).unwrap();
+        assert!(a[4].contains("'LARP_HDR=1'") && a[4].contains("'LARP_NO_MODS=1'") && a[4].ends_with("-SeriesX; exit $LASTEXITCODE"), "{}", a[4]);
+        assert_eq!(a[4].matches("LARP_NO_MODS").count(), 1);
+        // nothing recorded: Jogar has no switch
+        assert!(!launch_args(&ctx, PlayMode::Normal, true)[4].contains("NO_MODS"));
+        // no kit and an old launch.ps1: refused with a reason
+        let bare = fake("nomods-bare", false);
+        assert!(no_mods_args_with(&bare, false, Some("param([switch]$Intro, [switch]$SeriesS)")).is_err());
+        let a = no_mods_args_with(&bare, false, Some(ps)).unwrap();
+        assert_eq!(a.last().map(String::as_str), Some("-NoMods"));
+        // the payload's launch.ps1 declares it and sets the switch after user.env and user.ps1
+        let launch = include_str!("../../scripts/larp-payload/launch.ps1");
+        assert!(crate::larp::declares_switch(launch, "nomods"));
+        let (u, n) = (launch.find("$userPs1 = Join-Path").unwrap(), launch.find("$env:LARP_NO_MODS = '1'").unwrap());
+        assert!(n > u, "set after user.env and user.ps1");
+    }
+
+    /// No DLSS preset unless the player picked one (the build decides); the player's pick goes as
+    /// chosen (M and K alike), with any upscaler; the payload's launch.ps1 asks none either, and still
+    /// reads user.env last.
+    #[test]
+    fn dlss_preset_only_when_the_player_picked_one() {
         let ctx = fake("dlss-k", true);
         apply(&ctx, &[("env:LARP_HDR".into(), Op::Set("1".into()))]).unwrap();
         let line = || launch_args(&ctx, PlayMode::Normal, false)[4].clone();
-        assert!(line().contains("'LARP_DLSS_PRESET=K'"), "{}", line());
-        apply(&ctx, &[("env:LARP_DLSS_PRESET".into(), Op::Set("M".into()))]).unwrap();
-        assert!(line().contains("'LARP_DLSS_PRESET=M'") && !line().contains("LARP_DLSS_PRESET=K"), "{}", line());
+        assert!(!line().contains("LARP_DLSS_PRESET"), "no pick, no preset: {}", line());
+        for pick in ["M", "K"] {
+            apply(&ctx, &[("env:LARP_DLSS_PRESET".into(), Op::Set(pick.into()))]).unwrap();
+            assert!(line().contains(&format!("'LARP_DLSS_PRESET={pick}'")) && line().matches("LARP_DLSS_PRESET").count() == 1, "{}", line());
+        }
         apply(&ctx, &[("env:LARP_DLSS_PRESET".into(), Op::Default)]).unwrap();
-        let t = std::fs::read_to_string(ctx.settings()).unwrap();
-        std::fs::write(ctx.settings(), ini_set(&t, "upscaler", "fsr", Some("picture"))).unwrap();
-        assert!(!line().contains("LARP_DLSS_PRESET"), "FSR: no preset: {}", line());
-        // the catalog's default reads K
+        assert!(!line().contains("LARP_DLSS_PRESET"), "{}", line());
         assert!(find("env:LARP_DLSS_PRESET").is_some_and(|o| o.rule.as_ref().is_some_and(|r| r.values.iter().any(|v| v == "M"))), "M still offered");
+        let launch = include_str!("../../scripts/larp-payload/launch.ps1");
+        assert!(!launch.contains("env:LARP_DLSS_PRESET"), "launch.ps1 asks no preset");
+        let user = launch.find("$userEnv = Join-Path $here 'user.env'").unwrap();
+        assert!(launch[user..].contains("Set-Item -LiteralPath \"env:$userName\""), "user.env still read and applied");
     }
 
     #[test]
@@ -2181,8 +2279,8 @@ mod tests {
         // LARP_RT) + 16 of the 0.4.2 lots on stage U (G1-G6) + 5 of lot B5 + 11 of lots B5T/B5R/J2 (8 start
         // variables, 3 F10 picture rows) + 14 switches of the 0.4.7 improvements (13 new start variables
         // and the fast shader math) + 3 of the joined barriers and depth copies, gated by build as well
-        // + LARP_DEFER_LISTS (0.4.8)
-        assert_eq!(natives.len(), 123, "{natives:?}");
+        // + LARP_DEFER_LISTS (0.4.8) + the F10 row antilag2 (AMD Anti-Lag 2, stage U)
+        assert_eq!(natives.len(), 124, "{natives:?}");
         let mut ctx = fake("native", true);
         let d = tmp("native-dir");
         let p = d.to_string_lossy().into_owned();
@@ -2221,7 +2319,7 @@ mod tests {
     #[test]
     fn options_gated_by_build_need_that_build() {
         let gated: Vec<(&str, Vec<&str>)> = all().iter().filter(|o| !o.builds.is_empty()).map(|o| (o.id.as_str(), o.builds.iter().map(String::as_str).collect())).collect();
-        assert_eq!(gated.len(), 128, "{gated:?}"); // + 5 of lot B5, + 11 of lots B5T/B5R/J2, + 17 of the 0.4.7 improvements, + LARP_DEFER_LISTS (0.4.8)
+        assert_eq!(gated.len(), 129, "{gated:?}"); // + 5 of lot B5, + 11 of lots B5T/B5R/J2, + 17 of the 0.4.7 improvements, + LARP_DEFER_LISTS (0.4.8), + antilag2 (stage U)
         // the final stage U: world and density rows, ray tracing off, preload_threads and the wheel
         for id in ["settings:draw_scale", "settings:crowd_density", "settings:traffic_density", "settings:preload_threads", "controls:wheel_radial_panels", "env:LARP_RT"] {
             assert_eq!(find(id).map(|o| o.builds.clone()), Some(vec!["U".to_string()]), "{id}");
@@ -2865,7 +2963,7 @@ mod tests {
             assert!(keys.insert(k.to_string()), "{k} twice");
         }
         assert_eq!(sections, ["[picture]", "[untested]", "[layer]"]);
-        assert_eq!(keys.len(), 124);
+        assert_eq!(keys.len(), 125);
         for o in all().iter().filter(|o| o.src == "settings.ini" && o.store.as_deref() != Some("env")) {
             assert!(keys.contains(o.ini_key()) || ini_get(t, o.ini_key()).is_some(), "{} missing from the default settings.ini", o.id);
         }

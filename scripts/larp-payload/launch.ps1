@@ -1,6 +1,7 @@
 # ShieldSix build of LARP: starts the game with the program in this folder, in its window, and waits
 # for it to end. The ShieldSix launcher starts it (Jogar); series-x.cmd and series-s.cmd do the same by
-# hand (series-s.cmd passes -SeriesS). -Intro keeps the game's intro video.
+# hand (series-s.cmd passes -SeriesS). -Intro keeps the game's intro video. -NoMods starts this one run
+# without mods (LARP_NO_MODS=1, set after user.env and user.ps1 so neither turns them back on).
 #
 # Adapted from bin\launch.ps1 of LarpCity v1.3.1 (github.com/larpcity/larp, GPL-3.0): same switches,
 # same files and the same LARP_ variables, so the launcher, the kit (medir.ps1) and the options
@@ -11,7 +12,7 @@
 # cap and the stream budget from options.ini, both in this folder, at each launch. The shader cache, the
 # game's saves and settings, and the log stay here too: cache\, data\, logs\play.log (written anew at
 # each launch). user.env and user.ps1 beside options.ini are read last (no update replaces them).
-param([switch]$Intro, [switch]$SeriesS)
+param([switch]$Intro, [switch]$SeriesS, [switch]$NoMods)
 $ErrorActionPreference = 'Stop'
 $bin = $PSScriptRoot
 $here = Split-Path -Parent $bin
@@ -67,18 +68,8 @@ if (Test-Path -LiteralPath $menuFile -PathType Leaf) {
     if ($menu['fg_backend'] -eq 'ngx') { $env:LARP_FG_BACKEND = 'ngx' }
 }
 
-# DLSS model preset K by default (lighter than M, which builds before stage U ask by themselves), only
-# with DLSS as the upscaler (settings.ini upscaler dlss or the game's own choice). M or another preset
-# stays an option: the launcher's start options (or user.env, read below) pass the one picked.
-$settingsFile = Join-Path $env:LARP_DATA_DIR '7952987A\settings.ini'
-$upscaler = ''
-if (Test-Path -LiteralPath $settingsFile -PathType Leaf) {
-    foreach ($line in Get-Content -LiteralPath $settingsFile) {
-        $t = ($line -replace '[;#].*$', '').Trim()
-        if ($t -match '^upscaler\s*=\s*(.*)$') { $upscaler = $Matches[1].Trim().ToLowerInvariant() }
-    }
-}
-if ($upscaler -in '', 'default', 'dlss') { $env:LARP_DLSS_PRESET = 'K' }
+# DLSS model preset: none asked here, the build picks its own. A preset picked in the launcher's start
+# options (or in user.env, read below) is passed as picked.
 
 $logs = Join-Path $here 'logs'
 foreach ($d in $env:LARP_CACHE_DIR, $env:LARP_DATA_DIR, $logs) { if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Force -Path $d | Out-Null } }
@@ -119,6 +110,8 @@ if (Test-Path -LiteralPath $userPs1 -PathType Leaf) {
     $ErrorActionPreference = 'Stop'
     Set-Location -LiteralPath $here
 }
+
+if ($NoMods) { $env:LARP_NO_MODS = '1'; Write-Host 'mods: off for this run (-NoMods)' }
 
 $args_ = @('run', "`"$title`"", '--execute')
 if ($SeriesS) { $args_ += @('--console', 'series-s') }

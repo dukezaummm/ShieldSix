@@ -44,6 +44,8 @@ export type OptDef = {
   rule?: OptRule; store?: "settings" | "menu" | "controls" | "options" | "env" | "intro"; envName?: string;
   /** So na build nativa do kit (XeSS), nao no LARP 1.3.0: a tela so mostra com ela instalada. */
   native?: boolean;
+  /** So placas AMD (Anti-Lag 2): "so AMD" nas outras. */
+  amd?: boolean;
   /** Observacao que so vale com a build nativa do kit (mostrada so com ela). */
   nativeNote?: T2;
   /** Lida so por estas builds (rc4 = LARP v1.3.1-rc.4; D / E = nativa do kit nessa etapa ou acima): a tela so mostra com uma delas. */

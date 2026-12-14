@@ -386,6 +386,12 @@ pub fn play_args(larp: &Larp, mode: PlayMode, series_x: bool) -> Vec<String> {
 
 /// Whether a PowerShell script's `param(...)` block declares `$SeriesS` (comments skipped).
 pub fn declares_series_s(script: &str) -> bool {
+    declares_switch(script, "seriess")
+}
+
+/// Whether a PowerShell script's `param(...)` block declares `$<name>` (`name` in lower case,
+/// comments skipped).
+pub fn declares_switch(script: &str, name: &str) -> bool {
     // comments out: <# ... #> blocks, then # to the end of each line
     let mut s = String::with_capacity(script.len());
     let mut rest = script.trim_start_matches('\u{feff}');
@@ -423,13 +429,14 @@ pub fn declares_series_s(script: &str) -> bool {
         }
         from = i + 5;
     };
+    let var = format!("${}", name.to_ascii_lowercase());
     let mut at = 0;
-    while let Some(i) = block[at..].find("$seriess").map(|i| i + at) {
-        let next = block.as_bytes().get(i + 8).copied();
+    while let Some(i) = block[at..].find(&var).map(|i| i + at) {
+        let next = block.as_bytes().get(i + var.len()).copied();
         if !next.is_some_and(|b| b.is_ascii_alphanumeric() || b == b'_') {
             return true;
         }
-        at = i + 8;
+        at = i + var.len();
     }
     false
 }

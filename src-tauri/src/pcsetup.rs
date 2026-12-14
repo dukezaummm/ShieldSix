@@ -191,6 +191,65 @@ pub struct Facts {
     pub fg: Option<bool>,
     /// Fixes the launcher made and can undo.
     pub records: Vec<RecordView>,
+    /// The card's driver by the registry's display class (version, date, age in days): AMD and Intel
+    /// drivers older than [`DRIVER_OLD_DAYS`] get a warning.
+    pub driver_age: Option<DriverAge>,
+    /// Driver versions whose age warning was dismissed (prefs `driver_quiet`).
+    pub driver_quiet: Vec<String>,
+    /// The card the game saw at its last start (play.log `gpu` line: name, PCI vendor id).
+    pub seen_gpu: Option<(String, u32)>,
+    /// One of the PC's real cards is NVIDIA's (a laptop pairs one with AMD/Intel graphics).
+    pub nvidia_adapter: bool,
+    /// OptiScaler in bin\: its card disguise off or turned off at Jogar (true), set on by the player
+    /// (false); none without it (`optiscaler::disguise_handled`).
+    pub disguise: Option<bool>,
+}
+
+/// A driver's version and date as the registry has them, and its age today.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DriverAge {
+    pub version: String,
+    /// (year, month, day).
+    pub date: (u32, u32, u32),
+    pub days: i64,
+}
+
+/// An AMD or Intel driver older than this many days gets a warning, with the maker's page: the game
+/// is recent, and crashes with old drivers (device removals, black textures) go away with a current
+/// one (Clancy 1.9.0 apps/clancy-launcher/src/system.rs:58-62, DRIVER_OLD_DAYS).
+pub const DRIVER_OLD_DAYS: i64 = 180;
+
+/// The maker's driver page (Clancy 1.9.0 system.rs:97-103).
+pub fn driver_page(vendor_id: u32) -> Option<&'static str> {
+    match vendor_id {
+        sys::VENDOR_AMD => Some("https://www.amd.com/en/support/download/drivers.html"),
+        sys::VENDOR_INTEL => Some("https://www.intel.com/content/www/us/en/download/785597/intel-arc-iris-xe-graphics-windows.html"),
+        _ => None,
+    }
+}
+
+/// `DriverDate` as the registry writes it (`M-D-YYYY`), as (year, month, day) (Clancy 1.9.0
+/// system.rs:64-69).
+pub fn driver_date(text: &str) -> Option<(u32, u32, u32)> {
+    let mut parts = text.trim().split('-').map(|p| p.parse::<u32>().ok());
+    let (m, d, y) = (parts.next()??, parts.next()??, parts.next()??);
+    ((1..=12).contains(&m) && (1..=31).contains(&d) && y >= 2000).then_some((y, m, d))
+}
+
+/// Days from `date` to `today` (both (year, month, day)); none for an impossible date.
+pub fn days_between(date: (u32, u32, u32), today: (u32, u32, u32)) -> Option<i64> {
+    let d = |(y, m, dd): (u32, u32, u32)| chrono::NaiveDate::from_ymd_opt(y as i32, m, dd);
+    Some((d(today)? - d(date)?).num_days())
+}
+
+/// The card the game saw, from play.log's `gpu` line (`gpu   NAME (vendor 0x10de, device ...`).
+pub fn seen_gpu_of(log: &str) -> Option<(String, u32)> {
+    log.lines().take(400).find_map(|l| {
+        let rest = l.trim_start().strip_prefix("gpu ")?.trim_start();
+        let (name, tail) = rest.split_once(" (vendor 0x")?;
+        let hex: String = tail.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
+        Some((name.trim().to_string(), u32::from_str_radix(&hex, 16).ok()?))
+    })
 }
 
 /// A kept old value, as the screen needs it.
@@ -276,12 +335,27 @@ fn is_nvidia(f: &Facts) -> bool {
 fn row_gpu(f: &Facts) -> Row {
     let Some(g) = &f.gpu else { return Row::new("gpu", Status::Error, "none") };
     let r = |s, c| Row::new("gpu", s, c).with("name", g.name.clone()).with("vram_gb", gb(g.vram_mb));
-    if g.integrated {
-        r(Status::Warn, "integrated")
+    let card = if g.integrated {
+        Some("integrated")
     } else if g.vram_mb < LOW_VRAM_MB {
-        r(Status::Warn, "low_vram")
+        Some("low_vram")
     } else {
-        r(Status::Ok, "ok")
+        None
+    };
+    // the game saw an NVIDIA card on an AMD or Intel PC with no NVIDIA card: something passing the card
+    // off as another (Clancy 1.9.0 system.rs:41-44, 417-444). `spoofed` only when the kit's rule turns
+    // OptiScaler's disguise off at Jogar (optiscaler::no_spoof); else a neutral `spoofed_other`. The
+    // card's own warning (integrated, low VRAM) goes along in `also`.
+    if let Some((seen, _)) = f.seen_gpu.as_ref().filter(|(_, v)| *v == sys::VENDOR_NVIDIA && g.vendor_id != sys::VENDOR_NVIDIA && !f.nvidia_adapter) {
+        let row = r(Status::Warn, if f.disguise == Some(true) { "spoofed" } else { "spoofed_other" }).with("seen", seen.clone());
+        return match card {
+            Some(c) => row.with("also", c),
+            None => row,
+        };
+    }
+    match card {
+        Some(c) => r(Status::Warn, c),
+        None => r(Status::Ok, "ok"),
     }
 }
 
@@ -290,6 +364,12 @@ fn row_driver(f: &Facts) -> Option<Row> {
     let Some(umd) = f.umd else { return Some(Row::new("driver", Status::Info, "unknown")) };
     if g.vendor_id != sys::VENDOR_NVIDIA {
         let v = umd.iter().map(u16::to_string).collect::<Vec<_>>().join(".");
+        // AMD and Intel: older than DRIVER_OLD_DAYS is a warning with the maker's page, until dismissed for this driver
+        if let (Some(a), Some(page)) = (f.driver_age.as_ref().filter(|a| a.days > DRIVER_OLD_DAYS), driver_page(g.vendor_id)) {
+            let quiet = f.driver_quiet.iter().any(|q| q == &a.version);
+            let row = Row::new("driver", if quiet { Status::Info } else { Status::Warn }, if quiet { "old_date_quiet" } else { "old_date" });
+            return Some(row.with("version", v).with("key", a.version.clone()).with("date", format!("{:02}/{}", a.date.1, a.date.0)).with("months", (a.days / 30).to_string()).with("page", page.to_string()));
+        }
         return Some(Row::new("driver", Status::Info, "other").with("version", v));
     }
     let (maj, min) = nvidia_version(umd);
@@ -531,6 +611,8 @@ pub fn gather(larp_pref: Option<&str>) -> Facts {
     let game_valid = game.as_deref().is_some_and(|g| Path::new(g).join(onboard::TITLE_EXE).is_file());
     let game_problem = game.as_deref().filter(|_| game_valid).and_then(|g| game_problem(Path::new(g)));
     Facts {
+        nvidia_adapter: adapters.iter().any(|a| a.vendor_id == sys::VENDOR_NVIDIA),
+        disguise: larp.as_ref().and_then(crate::optiscaler::disguise_handled),
         adapters: adapters.len(),
         umd,
         pagefile: reg_multi_sz(HKLM, MEMORY_KEY, "PagingFiles"),
@@ -552,8 +634,42 @@ pub fn gather(larp_pref: Option<&str>) -> Facts {
         larp_exe_short: larp.as_ref().map(|l| short_path(&l.exe())),
         fg: larp.as_ref().filter(|l| l.kit_found()).and_then(|l| crate::kit::status(l).ok()).map(|(st, _)| fg_on(st.settings.frame_generation.as_deref())),
         records: Records::default_file().views(boot_secs()),
+        driver_age: gpu.as_ref().filter(|g| g.vendor_id != sys::VENDOR_NVIDIA).and_then(|g| driver_age_of(&g.name, g.vendor_id)),
+        driver_quiet: crate::prefs::load().driver_quiet,
+        seen_gpu: larp.as_ref().and_then(log_head).as_deref().and_then(seen_gpu_of),
         gpu,
     }
+}
+
+/// The start of play.log (its first 128 KB: the `gpu` line is near the top).
+fn log_head(l: &larp::Larp) -> Option<String> {
+    use std::io::Read as _;
+    let mut buf = Vec::new();
+    std::fs::File::open(l.play_log()).ok()?.take(128 * 1024).read_to_end(&mut buf).ok()?;
+    Some(crate::perf::strip_ansi(&String::from_utf8_lossy(&buf)))
+}
+
+/// The display adapters' class key (one subkey 0000, 0001... per driver installed).
+const DISPLAY_CLASS: &str = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+
+/// The driver of the adapter named `name` (else the first of the same maker), with its age today
+/// (after Clancy 1.9.0 system.rs:86-107, driver_of).
+fn driver_age_of(name: &str, vendor_id: u32) -> Option<DriverAge> {
+    let keys: Vec<String> = (0..32).map(|i| format!(r"{DISPLAY_CLASS}\{i:04}")).filter(|k| reg_sz(HKLM, k, "DriverDesc").is_some()).collect();
+    let maker = |k: &String| {
+        let n = format!("{} {}", reg_sz(HKLM, k, "DriverDesc").unwrap_or_default(), reg_sz(HKLM, k, "ProviderName").unwrap_or_default()).to_ascii_uppercase();
+        match vendor_id {
+            sys::VENDOR_AMD => n.contains("AMD") || n.contains("RADEON") || n.contains("ADVANCED MICRO"),
+            sys::VENDOR_INTEL => n.contains("INTEL"),
+            _ => false,
+        }
+    };
+    let key = keys.iter().find(|k| reg_sz(HKLM, k, "DriverDesc").is_some_and(|d| d.trim().eq_ignore_ascii_case(name.trim()))).or_else(|| keys.iter().find(|k| maker(k)))?;
+    let date = driver_date(&reg_sz(HKLM, key, "DriverDate")?)?;
+    let now = chrono::Local::now().date_naive();
+    use chrono::Datelike;
+    let days = days_between(date, (now.year() as u32, now.month(), now.day()))?;
+    Some(DriverAge { version: reg_sz(HKLM, key, "DriverVersion").unwrap_or_default(), date, days })
 }
 
 /// Frame generation on, from the kit's `settings.frame_generation` ("2x", "off", ...).
@@ -1269,7 +1385,75 @@ mod tests {
             larp_exe_short: Some(r"D:\...\larp.exe".into()),
             fg: Some(true),
             records: vec![],
+            driver_age: None,
+            driver_quiet: vec![],
+            seen_gpu: None,
+            nvidia_adapter: false,
+            disguise: None,
         }
+    }
+
+    fn radeon(vram_mb: u64) -> Option<Gpu> {
+        Some(Gpu { name: "AMD Radeon RX 7800 XT".into(), vendor_id: sys::VENDOR_AMD, vram_mb, integrated: false })
+    }
+
+    /// AMD and Intel drivers older than 180 days: a warning with the maker's page, quiet once
+    /// dismissed for that driver (an update brings it back); NVIDIA keeps its version rule.
+    #[test]
+    fn old_amd_or_intel_driver_warns_until_dismissed() {
+        assert_eq!(driver_date("8-15-2024"), Some((2024, 8, 15)));
+        assert_eq!(driver_date("13-1-2024"), None);
+        assert_eq!(driver_date("1-1-1999"), None);
+        assert_eq!(driver_date("x"), None);
+        assert_eq!(days_between((2026, 6, 1), (2026, 12, 14)), Some(196));
+        assert_eq!(days_between((2026, 2, 30), (2026, 12, 14)), None);
+        let age = |days| Some(DriverAge { version: "32.0.21001.9024".into(), date: (2026, 1, 20), days });
+        let f = Facts { gpu: radeon(16368), umd: Some([32, 0, 21001, 9024]), driver_age: age(328), ..good() };
+        let s = evaluate(&f);
+        let r = row(&s, "driver").unwrap();
+        assert_eq!((r.status, r.code), (Status::Warn, "old_date"));
+        assert_eq!((r.data["date"].as_str(), r.data["months"].as_str(), r.data["key"].as_str()), ("01/2026", "10", "32.0.21001.9024"));
+        assert!(r.data["page"].starts_with("https://www.amd.com/"));
+        assert!(r.needs_look());
+        // dismissed for this driver: info only
+        let q = Facts { driver_quiet: vec!["32.0.21001.9024".into()], ..f.clone() };
+        let r = evaluate(&q).rows.into_iter().find(|r| r.id == "driver").unwrap();
+        assert_eq!((r.status, r.code), (Status::Info, "old_date_quiet"));
+        // a newer driver: as before
+        let n = Facts { driver_age: age(40), ..f.clone() };
+        assert_eq!(row(&evaluate(&n), "driver").unwrap().code, "other");
+        // Intel: its own page
+        let i = Facts { gpu: Some(Gpu { name: "Intel(R) Arc(TM) B580 Graphics".into(), vendor_id: sys::VENDOR_INTEL, vram_mb: 12000, integrated: false }), ..f.clone() };
+        assert!(row(&evaluate(&i), "driver").unwrap().data["page"].starts_with("https://www.intel.com/"));
+        // NVIDIA: the age is not read nor judged
+        let nv = Facts { driver_age: age(900), ..good() };
+        assert_eq!(row(&evaluate(&nv), "driver").unwrap().code, "ok");
+    }
+
+    /// The game saw an NVIDIA card on a Radeon (OptiScaler passing the card off): the card row says so.
+    #[test]
+    fn card_passed_off_as_nvidia_is_named() {
+        let log = "build ShieldSix\ngpu            NVIDIA GeForce RTX 4090 (vendor 0x10de, device 0x2684), driver 32.0.21001.9024, 16368 MB\n";
+        assert_eq!(seen_gpu_of(log), Some(("NVIDIA GeForce RTX 4090".to_string(), 0x10de)));
+        assert_eq!(seen_gpu_of("x INFO larp_gpu::host: host device: selected adapter=NVIDIA\n"), None);
+        let f = Facts { gpu: radeon(16368), seen_gpu: seen_gpu_of(log), disguise: Some(true), ..good() };
+        let r = row(&evaluate(&f), "gpu").unwrap().clone();
+        assert_eq!((r.status, r.code, r.data["seen"].as_str()), (Status::Warn, "spoofed", "NVIDIA GeForce RTX 4090"));
+        assert!(!r.data.contains_key("also"));
+        // no OptiScaler the start can fix, or its disguise set on by the player: the neutral text
+        for d in [None, Some(false)] {
+            assert_eq!(row(&evaluate(&Facts { disguise: d, ..f.clone() }), "gpu").unwrap().code, "spoofed_other", "{d:?}");
+        }
+        // the card's own warning goes along
+        let low = row(&evaluate(&Facts { gpu: radeon(6144), ..f.clone() }), "gpu").unwrap().clone();
+        assert_eq!((low.code, low.data["also"].as_str()), ("spoofed", "low_vram"));
+        // a laptop with an NVIDIA card too: the game may be on it, no warning
+        assert_eq!(row(&evaluate(&Facts { nvidia_adapter: true, ..f.clone() }), "gpu").unwrap().code, "ok");
+        // the same card seen: as before
+        let ok = Facts { seen_gpu: Some(("AMD Radeon RX 7800 XT".into(), sys::VENDOR_AMD)), ..f.clone() };
+        assert_eq!(row(&evaluate(&ok), "gpu").unwrap().code, "ok");
+        // an NVIDIA PC seeing NVIDIA: nothing
+        assert_eq!(row(&evaluate(&Facts { seen_gpu: seen_gpu_of(log), ..good() }), "gpu").unwrap().code, "ok");
     }
 
     fn row<'a>(s: &'a PcSetup, id: &str) -> Option<&'a Row> {

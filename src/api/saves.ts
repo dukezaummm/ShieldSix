@@ -66,6 +66,26 @@ export type CrashBrief = {
   at: string;
   /** primeira linha do registro (panic, falha da GPU), sem pastas do dono */
   head: string | null;
-  /** causa conhecida com proximo passo: pagefile (erro 1455/1450), d3d12_runtime (0x887E0003) */
-  hint?: "pagefile" | "d3d12_runtime" | null;
+  /** causa conhecida com proximo passo: pagefile (erro 1455/1450), d3d12_runtime (0x887E0003),
+   *  outside_program (programa de fora dentro do jogo na hora do erro) */
+  hint?: "pagefile" | "d3d12_runtime" | "outside_program" | null;
+  /** programas de fora dentro do jogo (sobreposicoes, captura, mods postos a mao), o mais perto do erro primeiro */
+  outside?: Outsider[];
+  /** memoria do Windows no limite no fim (ultima linha "system commit A of B" do play.log, 97% ou mais), em % */
+  commit_full?: number | null;
+  /** um mod estava no jogo no erro e o jogo abre sem mods: o cartao oferece "Abrir uma vez sem mods" */
+  no_mods?: boolean;
+};
+
+/** Qual programa de fora (chave de t.crash.outside). */
+export type OutsideId = "obs" | "rtss" | "overwolf" | "discord" | "steam" | "reshade" | "specialk" | "nvidia_overlay" | "amd_overlay" | "medal" | "tiktok" | "mod";
+/** Um programa de fora achado na pilha do erro (crashes.log) ou carregado como mod (play.log). */
+export type Outsider = {
+  id: OutsideId;
+  /** o arquivo como o registro o nomeia (graphics-hook64.dll) */
+  module: string;
+  /** na pilha do erro (senao so carregado, pelo play.log) */
+  in_stack: boolean;
+  /** o erro aconteceu dentro dele, nao no ShieldSix */
+  at_fault: boolean;
 };

@@ -4,6 +4,7 @@
 mod abtest;
 mod autoprep;
 mod autotune;
+mod capture;
 mod build_id;
 mod compcat;
 mod components;
@@ -1007,15 +1008,51 @@ async fn mods_open_licenses(app: AppHandle, id: String) -> Res<()> {
 #[derive(Serialize)]
 struct Started {
     started: bool,
+    /// Capture and overlay programs open at Jogar and not silenced (capture.rs): a notice only, the
+    /// game starts all the same.
+    capture: Vec<&'static str>,
 }
 
 #[tauri::command]
-async fn play(app: AppHandle, mode: PlayMode) -> Res<Started> {
+async fn play(app: AppHandle, mode: PlayMode, no_mods: Option<bool>) -> Res<Started> {
     blocking(move || {
         let l = current_larp()?;
         let p = prefs::load();
-        game::play(&app, &l, mode, p.live_monitor, p.close_on_play)?;
-        Ok(Started { started: true })
+        game::play(&app, &l, mode, p.live_monitor, p.close_on_play, no_mods.unwrap_or(false))?;
+        Ok(Started { started: true, capture: capture::open_now() })
+    })
+    .await
+}
+
+/// "Nao avisar para este driver" on PC Setup's driver row: that driver version (AMD/Intel) is not
+/// called old again; a new driver brings the warning back when it ages.
+#[tauri::command]
+async fn driver_quiet(version: String) -> Res<Prefs> {
+    blocking(move || {
+        let v = version.trim();
+        if v.is_empty() || v.len() > 40 || !v.chars().all(|c| c.is_ascii_digit() || c == '.') {
+            return Err("Versao de driver invalida.".into());
+        }
+        let _g = prefs::write_lock();
+        let mut p = prefs::load();
+        if !p.driver_quiet.iter().any(|q| q == v) {
+            p.driver_quiet.push(v.to_string());
+        }
+        prefs::save(&p)?;
+        Ok(p)
+    })
+    .await
+}
+
+/// "Nao avisar de novo" on the capture notice: that program (capture.rs id) is not named again on Jogar.
+#[tauri::command]
+async fn capture_quiet(id: String) -> Res<Prefs> {
+    blocking(move || {
+        let _g = prefs::write_lock();
+        let mut p = prefs::load();
+        p.capture_quiet = capture::quieted(std::mem::take(&mut p.capture_quiet), id.trim())?;
+        prefs::save(&p)?;
+        Ok(p)
     })
     .await
 }
@@ -1438,6 +1475,8 @@ pub fn run() {
             options::options_status,
             options::options_set,
             rt::rt_set_mode,
+            capture_quiet,
+            driver_quiet,
             options::options_reset,
             options::options_apply,
             options::onboard_screen_apply,

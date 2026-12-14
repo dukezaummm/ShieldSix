@@ -66,6 +66,8 @@ pub fn early_message(secs: u64, problem: Option<&str>, missing: Option<&str>, hi
         "o arquivo de paginação do Windows é pequeno demais (veja PC Setup).".to_string()
     } else if hint == Some("d3d12_runtime") {
         "o Windows recusou o Direct3D 12 (uma DLL de outra versão na pasta do jogo).".to_string()
+    } else if let (Some("outside_program"), Some(d)) = (hint, detail) {
+        format!("o erro aconteceu dentro de {d}, um programa de fora, não no ShieldSix. Feche esse programa (ou tire esse arquivo da pasta mods) e abra de novo.")
     } else if let Some(d) = detail {
         format!("último erro registrado: {d}")
     } else {
@@ -273,7 +275,8 @@ pub fn running_for_screen() -> bool {
     running()
 }
 
-pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: bool) -> Result<(), String> {
+/// `no_mods`: "Abrir uma vez sem mods" (crash card), a normal start with LARP_NO_MODS=1 for this run only.
+pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: bool, no_mods: bool) -> Result<(), String> {
     // the game first: the automatic preparation in the background stops (it starts again later)
     if crate::autoprep::background() && !crate::autoprep::yield_to_game() {
         return Err(PREPARING_REFUSAL.into());
@@ -353,6 +356,16 @@ pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: 
     for line in guarded {
         let _ = app.emit("kit-output", GuardLine { action: "play", line });
     }
+    // OptiScaler active on an AMD or Intel card: its card disguise left on auto turned off (Dxgi=false),
+    // so the game and the build's card rules see the real card. NVIDIA (or an NVIDIA card in the PC too,
+    // a laptop the game may run on), an unknown card, no OptiScaler or the disguise set on by the
+    // player: nothing written.
+    let hw = crate::sys::hardware();
+    let other_card = matches!(hw.gpu_vendor, "amd" | "intel") && !hw.has_nvidia;
+    if let Some(line) = crate::optiscaler::no_spoof(larp, !other_card) {
+        crate::kit::invalidate_status();
+        let _ = app.emit("kit-output", GuardLine { action: "play", line });
+    }
     // Saves backed up (at most 2 s, else after the game closes) and the memory advice: lines in
     // the log, never a reason not to start.
     for line in crate::saves::before_play(larp).into_iter().chain(crate::memcheck::on_play()) {
@@ -376,7 +389,15 @@ pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: 
     let build = crate::build_id::identify(larp);
     let started = Utc::now();
     // The console from the kit's record: Series S unless Series X was chosen (Tecnologias, Console).
-    let mut child = larp::ps_command(larp, &crate::options::launch_args(&crate::options::Ctx::real(larp.clone()), mode, crate::kit::chosen_series_x(larp)))
+    let ctx = crate::options::Ctx::real(larp.clone());
+    let args = if no_mods && mode == PlayMode::Normal {
+        let a = crate::options::launch_args_no_mods(&ctx, crate::kit::chosen_series_x(larp))?;
+        let _ = app.emit("kit-output", GuardLine { action: "play", line: "Abrindo uma vez sem mods (só nesta abertura).".to_string() });
+        a
+    } else {
+        crate::options::launch_args(&ctx, mode, crate::kit::chosen_series_x(larp))
+    };
+    let mut child = larp::ps_command(larp, &args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -1046,6 +1067,8 @@ mod tests {
         assert!(early_message(3, None, None, Some("pagefile"), None).contains("paginação"));
         assert!(early_message(3, None, None, None, Some("panicked at boom")).contains("panicked at boom"));
         assert!(early_message(3, None, None, None, None).contains("Sobre"));
+        let m = early_message(3, None, None, Some("outside_program"), Some("graphics-hook64.dll"));
+        assert!(m.contains("dentro de graphics-hook64.dll, um programa de fora, não no ShieldSix"), "{m}");
         assert!(!m.contains('\u{2014}'));
         assert_eq!(crate::crash::last_error_line("ok\n[x] Error: d3d fail\nbye\n").as_deref(), Some("[x] Error: d3d fail"));
         assert_eq!(crate::crash::last_error_line("tudo certo\n"), None);

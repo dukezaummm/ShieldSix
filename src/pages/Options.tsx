@@ -33,7 +33,7 @@ type PageTxt = {
   resetGroupTitle: string; resetGroupLead: string; resetOneTitle: string; resetOneLead: string; undoTitle: string; undoLead: string;
   lowerTitle: string; lowerLead: string; lowerOk: string; latencyNote: string;
   exp: string; expWarn: string; dev: string; devWarn: string;
-  b: { restart: string; nvidia: string; exp: string; latency: string; lowers: string; env: string; modified: string; profile: string; kit: string; fixed: string; info: string; dev: string; native: string };
+  b: { restart: string; nvidia: string; nvidiaNa: string; amd: string; exp: string; latency: string; lowers: string; env: string; modified: string; profile: string; kit: string; fixed: string; info: string; dev: string; native: string };
   nativeTip: string; keysHint: string;
   /** opcoes lidas so por algumas builds (rc.4, nativa D/E): a marca curta e a dica com a lista */
   buildShort: Record<string, string>; buildLong: Record<string, string>; buildsTip: string; gammaIs: string;
@@ -94,7 +94,7 @@ const PT: PageTxt = {
   latencyNote: "Latência: {l}",
   exp: "Experimental", expWarn: "Efeito sem medição nesta build: pode não fazer nada ou estragar a imagem. Mude uma por vez e confira no jogo; \"Restaurar padrão\" desfaz.",
   dev: "Desenvolvedor", devWarn: "Opções de depuração do jogo. Só para diagnóstico: listadas para referência, o launcher não as liga.",
-  b: { restart: "precisa reiniciar o jogo", nvidia: "só NVIDIA", exp: "experimental", latency: "afeta latência", lowers: "reduz gráfico", env: "opção de abertura", modified: "mudada", profile: "do perfil", kit: "do kit", fixed: "fixa do pacote", info: "informativa", dev: "só diagnóstico", native: "build do ShieldSix" },
+  b: { restart: "precisa reiniciar o jogo", nvidia: "só NVIDIA", nvidiaNa: "não disponível nesta placa", amd: "só AMD", exp: "experimental", latency: "afeta latência", lowers: "reduz gráfico", env: "opção de abertura", modified: "mudada", profile: "do perfil", kit: "do kit", fixed: "fixa do pacote", info: "informativa", dev: "só diagnóstico", native: "build do ShieldSix" },
   nativeTip: "Só existe na build do ShieldSix: outro executável não lê esta opção, então ela some desta tela e não vai na abertura.",
   buildShort: { rc4: "rc.4+", D: "ShieldSix", E: "ShieldSix", F: "ShieldSix", J: "ShieldSix", I: "ShieldSix", Z: "ShieldSix", U: "ShieldSix" },
   buildLong: {
@@ -204,7 +204,7 @@ const EN: PageTxt = {
   latencyNote: "Latency: {l}",
   exp: "Experimental", expWarn: "Effect not measured in this build: it may do nothing or break the picture. Change one at a time and check in game; \"Restore default\" undoes it.",
   dev: "Developer", devWarn: "The game's debugging options. For diagnosis only: listed for reference, the launcher does not turn them on.",
-  b: { restart: "needs a game restart", nvidia: "NVIDIA only", exp: "experimental", latency: "affects latency", lowers: "lowers graphics", env: "start option", modified: "changed", profile: "profile", kit: "kit", fixed: "fixed by package", info: "info", dev: "diagnosis only", native: "ShieldSix build" },
+  b: { restart: "needs a game restart", nvidia: "NVIDIA only", nvidiaNa: "not available on this card", amd: "AMD only", exp: "experimental", latency: "affects latency", lowers: "lowers graphics", env: "start option", modified: "changed", profile: "profile", kit: "kit", fixed: "fixed by package", info: "info", dev: "diagnosis only", native: "ShieldSix build" },
   nativeTip: "Only exists in the ShieldSix build: another game executable does not read this option, so it leaves this page and is not passed at start.",
   buildShort: { rc4: "rc.4+", D: "ShieldSix", E: "ShieldSix", F: "ShieldSix", J: "ShieldSix", I: "ShieldSix", Z: "ShieldSix", U: "ShieldSix" },
   buildLong: {
@@ -335,10 +335,18 @@ const ALIASED = new Set(Object.values(ALIAS).flat());
 const BASIC: Fixed[] = [
   { t: { pt: "Jogo", en: "Game" }, col: 0, ids: ["menu:console", "options:stream_budget", "menu:card_budget"] },
   { t: { pt: "Saída", en: "Output" }, col: 0, ids: ["settings:resolution"] },
-  { t: { pt: "Quadros e imagem", en: "Frames and picture" }, col: 1, ids: ["options:frame_rate", "env:LARP_FRAME_RATE", "settings:upscaler", "settings:upscaler_mode", "settings:frame_generation", "settings:reflex", "env:LARP_HDR"] },
+  // baixa latencia: o Reflex na NVIDIA (e sem leitura da placa), o Anti-Lag 2 na AMD (BASIC_VENDOR)
+  { t: { pt: "Quadros e imagem", en: "Frames and picture" }, col: 1, ids: ["options:frame_rate", "env:LARP_FRAME_RATE", "settings:upscaler", "settings:upscaler_mode", "settings:frame_generation", "settings:reflex", "settings:antilag2", "env:LARP_HDR"] },
   { t: { pt: "Idioma e controles", en: "Language and input" }, col: 1, ids: ["settings:language", "menu:controls", "menu:prompts"] },
 ];
 const BASIC_IDS = new Set(BASIC.flatMap((f) => f.ids));
+/** Basicos: a linha de baixa latencia da marca da placa (o Anti-Lag 2 na AMD, quando a build tem; o Reflex
+ *  na NVIDIA ou com a placa nao lida). Placa lida que nao e NVIDIA nem AMD com Anti-Lag 2: nenhuma das duas,
+ *  porque o Reflex nao roda nela. As linhas que saem continuam na aba Latencia. */
+const basicHides = (vendor: string, hasAl2: boolean): string[] =>
+  vendor === "amd" && hasAl2 ? ["settings:reflex"]
+  : vendor && vendor !== "nvidia" ? ["settings:reflex", "settings:antilag2"]
+  : ["settings:antilag2"];
 
 const TABS: TabDef[] = [
   { key: "basic", label: { pt: "Básicos", en: "Basics" }, icon: SlidersHorizontal, has: (o) => BASIC_IDS.has(o.id), subs: [], fixed: BASIC },
@@ -535,7 +543,7 @@ function helpText(o: OptDef, lang: Lang, x: PageTxt, cur: string | null, showCur
   const h = x.help;
   const imp = [o.impact.quality && `${h.q}: ${tx(o.impact.quality, lang)}`, o.impact.performance && `${h.p}: ${tx(o.impact.performance, lang)}`, o.impact.latency && `${h.l}: ${tx(o.impact.latency, lang)}`].filter(Boolean).join("; ");
   const vals = o.rule?.values?.length ? o.rule.values.join(", ") : o.rule?.num ? rangeText(o.rule, lang) : o.rule?.keys ? x.keysHint : "";
-  const marks = [o.native && x.b.native, o.restart && x.b.restart, o.nvidia && x.b.nvidia, o.store === "env" && x.b.env, o.latency && x.b.latency, o.lowers && x.b.lowers, o.section === "experimental" && x.b.exp].filter(Boolean).join(" · ");
+  const marks = [o.native && x.b.native, o.restart && x.b.restart, o.nvidia && x.b.nvidia, o.amd && x.b.amd, o.store === "env" && x.b.env, o.latency && x.b.latency, o.lowers && x.b.lowers, o.section === "experimental" && x.b.exp].filter(Boolean).join(" · ");
   const alias = (ALIAS[o.id] ?? []).map((id) => OPT_BY_ID.get(id)).filter((a): a is OptDef => !!a)
     .map((a) => tx(a.label, lang));
   const c = chosen(o, cur);
@@ -648,7 +656,12 @@ export function LarpOptions({ essentialsOnly = false }: { essentialsOnly?: boole
     const have = toks ? toks.split(",") : [];
     return OPTS.filter((o) => (!o.native || nat) && (!o.builds?.length || o.builds.some((b) => have.includes(b))) && !ALIASED.has(o.id));
   }, [nat, toks]);
-  const shown = useMemo(() => (query ? vis.filter((o) => matches(o, query)) : vis.filter(tab.has)), [query, tab, vis]);
+  const vendor = st?.gpu_vendor ?? "";
+  const shown = useMemo(() => {
+    if (query) return vis.filter((o) => matches(o, query));
+    const hide = basicHides(vendor, vis.some((o) => o.id === "settings:antilag2"));
+    return vis.filter((o) => tab.has(o) && !(tab.key === "basic" && hide.includes(o.id)));
+  }, [query, tab, vis, vendor]);
   const isMod = (o: OptDef) => canWrite(o, st) && !!st?.values[o.id]?.modified;
   const modifiedIn = (t: TabDef) => vis.filter((o) => t.has(o) && isMod(o)).length;
 
@@ -1061,6 +1074,14 @@ function RowActs({ o, st, x, busy, onAsk, why }: { o: OptDef; why: string | null
   );
 }
 
+/** A placa certa para a opcao: numa placa de outra marca, as so NVIDIA (DLSS, Reflex) dizem "nao disponivel
+ *  nesta placa" e as so AMD (Anti-Lag 2) dizem "so AMD". Sem leitura da placa, so a marca "so AMD". */
+function VendorMark({ o, vendor, x }: { o: OptDef; vendor: string; x: PageTxt }) {
+  if (o.nvidia && vendor && vendor !== "nvidia") return <span className="opt-nat na" title={x.b.nvidia}>{x.b.nvidiaNa}</span>;
+  if (o.amd && vendor !== "amd") return <span className="opt-nat" title={x.b.amd}>{x.b.amd}</span>;
+  return null;
+}
+
 /** Um marcador so por linha: reduz grafico > latencia > reinicia (o resto fica no "?"). */
 function Marker({ o, x, lang, hideRestart }: { o: OptDef; x: PageTxt; lang: Lang; hideRestart: boolean }) {
   if (o.access !== "write" && o.access !== "profile" && o.access !== "kit") return null;
@@ -1108,6 +1129,7 @@ function OptRow({ o, st, x, lang, busy, onSet, onClear, onAsk, goTech, hideResta
             {o.builds?.length ? (
               <span className="opt-nat" title={tpl(x.buildsTip, { list: o.builds.map((b) => x.buildLong[b] ?? b).join(" / ") })}>{o.builds.map((b) => x.buildShort[b] ?? b).join(" / ")}</span>
             ) : o.native && <span className="opt-nat" title={x.nativeTip}>{x.b.native}</span>}
+            <VendorMark o={o} vendor={st.gpu_vendor ?? ""} x={x} />
             <Marker o={o} x={x} lang={lang} hideRestart={hideRestart} />
           </span>
         </span>

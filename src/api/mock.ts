@@ -709,7 +709,7 @@ const handlers: Handlers = {
   async set_prefs({ prefs }) {
     await wait(60);
     // como o backend (prefs::merge_screen): as pastas e o onboarded ficam como estao gravados
-    state.prefs = { ...prefs, larp_dir: state.prefs.larp_dir, legacy_larp_dir: state.prefs.legacy_larp_dir, onboarded: state.prefs.onboarded, rt_mode: state.prefs.rt_mode };
+    state.prefs = { ...prefs, larp_dir: state.prefs.larp_dir, legacy_larp_dir: state.prefs.legacy_larp_dir, onboarded: state.prefs.onboarded, rt_mode: state.prefs.rt_mode, capture_quiet: state.prefs.capture_quiet, driver_quiet: state.prefs.driver_quiet };
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch { /* sem localStorage: fica so em memoria */ }
     return { ...state.prefs };
   },
@@ -1006,7 +1006,23 @@ const handlers: Handlers = {
     if (saved?.problem) throw `[game_dir:${saved.problem}] O jogo não foi aberto: ${mockProblemText(saved.problem, saved.missing)}`;
     void runGame(mode);
     await wait(200);
-    return { started: true };
+    // ?mock=capture: OBS e RivaTuner abertos no Jogar (aviso, o jogo abre igual)
+    const capture = mockFlag("capture") ? (["obs", "rtss"] as const).filter((c) => !(state.prefs.capture_quiet ?? []).includes(c)) : [];
+    return { started: true, capture };
+  },
+  async driver_quiet({ version }) {
+    await wait(60);
+    const q = state.prefs.driver_quiet ?? [];
+    state.prefs = { ...state.prefs, driver_quiet: q.includes(version) ? q : [...q, version] };
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch { /* sem localStorage: fica so em memoria */ }
+    return { ...state.prefs };
+  },
+  async capture_quiet({ id }) {
+    await wait(60);
+    const q = state.prefs.capture_quiet ?? [];
+    state.prefs = { ...state.prefs, capture_quiet: q.includes(id) ? q : [...q, id] };
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch { /* sem localStorage: fica so em memoria */ }
+    return { ...state.prefs };
   },
   async list_sessions() { await wait(120); return state.sessions.map((s) => structuredClone(s.summary)); },
   async get_session({ id }) {

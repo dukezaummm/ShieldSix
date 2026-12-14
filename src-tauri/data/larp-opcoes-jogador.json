@@ -275,8 +275,8 @@
   },
   "env:LARP_DLSS_PRESET": {
    "desc": {
-    "pt": "Modelo do DLSS pedido à NVIDIA (K, L e M são os modelos transformer). Padrão K, mais leve que o M; o M continua disponível.",
-    "en": "DLSS model asked from NVIDIA (K, L and M are the transformer models). Default K, lighter than M; M is still available."
+    "pt": "Modelo do DLSS pedido à NVIDIA (K, L e M são os modelos transformer). Sem escolha, o próprio jogo decide o modelo; o K é mais leve que o M.",
+    "en": "DLSS model asked from NVIDIA (K, L and M are the transformer models). With no pick the game decides the model itself; K is lighter than M."
    }
   },
   "env:LARP_DLSS_PATH": {

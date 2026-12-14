@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Undo2 } from "lucide-react";
+import { BellOff, Download, RefreshCw, Undo2 } from "lucide-react";
 import { api, type HeapMb, type Lang, type PcChange, type PcFixResult, type PcRow, type PcSetup as PcSetupData, type PcStatus } from "../api";
 import { Badge, type BadgeKind } from "../components/Badge";
 import { Modal } from "../components/Modal";
@@ -28,6 +28,7 @@ type PageTxt = {
   status: Record<PcStatus, string>; heapBtn: string; heapTitle: string; heapLead: string; heapNote: string; heapDone: string;
   adminNote: string; lineHome: string; row: Record<PcRow["id"], Txt>;
   fixBtn: Record<FixId, string>; fixTitle: Record<FixId, string>; fixLead: Record<FixId, string>;
+  driverGet: string; driverQuiet: string;
   undoBtn: string; undoTitle: string; undoLead: string; keyL: string; nameL: string; fromL: string; toL: string; absent: string; empty: string;
   rebootNote: string; noRebootNote: string; pendingReboot: string; folderPaths: string; uacNote: string; results: Record<string, string>;
 };
@@ -50,6 +51,7 @@ const PT: PageTxt = {
     hags: "Grava HwSchMode = 2 no registro do Windows (a mesma chave de Configurações > Sistema > Tela > Gráficos). O Windows pede administrador.",
     pagefile: "Grava o arquivo de paginação como \"gerenciado pelo sistema em todas as unidades\" (o padrão do Windows). O Windows pede administrador.",
   },
+  driverGet: "Baixar o driver", driverQuiet: "Não avisar para este driver",
   undoBtn: "Desfazer", undoTitle: "Desfazer a mudança do launcher", undoLead: "Devolve o valor que estava antes da mudança feita pelo launcher.",
   keyL: "Chave", nameL: "Valor", fromL: "Agora", toL: "Fica", absent: "(não existe)", empty: "(vazio)",
   rebootNote: "Só vale depois de reiniciar o Windows.", noRebootNote: "O valor antigo fica guardado: \"Desfazer\" volta para ele.",
@@ -63,10 +65,14 @@ const PT: PageTxt = {
     gpu: { title: "Placa de vídeo", help: "A placa que o jogo usa e a memória de vídeo dela. Com menos de 8 GB o jogo fica no limite; placa integrada (que divide a memória do PC) roda o jogo muito devagar.", codes: {
       ok: "{name} · {vram_gb} GB de VRAM.", low_vram: "{name} · {vram_gb} GB de VRAM: menos de 8 GB. Use o Series S e texturas mais baixas.",
       integrated: "{name}: placa integrada. O jogo roda muito devagar nela; sem geração de quadros.", none: "Nenhuma placa de vídeo reconhecida (driver básico da Microsoft, área de trabalho remota ou máquina virtual).",
+      spoofed: "{name}: na última abertura o jogo viu outra placa ({seen}), por causa do OptiScaler. O ShieldSix desliga esse disfarce quando você clica em Jogar.",
+      spoofed_other: "{name}: na última abertura o jogo viu outra placa ({seen}). Um programa na pasta do jogo faz a sua placa passar por outra (o OptiScaler faz isso quando o disfarce está ligado nas opções dele). Veja Tecnologias.",
     } },
-    driver: { title: "Driver da placa", help: "Versão do driver de vídeo. Na NVIDIA, o DLSS e a geração de quadros que vêm com o jogo pedem o driver {min} ou mais novo (o mesmo mínimo que o kit usa).", codes: {
+    driver: { title: "Driver da placa", help: "Versão do driver de vídeo. Na NVIDIA, o DLSS e a geração de quadros que vêm com o jogo pedem o driver {min} ou mais novo (o mesmo mínimo que o kit usa). Na AMD e na Intel, um driver com mais de 6 meses ganha um aviso: driver antigo causa fechamentos e texturas pretas.", codes: {
       ok: "NVIDIA {version}.", old: "NVIDIA {version}: anterior ao {min}. Atualize pelo app NVIDIA ou pelo site da NVIDIA.",
       other: "Versão {version}.", unknown: "Não deu para ler a versão do driver.",
+      old_date: "Versão {version}, de {date} (cerca de {months} meses). Driver antigo causa fechamentos e texturas pretas: baixe o mais novo no site da fabricante.",
+      old_date_quiet: "Versão {version}, de {date}. Aviso de driver antigo dispensado para esta versão.",
     } },
     pagefile: { title: "Arquivo de paginação", help: "Memória extra no disco que o Windows usa quando a RAM acaba. O preparo dos shaders e o jogo podem fechar sozinhos sem ela. O ideal é deixar \"gerenciado pelo sistema\".", codes: {
       managed: "Gerenciado pelo sistema.", custom: "Tamanho fixo, até {max_gb} GB.",
@@ -128,6 +134,7 @@ const EN: PageTxt = {
     hags: "Writes HwSchMode = 2 in the Windows registry (the same key as Settings > System > Display > Graphics). Windows asks for administrator.",
     pagefile: "Sets the paging file to \"system managed on all drives\" (Windows' default). Windows asks for administrator.",
   },
+  driverGet: "Get the driver", driverQuiet: "Don't warn for this driver",
   undoBtn: "Undo", undoTitle: "Undo the launcher's change", undoLead: "Puts back the value that was there before the launcher's change.",
   keyL: "Key", nameL: "Value", fromL: "Now", toL: "Becomes", absent: "(does not exist)", empty: "(empty)",
   rebootNote: "Only applies after restarting Windows.", noRebootNote: "The old value is kept: \"Undo\" goes back to it.",
@@ -141,10 +148,14 @@ const EN: PageTxt = {
     gpu: { title: "Graphics card", help: "The card the game uses and its video memory. Under 8 GB the game is at the limit; an integrated card (sharing the PC's memory) runs the game very slowly.", codes: {
       ok: "{name} · {vram_gb} GB VRAM.", low_vram: "{name} · {vram_gb} GB VRAM: under 8 GB. Use Series S and lower textures.",
       integrated: "{name}: integrated graphics. The game runs very slowly on it; no frame generation.", none: "No graphics card recognised (Microsoft basic display driver, remote desktop or a virtual machine).",
+      spoofed: "{name}: at the last start the game saw another card ({seen}), because of OptiScaler. ShieldSix turns that disguise off when you click Play.",
+      spoofed_other: "{name}: at the last start the game saw another card ({seen}). A program in the game folder passes your card off as another (OptiScaler does that when its disguise is on in its own options). See Technologies.",
     } },
-    driver: { title: "Graphics driver", help: "The video driver version. On NVIDIA, the DLSS and frame generation that come with the game need driver {min} or newer (the same minimum the kit uses).", codes: {
+    driver: { title: "Graphics driver", help: "The video driver version. On NVIDIA, the DLSS and frame generation that come with the game need driver {min} or newer (the same minimum the kit uses). On AMD and Intel, a driver older than 6 months gets a warning: old drivers cause closes and black textures.", codes: {
       ok: "NVIDIA {version}.", old: "NVIDIA {version}: older than {min}. Update through the NVIDIA app or NVIDIA's site.",
       other: "Version {version}.", unknown: "Could not read the driver version.",
+      old_date: "Version {version}, from {date} (about {months} months). Old drivers cause closes and black textures: get the newest from the maker's site.",
+      old_date_quiet: "Version {version}, from {date}. Old driver warning dismissed for this version.",
     } },
     pagefile: { title: "Paging file", help: "Extra memory on disk Windows uses when RAM runs out. Shader preparation and the game can close by themselves without it. Best left \"system managed\".", codes: {
       managed: "System managed.", custom: "Fixed size, up to {max_gb} GB.",
@@ -198,8 +209,11 @@ export function rowText(r: PcRow, lang: Lang): string {
   const tx = PC_TXT[lang].row[r.id];
   const s = tx?.codes[r.code];
   if (!s) return PC_TXT[lang].status[r.status];
+  // a placa disfarcada leva junto o aviso da propria placa (integrada, pouca VRAM)
+  const also = r.data.also ? tx.codes[r.data.also] : undefined;
   // valor ausente nao mostra a chave crua
-  return tpl(s, r.data).replace(/\{\w+\}/g, "?");
+  const tail = also ? tpl(also.replace(/^\{name\}\s*[:·]\s*/, ""), r.data) : "";
+  return [tpl(s, r.data), tail.charAt(0).toUpperCase() + tail.slice(1)].filter(Boolean).join(" ").replace(/\{\w+\}/g, "?");
 }
 
 /** Leitura compartilhada (Inicio e pagina): uma por vez, guardada 60 s. */
@@ -335,6 +349,18 @@ export function PcSetup() {
                         )}
                       </div>
                       {r.fix && r.admin && <span className="pcs-admin">{r.reboot ? tx.uacNote : tx.adminNote}</span>}
+                    </div>
+                  )}
+                  {r.id === "driver" && r.code === "old_date" && (
+                    <div className="pcs-act">
+                      <div className="pcs-btns">
+                        {r.data.page && <button type="button" className="btn sub sm" onClick={() => void track(() => api.openUrl(r.data.page))}><Download size={13} aria-hidden /> {tx.driverGet}</button>}
+                        {r.data.key && (
+                          <button type="button" className="btn sub sm" disabled={busy} onClick={() => void (async () => { if (await track(() => api.driverQuiet(r.data.key))) await load(true); })()}>
+                            <BellOff size={13} aria-hidden /> {tx.driverQuiet}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
                   {r.fix === "heap" && (

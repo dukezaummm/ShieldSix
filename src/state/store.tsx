@@ -3,7 +3,7 @@ import {
   api, on, quietApi, setErrorSink, type AppInfo, type CrashBrief, type CrashReportState, type GameState, type KitOutputEvent, type KitStatus, type PlayMode,
   type Prefs, type Profile, type RebuildInfo, type RebuildResult, type Sample, type SessionSummary, type UpdateInfo,
 } from "../api";
-import type { KitAction, Lang } from "../api/types";
+import type { CaptureId, KitAction, Lang } from "../api/types";
 import { DICTS } from "../i18n";
 import { earlyExitText, gameDirErrorCode, gameProblemText, missingFromMessage } from "../lib/gameProblem";
 import { humanizeKit } from "../lib/kitText";
@@ -58,11 +58,17 @@ type Store = {
   /** Le o catalogo de mods (force = ignora o intervalo e a preferencia). */
   checkMods: (force?: boolean) => Promise<void>;
   savePrefs: (patch: Partial<Prefs>) => Promise<void>;
-  play: (mode: PlayMode) => Promise<void>;
+  /** noMods: "Abrir uma vez sem mods" (cartao de erro): LARP_NO_MODS=1 so nesta abertura */
+  play: (mode: PlayMode, noMods?: boolean) => Promise<void>;
   lastExitSession: string | null;
   /** O jogo fechou com erro (ou ficou sem janela): o cartao calmo do Inicio. Some no proximo Jogar. */
   crash: CrashBrief | null;
   dismissCrash: () => void;
+  /** Programas de captura abertos no ultimo Jogar (so aviso: o jogo abriu igual). */
+  capture: CaptureId[];
+  dismissCapture: () => void;
+  /** "Nao avisar de novo" para um programa (guardado nas preferencias do launcher). */
+  quietCapture: (id: CaptureId) => Promise<void>;
   /** O relatorio do ultimo crash foi enviado ao time (ou ficou na fila sem internet). */
   crashReport: CrashReportState | null;
   /** Aviso fixo do Inicio (pasta do jogo recusada, fechou ao abrir). Some no X, no proximo Jogar ou com a pasta trocada. */
@@ -150,6 +156,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [lastExitSession, setLastExit] = useState<string | null>(null);
   const [crash, setCrash] = useState<CrashBrief | null>(null);
   const dismissCrash = useCallback(() => setCrash(null), []);
+  const [capture, setCapture] = useState<CaptureId[]>([]);
+  const dismissCapture = useCallback(() => setCapture([]), []);
   const [crashReport, setCrashReport] = useState<CrashReportState | null>(null);
   // o aviso guarda como montar o texto, nao o texto pronto: trocar PT/EN com ele aberto troca o cartao junto
   const [noticeRaw, setNotice] = useState<NoticeSrc | null>(null);
@@ -363,10 +371,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const savePrefs = useCallback((patch: Partial<Prefs>) => writePrefs(patch), [writePrefs]);
 
-  const play = useCallback(async (mode: PlayMode) => {
+  const play = useCallback(async (mode: PlayMode, noMods?: boolean) => {
     setSplash(mode);
-    const r = await run(() => api.play(mode));
+    setCapture([]);
+    const r = await run(() => api.play(mode, noMods));
+    // programas de captura abertos: so um aviso, o jogo ja esta abrindo
+    if (r?.capture?.length) setCapture(r.capture);
     if (!r) setSplash(null);
+  }, [run]);
+
+  const quietCapture = useCallback(async (id: CaptureId) => {
+    const p = await run(() => api.captureQuiet(id));
+    if (p) { setPrefs(p); prefsRef.current = p; }
+    setCapture((c) => c.filter((x) => x !== id));
   }, [run]);
 
   // carga inicial + eventos
@@ -508,11 +525,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (heapPending !== null && kit?.heap_mb === heapPending) setHeapPending(null); }, [kit?.heap_mb, heapPending, setHeapPending]);
   const value = useMemo<Store>(() => ({
     tab, setTab, lang, setLang, info, prefs, kit, profiles, sessions, update, game, splash, hideSplash: () => setSplash(null), toasts, toast, dismissToast,
-    run, refreshInfo, refreshKit, refreshProfiles, profilesUnread, retryProfiles, refreshSessions, refreshPrefs, checkUpdate, setUpdate, modUpdates, setModUpdates, checkMods, savePrefs, play, lastExitSession, crash, dismissCrash, crashReport, notice, dismissNotice, pickGameDir,
+    run, refreshInfo, refreshKit, refreshProfiles, profilesUnread, retryProfiles, refreshSessions, refreshPrefs, checkUpdate, setUpdate, modUpdates, setModUpdates, checkMods, savePrefs, play, lastExitSession, crash, dismissCrash, capture, dismissCapture, quietCapture, crashReport, notice, dismissNotice, pickGameDir,
     rebuild, refreshRebuild, rebuilding, rebuildResult, runRebuild, kitBusy, track, heapPending, setHeapPending,
     onboardingOpen, setOnboardingOpen, openOnboarding, finishOnboarding, afterLarpChanged, kitAsk, setKitAsk, kitReapply, setKitReapply,
   }), [kitAsk, kitReapply, afterLarpChanged, kitBusy, track, heapPending, setHeapPending, refreshPrefs, tab, lang, setLang, info, prefs, kit, profiles, sessions, update, game, splash, toasts, toast,
-    dismissToast, run, refreshInfo, refreshKit, refreshProfiles, profilesUnread, retryProfiles, refreshSessions, checkUpdate, modUpdates, checkMods, savePrefs, play, lastExitSession, crash, dismissCrash, crashReport, notice, dismissNotice, pickGameDir,
+    dismissToast, run, refreshInfo, refreshKit, refreshProfiles, profilesUnread, retryProfiles, refreshSessions, checkUpdate, modUpdates, checkMods, savePrefs, play, lastExitSession, crash, dismissCrash, capture, dismissCapture, quietCapture, crashReport, notice, dismissNotice, pickGameDir,
     rebuild, refreshRebuild, rebuilding, rebuildResult, runRebuild, onboardingOpen, openOnboarding, finishOnboarding]);
 
   const clearKitLog = useCallback(() => setKitLog([]), []);

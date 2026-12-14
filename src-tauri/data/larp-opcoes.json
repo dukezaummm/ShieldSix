@@ -569,6 +569,48 @@
    "build": "1.3.0 oficial"
   },
   {
+   "id": "settings:antilag2",
+   "group": "Latência",
+   "source": "settings.ini",
+   "file": "data\\<id>\\settings.ini (id 7952987A); secao [picture] ou [untested]; F10 grava aqui",
+   "key": "antilag2",
+   "env": "LARP_ANTILAG2",
+   "cli": null,
+   "type": "enum",
+   "values": [
+    "off",
+    "on"
+   ],
+   "default": "default (off)",
+   "description": "AMD Radeon Anti-Lag 2: o driver da AMD comeca o tick do jogo o mais tarde possivel. Desliga sozinho enquanto a geracao de quadros roda; sem efeito em placa de outra marca.",
+   "read_at": "crates/larp-game/src/settings.rs:658-666 (lane-U ef64679c, antilag2); crates/larp-gpu/src/antilag.rs",
+   "precedence": "env (se a opcao tem variavel) > settings.ini (F10 escreve o mesmo arquivo) > valor do titulo/padrao da camada",
+   "apply": "ao vivo",
+   "gpu": "AMD",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "nenhum",
+    "latency": "MELHORA latencia (ligado)"
+   },
+   "risk": "baixo",
+   "developer": false,
+   "f10": "F10 > Imagem (Picture)",
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "segmented",
+   "owner": "free",
+   "current": "default",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
    "id": "settings:texture_detail",
    "group": "Gráficos",
    "source": "settings.ini",
@@ -8686,8 +8728,8 @@
    "cli": null,
    "type": "enum",
    "values": "A..O ou 0..15 (uteis J..M)",
-   "default": "K (o launcher pede K com DLSS em toda build; M continua pedivel)",
-   "description": "Preset do modelo DLSS pedido ao NGX (K, L, M = transformer). Padrao K, mais leve que o M; o M continua pedivel.",
+   "default": "nenhum (o launcher nao pede preset sem escolha do jogador; o motor decide)",
+   "description": "Preset do modelo DLSS pedido ao NGX (K, L, M = transformer). Sem escolha do jogador nenhum e pedido e o motor decide; K e mais leve que o M.",
    "read_at": "crates/larp-gpu/src/dlss.rs:901",
    "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
    "apply": "proxima abertura",

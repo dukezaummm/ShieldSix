@@ -65,7 +65,7 @@ export function StreamBudgetPane({ kit, locked }: { kit: KitStatus | null; locke
   const gb = sb?.vram_mb ? Math.round(sb.vram_mb / 1024) : null;
   // dica curta na mesma linha do estado (inteira no title)
   const hint = !sb || firstRun ? null
-    : [sb.recommended && gb ? tpl(s.recHint, { gb, v: label(sb.recommended) }) : null, sb.chosen_by_kit ? s.chosen : null].filter(Boolean).join(" ") || null;
+    : [rec.v && gb ? tpl(s.recHint, { gb, v: label(rec.v) }) : null, sb.chosen_by_kit ? s.chosen : null].filter(Boolean).join(" ") || null;
 
   // o modal fica fora do painel: o backdrop-filter do .pane prenderia o position: fixed dentro dele
   return (

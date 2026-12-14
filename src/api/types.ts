@@ -96,7 +96,13 @@ export type Prefs = {
   crash_reports?: boolean;
   /** "Ray tracing" (rt.rs): auto segue o modo do upscaler, on, off. So o rt_set_mode grava. */
   rt_mode?: RtMode;
+  /** programas de captura que o Jogar nao avisa mais (capture.rs). So o capture_quiet grava. */
+  capture_quiet?: CaptureId[];
+  /** drivers (AMD/Intel, pela versao) cujo aviso de idade foi dispensado. So o driver_quiet grava. */
+  driver_quiet?: string[];
 };
+/** Programas de captura e sobreposicao que o Jogar nomeia (capture.rs PROGRAMS). */
+export type CaptureId = "obs" | "rtss" | "tiktok" | "medal";
 export type RtMode = "auto" | "on" | "off";
 
 /** Relatorios ao time (report.rs): available = o webhook veio na build (sem ele nao ha botao nem envio). */
@@ -740,6 +746,8 @@ export type OptionsStatus = {
   builds?: string[];
   /** O jogo abre como Series S (escolha de console do kit): upscaler_mode native nao e oferecido (V20-01). */
   series_s?: boolean;
+  /** Marca da placa (nvidia, amd, intel, other; "" sem leitura): a tela marca opcoes de placa de outra marca. */
+  gpu_vendor?: string;
   /** O tweak desempenho do kit segura as linhas dele no settings.ini: upscaler_mode e do kit; desligado, a tela grava. */
   tweak_on: boolean;
   files: Record<string, string>; values: Record<string, OptVal>; env_active: string[];
@@ -837,7 +845,9 @@ export type Commands = {
   kit_bundle_info: { args: NoArgs; ret: KitBundle };
   /** zip null = o kit que vem com o launcher (SHA-256 obrigatorio) */
   kit_install: { args: { zip: string | null; setup: boolean }; ret: KitInstall };
-  play: { args: { mode: PlayMode }; ret: { started: true } };
+  play: { args: { mode: PlayMode; noMods?: boolean }; ret: { started: true; capture?: CaptureId[] } };
+  capture_quiet: { args: { id: CaptureId }; ret: Prefs };
+  driver_quiet: { args: { version: string }; ret: Prefs };
   list_sessions: { args: NoArgs; ret: SessionSummary[] };
   get_session: { args: { id: string }; ret: Session };
   /** Comparar A/B: lado a lado, veredito e o que tira a comparabilidade. */

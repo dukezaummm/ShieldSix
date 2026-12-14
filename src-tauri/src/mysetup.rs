@@ -259,7 +259,8 @@ pub struct HwRec {
     pub quality: Option<&'static str>,
     /// series-s or series-x (the game's own memory and detail profile).
     pub console: &'static str,
-    /// options.ini stream_budget: default or 3000 (duke.ps1 Get-RecommendedStreamBudget).
+    /// options.ini stream_budget: default or 3000 (duke.ps1 Get-RecommendedStreamBudget; 3000 also on an
+    /// AMD card with 12 GB or more).
     pub stream_budget: &'static str,
     /// NVIDIA shader heap (duke.ps1 Get-RecommendedHeap); None on other cards.
     pub heap_mb: Option<u32>,
@@ -274,7 +275,7 @@ pub struct HwRec {
     /// The screen proposes a row only when the file holds a value these rules leave out.
     pub picture: Vec<PicRec>,
     /// Why, as codes for the wording: rtx, nvidia, amd, intel, igpu, fg_vram, series_x, series_x_rebar,
-    /// series_s_vram, series_s_ram, cpu, no_card.
+    /// series_s_vram, series_s_ram, amd_stream, cpu, no_card.
     pub why: Vec<&'static str>,
 }
 
@@ -387,7 +388,12 @@ pub fn recommend(f: &HwFacts, rebar: Option<bool>) -> HwRec {
         why.push(if vram >= 15000 { "series_s_ram" } else { "series_s_vram" });
         "series-s"
     };
-    let stream_budget = if vram == 0 || vram >= 11000 {
+    // AMD with 12 GB or more: 3000, the engine's own advice for the pause menu, map and phone that
+    // close by themselves on those Radeons (lane-U larp-hle settings/recommend.rs Advice::AmdMenus)
+    let stream_budget = if f.vendor == "amd" && !f.integrated && vram >= 11000 {
+        why.push("amd_stream");
+        "3000"
+    } else if vram == 0 || vram >= 11000 {
         "default"
     } else if vram >= 10240 {
         "3000"
@@ -707,6 +713,17 @@ mod tests {
         sound(&f, &r);
         assert_eq!(r.profiles, ["4-fsr-fg", "0-fsr-sem-fg"]);
         assert_eq!((r.upscaler, r.frame_gen, r.quality, r.stream_budget, r.heap_mb), (Some("fsr"), Some("fsr"), Some("balanced"), "default", None));
+        assert!(!r.why.contains(&"amd_stream"));
+        // AMD with 12 GB or more: stream budget 3000 (the engine's advice for menus that close on those
+        // Radeons); the same memory on NVIDIA keeps the build's own
+        for (name, gb) in [("AMD Radeon RX 6700 XT", 12), ("AMD Radeon RX 7800 XT", 16), ("AMD Radeon RX 7900 XTX", 24)] {
+            let r = recommend(&gpu("amd", name, gb, false), None);
+            assert_eq!(r.stream_budget, "3000", "{name}");
+            assert!(r.why.contains(&"amd_stream"), "{name}");
+        }
+        assert_eq!(recommend(&gpu("amd", "AMD Radeon RX 7600 XT", 10, false), None).stream_budget, "3000", "10 GiB rule unchanged");
+        assert_eq!(recommend(&gpu("nvidia", "NVIDIA GeForce RTX 4070", 12, false), None).stream_budget, "default");
+        assert_eq!(recommend(&gpu("intel", "Intel(R) Arc(TM) B580 Graphics", 12, false), None).stream_budget, "default");
         // Arc A750 8 GB: Intel native first (XeSS-SR + XeSS-FG + XeLL), FSR behind it
         let f = gpu("intel", "Intel(R) Arc(TM) A750 Graphics", 8, false);
         let r = recommend(&f, None);

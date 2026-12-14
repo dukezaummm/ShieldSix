@@ -16,7 +16,7 @@ import { PcSetupLine } from "./PcSetup";
 import { RuntimesLine } from "../components/RuntimesPane";
 import { MemoryLine } from "../components/MemoryLine";
 import { XessHomeLine } from "../components/XessRow";
-import { CrashCard, NoticeCard } from "../components/CrashCard";
+import { CaptureCard, CrashCard, NoticeCard } from "../components/CrashCard";
 import { ShaderPrepCard } from "../components/ShaderPrepCard";
 import { CommunityBox } from "../components/Coffee";
 import { kitFilesChanged } from "../lib/kitEvents";
@@ -57,6 +57,8 @@ export function Home() {
   const disabled = !!blocker || !info || rebuilding || kitBusy;
   const mins = useMinutesSince(running ? game.started_at : null);
   const [ask, setAsk] = useState(false);
+  // a pergunta S/N veio do "Abrir uma vez sem mods" do cartao de erro: o Jogar dela vai sem mods
+  const [askNoMods, setAskNoMods] = useState(false);
   const [updBusy, setUpdBusy] = useState(false);
 
   // ---------- JOGAR: com falha na verificacao do kit pergunta antes (como o JOGAR.bat, S/N) ----------
@@ -65,9 +67,10 @@ export function Home() {
   const fails = (kit?.checks ?? []).filter((c) => c.level === "fail");
   // o kit pede ATUALIZAR.bat (registro de build nativa que nao bate com o larp.exe, pasta movida)
   const needUpd = (kit?.checks ?? []).filter((c) => c.level !== "ok" && /ATUALIZAR\.bat|run update\b/i.test(c.text));
-  const onPlay = () => {
+  const onPlay = (noMods = false) => {
+    setAskNoMods(noMods);
     if (fails.length > 0 || needUpd.length > 0) setAsk(true);
-    else void play({ kind: "normal" });
+    else void play({ kind: "normal" }, noMods || undefined);
   };
   const runKitUpdate = async () => {
     setUpdBusy(true);
@@ -142,7 +145,7 @@ export function Home() {
             // primeira leitura do backend ainda nao chegou: nem JOGAR nem EM JOGO, so o estado neutro
             <div className="btn-wide prog indet" role="status"><span className="btn-wide-fill" aria-hidden /><span className="btn-wide-t">{t.home.loading}</span></div>
           ) : (
-            <button type="button" className="btn-wide" disabled={disabled} onClick={onPlay}>
+            <button type="button" className="btn-wide" disabled={disabled} onClick={() => onPlay()}>
               <span className="btn-wide-t">{t.home.play}</span>
             </button>
           )}
@@ -186,7 +189,9 @@ export function Home() {
         ))}
         {/* o jogo fechou com erro: cartao calmo (nada em saida limpa) */}
         <NoticeCard />
-        <CrashCard />
+        <CrashCard blocked={running || opening || disabled} onNoMods={() => onPlay(true)} />
+        {/* programas de captura abertos no Jogar: so aviso, o jogo abre igual */}
+        <CaptureCard />
         {/* versao nova do jogo: prepara os shaders em segundo plano (Jogar interrompe e ela recomeca depois) */}
         <ShaderPrepCard blocked={running || opening || disabled} />
         {/* PC Setup: "N para olhar" leva a pagina (nada quando esta tudo certo) */}
@@ -202,7 +207,7 @@ export function Home() {
       {ask && (
         <Modal title={t.home.playAskTitle} tone="warn" confirmLabel={t.home.playAnyway} busy={updBusy || disabled}
           onClose={() => { if (!updBusy) setAsk(false); }}
-          onConfirm={() => { setAsk(false); void play({ kind: "normal" }); }}>
+          onConfirm={() => { setAsk(false); void play({ kind: "normal" }, askNoMods || undefined); }}>
           {fails.length > 0 && (
             <>
               <p>{tpl(t.home.playAskFail, { n: fails.length, fail: t.common.fail })}</p>

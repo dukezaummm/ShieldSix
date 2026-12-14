@@ -3,6 +3,39 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem
 [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.4.9] - 2026-12-14
+
+A primeira abertura depois de atualizar demora mais na tela de carregamento: os gráficos são preparados de novo uma
+vez. O card "Preparar shaders" do Início aparece de novo e faz isso sozinho (em placas AMD leva mais tempo).
+
+### Novo
+
+- **Diagnóstico de fechamento mais claro**: o launcher diz qual programa de fora estava dentro do jogo (OBS,
+  RivaTuner, TikTok LIVE Studio, sobreposições do Discord, da Steam, da NVIDIA e da AMD, ReShade e mods) e explica o
+  que fazer, em texto simples.
+- O jogo anota os programas de fora que entram nele enquanto roda, e a lista vai junto no relatório de fechamento.
+- Botão **Abrir uma vez sem mods** quando um mod aparece como suspeito.
+- Aviso de pouca memória do Windows quando o fechamento aconteceu com a memória do sistema quase cheia.
+- Aviso antes de jogar com o OBS, o RivaTuner ou o TikTok LIVE Studio abertos, sugerindo Captura de janela.
+- Na tela de Opções, o que é só de AMD ganha selo próprio e o que é só de NVIDIA fica indicado.
+
+### Build do jogo
+
+- Placas AMD: menos fechamentos ao entrar no mundo e ao preparar os gráficos, fim de falhas de imagem em decalques,
+  sombras e rostos, ray tracing mais estável no começo e depois das telas de carregamento, fim dos quadrados pretos em
+  alguns efeitos.
+- Placas NVIDIA: fim das sombras em blocos em algumas placas (como a RTX 5060) e correções em sombras e transparências.
+- Geração de quadros mais estável: não fecha mais o jogo quando a placa de vídeo já tinha parado de responder, e o envio
+  de quadros não briga mais com o desenho da cena.
+- Melhor uso do processador: o trabalho de cada quadro é dividido de acordo com os núcleos do PC.
+- Carregamento do mundo mais leve e memória liberada mais cedo.
+- Som sem falhas em processadores com muitos núcleos e menos fechamentos ao minimizar e voltar.
+- Correções de estabilidade.
+
+### Corrigido
+
+- O launcher não manda mais um ajuste de imagem da NVIDIA que o jogador não escolheu: o jogo decide sozinho.
+
 ## [0.4.8] - 2026-12-14
 
 Depois de atualizar, o card "Preparar shaders" do Início aparece de novo uma vez para a versão nova.

@@ -345,6 +345,9 @@ for x in cat['options']:
         o['risk'] = {'pt': t['risk_pt'], 'en': t['risk_en']}
     o['restart'] = x['apply'].startswith('proxima abertura') or x['apply'].startswith('abertura')
     o['nvidia'] = 'NVIDIA' in x['gpu'] or 'RTX' in x['gpu']
+    # so placas AMD (Anti-Lag 2): a tela marca "so AMD" nas outras e "nao disponivel" vira o contrario
+    if x['gpu'].startswith('AMD'):
+        o['amd'] = True
     o['latency'] = x['impact']['latency'] != 'nenhum'
     o['lowers'] = bool(LOWER_Q.search(x['impact']['quality'])) or bool(LOWER_RISK.search(x['risk']))
     if x.get('native_only'):

@@ -41,7 +41,7 @@ export const pt = {
   },
   lang: { label: "Idioma", pt: "PT", en: "EN" },
   toast: { errorIn: "Erro em", errorAny: "Não deu certo. Tente de novo.", saved: "Salvo", started: "Jogo iniciado", exited: "Jogo fechado", newSession: "Sessão gravada", gameNotOpened: "O jogo não foi aberto: {why}", pickGameDir: "Escolher a pasta do jogo", gameDirSaved: "Pasta do jogo salva.", earlyTitle: "O jogo fechou ao abrir", earlyCard: "Fechou {secs} s depois de abrir, sem mostrar a janela. Motivo: {why}", gameDirTitle: "O jogo não foi aberto",
-    earlyExit: "O jogo fechou ao abrir ({secs} s, sem chegar a mostrar a janela): {why}", earlyPagefile: "o arquivo de paginação do Windows é pequeno demais (veja PC Setup).", earlyD3d12: "o Windows recusou o Direct3D 12 (uma DLL de outra versão na pasta do jogo).", earlyDetail: "último erro registrado: {detail}", earlyNone: "sem motivo registrado. Confira a pasta do jogo em Sobre e o registro na aba Log.",
+    earlyExit: "O jogo fechou ao abrir ({secs} s, sem chegar a mostrar a janela): {why}", earlyPagefile: "o arquivo de paginação do Windows é pequeno demais (veja PC Setup).", earlyD3d12: "o Windows recusou o Direct3D 12 (uma DLL de outra versão na pasta do jogo).", earlyOutside: "o erro aconteceu dentro de {file}, um programa de fora, não no ShieldSix. Feche esse programa (ou tire esse arquivo da pasta mods) e abra de novo.", earlyDetail: "último erro registrado: {detail}", earlyNone: "sem motivo registrado. Confira a pasta do jogo em Sobre e o registro na aba Log.",
     gameProblem: {
       exe_missing: "Esta pasta não tem o game_scarlett_master.exe. {again}", exe_cloud: "O game_scarlett_master.exe desta pasta está só na nuvem (OneDrive, arquivo sob demanda). Marque a pasta como \"Sempre manter neste dispositivo\" ou copie o jogo para fora do OneDrive.",
       exe_small: "O game_scarlett_master.exe desta pasta tem menos de 1 MB: não é o programa do jogo. {again}", exe_unreadable: "Esta pasta não tem uma cópia do jogo que o ShieldSix consegue abrir. {again}",
@@ -1116,6 +1116,27 @@ export const pt = {
     hints: {
       pagefile: "O Windows ficou sem memória virtual (erro 1455): aumente o arquivo de paginação ou deixe-o gerenciado pelo sistema (PC Setup) e abra de novo.",
       d3d12_runtime: "O Windows recusou o Direct3D 12: os arquivos do Direct3D 12 da pasta do jogo não são da versão que o jogo pede. Reponha os arquivos em Atualizações > Arquivos de terceiros, ou reinstale o ShieldSix.",
+      outside_program: "Um programa de fora estava dentro do jogo na hora do erro: feche-o e abra de novo.",
+    },
+    commitFull: "Memória do Windows no limite ({pct}% em uso quando o jogo fechou): aumente o arquivo de paginação ou deixe-o gerenciado pelo sistema (PC Setup), e feche outros programas antes de jogar.",
+    noMods: "Abrir uma vez sem mods", noModsHint: "Para saber se um mod causou o erro: abre o jogo uma vez sem nenhum mod. Nada é apagado e a próxima abertura volta com os mods.",
+    outsideFault: "O erro aconteceu em um programa de fora: {name}. Não foi no ShieldSix.",
+    outsideStack: "Um programa de fora estava dentro do jogo na hora do erro.",
+    outsideLoaded: "Programas de fora estavam ligados ao jogo nesta abertura.",
+    outsideAlso: "Também estavam ligados ao jogo (se o erro voltar, tente abrir sem eles): {names}.",
+    outside: {
+      obs: { name: "OBS (captura de jogo)", fix: "no OBS, troque a fonte Captura de jogo por Captura de janela, ou feche o OBS antes de jogar." },
+      rtss: { name: "RivaTuner / MSI Afterburner (contador na tela)", fix: "feche o RivaTuner e o MSI Afterburner, ou coloque o jogo na lista de exceções do RivaTuner." },
+      overwolf: { name: "Overwolf", fix: "feche o Overwolf antes de jogar." },
+      discord: { name: "Discord (sobreposição no jogo)", fix: "no Discord, desligue a sobreposição em Configurações > Sobreposição de jogo." },
+      steam: { name: "Steam (sobreposição no jogo)", fix: "na Steam, desligue a sobreposição em Configurações > Em jogo, ou abra o jogo sem passar pela Steam." },
+      reshade: { name: "ReShade", fix: "tire os arquivos do ReShade da pasta do jogo." },
+      specialk: { name: "Special K", fix: "feche o Special K ou tire o jogo da lista dele." },
+      nvidia_overlay: { name: "NVIDIA App / GeForce Experience (sobreposição e gravação)", fix: "no app da NVIDIA, desligue a sobreposição no jogo (Alt+Z) e a gravação instantânea." },
+      amd_overlay: { name: "AMD Software (sobreposição no jogo)", fix: "no AMD Software, desligue a sobreposição no jogo (Alt+R)." },
+      medal: { name: "Medal", fix: "feche o Medal antes de jogar." },
+      tiktok: { name: "TikTok LIVE Studio", fix: "use a captura de janela no TikTok LIVE Studio, ou feche o programa antes de jogar." },
+      mod: { name: "mod de fora {file}", fix: "tire esse arquivo da pasta mods do jogo (ou desinstale o mod) e abra de novo." },
     },
     codes: {
       "0xc0000005": "acesso inválido à memória",
@@ -1126,6 +1147,13 @@ export const pt = {
       "0xc0000409": "proteção de memória do Windows acionada",
       "0xc0000094": "divisão por zero",
     },
+  },
+  capture: {
+    title: "Programas de captura abertos",
+    lead: "O jogo está abrindo normalmente. Programas que gravam a tela ou desenham por cima do jogo podem fazer o jogo fechar sozinho. Para evitar:",
+    quiet: "Não avisar de novo",
+    /** o nome curto de cada programa aberto (no Jogar so se sabe que esta aberto, nao como captura) */
+    names: { obs: "OBS", rtss: "RivaTuner", tiktok: "TikTok LIVE Studio", medal: "Medal" },
   },
   memcheck: {
     ramFreeLow: "Só {free} GB de RAM livre no último Jogar: feche programas antes de jogar.",

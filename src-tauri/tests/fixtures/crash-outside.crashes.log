@@ -1,0 +1,41 @@
+unix time 1797281334, process 67092
+larp: unhandled exception 0xc0000005 at 0x19b34573fa4 (execute 0x19b34573fa4: read-write)
+  rax 0x19b34573fa4 rbx 0x19b345738f8 rcx 0x0 rdx 0x0 rsi 0x194fea21800 rdi 0x19b345738f8 rsp 0x31fbafbcc8 rbp 0x19b5f202240
+  r8 0x6 r9 0x194faf51f40 r10 0x9375b7955ede8901 r11 0x31fbafbdb0 r12 0x0 r13 0x194fea21ba0 r14 0x0 r15 0x19b34573790
+  #0  0x19b34573fa4
+  #1  nvwgf2umx.dll+0x528d67
+  #2  nvwgf2umx.dll+0xb1724e
+  #3  nvwgf2umx.dll+0x2f115b
+  #4  nvwgf2umx.dll+0x5da270
+  #5  nvwgf2umx.dll+0x5d9648
+  #6  nvwgf2umx.dll+0x307061
+  #7  nvwgf2umx.dll+0x8c11a3
+  #8  nvwgf2umx.dll+0x8bfe5b
+  #9  nvwgf2umx.dll+0x8bfbff
+  #10 nvwgf2umx.dll+0x83f135
+  #11 nvwgf2umx.dll+0x8898b9
+  #12 nvwgf2umx.dll+0x88b82a
+  #13 nvwgf2umx.dll+0x8893bf
+  #14 nvwgf2umx.dll+0x8cde3c
+  #15 nvwgf2umx.dll+0x8ed718
+  #16 D3D12Core.dll+0x113c10
+  #17 D3D12Core.dll+0x11223e
+  #18 vise_core.dll+0xaa3f5
+  #19 graphics-hook64.dll+0x2fac
+  #20 dxgi.dll+0x524a
+  #21 dxgi.dll+0x415b6
+  #22 dxgi.dll+0x5c1b
+  #23 dxgi.dll+0x3f0a
+  #24 dxgi.dll+0xbe7e
+  #25 dxgi.dll+0x8ebe
+  #26 dxgi.dll+0x8a90
+  #27 graphics-hook64.dll+0x54db
+  #28 libxess_fg.dll+0x21f965
+  #29 libxess_fg.dll+0x220467
+  #30 libxess_fg.dll+0x21c496
+  #31 ucrtbase.dll+0x2cd30
+  #32 KERNEL32.DLL+0x2dda7
+  #33 ntdll.dll+0xc9c5c
+  code 9a 01 00 00 18 39 57 34 9b 01 00 00 e0 38 57
+  rax -> 0x19b34573f80: 19b3457379b 199d0108858 0 10000001a 19a67255a50 19b34573918 19b345738e0 0 0 90016b004a6fbc76 10 7ffc821e2980 19b34573950 19b345735d0 19b3457395b 199d0108858
+  rbx -> 0x19b345738d8: 7ffc821e2980 199d0108870 19b34573d40 12 19b34572e09 19b345737a8 100000047 0 19b34573fa4 19a67255d50 19959dc6508 199800055ec 11c14 11 7ffc821e2980 199d0108870

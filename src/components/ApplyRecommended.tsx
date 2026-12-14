@@ -162,7 +162,7 @@ export function ApplyRecommended() {
       const v: StreamBudget = hw.stream_budget;
       const cur = sb.current === "default" ? (sb.effective_mb ?? sb.title_own_mb ?? Infinity) : Number(sb.current);
       out.push({
-        key: "stream", what: a.stream, now: sname(sb.current), next: sname(v), prev: sb.current, nextRaw: v, why: whyOf(base), note: t.tech.stream.confirmNote,
+        key: "stream", what: a.stream, now: sname(sb.current), next: sname(v), prev: sb.current, nextRaw: v, why: whyOf(hw.why.includes("amd_stream") ? "amd_stream" : base), note: t.tech.stream.confirmNote,
         warn: v !== "default" && Number(v) < cur ? a.lower : "",
         run: () => track(() => api.kitStreamBudget(v)),
       });

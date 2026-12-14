@@ -55,11 +55,19 @@ pub struct Prefs {
     /// `rt_set_mode`: the settings screen's copy never writes it back.
     #[serde(default = "auto")]
     pub rt_mode: String,
+    /// Capture programs not to warn about on Jogar again (capture.rs ids: obs, rtss, tiktok, medal).
+    /// Owned by `capture_quiet`: the settings screen's copy never writes it back.
+    #[serde(default)]
+    pub capture_quiet: Vec<String>,
+    /// Graphics drivers (AMD/Intel, by version) whose age warning was dismissed (pcsetup.rs). Owned
+    /// by `driver_quiet`: the settings screen's copy never writes it back.
+    #[serde(default)]
+    pub driver_quiet: Vec<String>,
 }
 
 impl Default for Prefs {
     fn default() -> Self {
-        Prefs { lang: pt(), close_on_play: false, live_monitor: true, larp_dir: None, check_updates: true, vault_dir: None, onboarded: false, mods_catalog_url: None, save_backup: true, legacy_larp_dir: None, crash_reports: true, rt_mode: auto() }
+        Prefs { lang: pt(), close_on_play: false, live_monitor: true, larp_dir: None, check_updates: true, vault_dir: None, onboarded: false, mods_catalog_url: None, save_backup: true, legacy_larp_dir: None, crash_reports: true, rt_mode: auto(), capture_quiet: Vec::new(), driver_quiet: Vec::new() }
     }
 }
 
@@ -127,7 +135,7 @@ pub fn write_lock() -> std::sync::MutexGuard<'static, ()> {
 /// folders; only `finish_onboarding` sets onboarded (the migration clears it to reopen the first-run
 /// steps, and a screen holding a copy read before that would otherwise write true back).
 pub fn merge_screen(screen: Prefs, disk: &Prefs) -> Prefs {
-    Prefs { larp_dir: disk.larp_dir.clone(), legacy_larp_dir: disk.legacy_larp_dir.clone(), onboarded: disk.onboarded, rt_mode: disk.rt_mode.clone(), ..screen }.normalized()
+    Prefs { larp_dir: disk.larp_dir.clone(), legacy_larp_dir: disk.legacy_larp_dir.clone(), onboarded: disk.onboarded, rt_mode: disk.rt_mode.clone(), capture_quiet: disk.capture_quiet.clone(), driver_quiet: disk.driver_quiet.clone(), ..screen }.normalized()
 }
 
 /// The first-run steps were finished or skipped: the only way `onboarded` becomes true.
@@ -229,6 +237,17 @@ mod tests {
         let f = finished_onboarding(disk.clone());
         assert!(f.onboarded);
         assert_eq!(Prefs { onboarded: false, ..f }, disk);
+    }
+
+    /// The capture and driver "nao avisar de novo" lists belong to their own commands: a screen copy
+    /// never clears them, and an older prefs.json without them reads as empty lists.
+    #[test]
+    fn quiet_lists_kept_from_disk() {
+        let disk = Prefs { capture_quiet: vec!["obs".into()], driver_quiet: vec!["31.0.24033.1003".into()], ..Prefs::default() };
+        let m = merge_screen(Prefs { close_on_play: true, ..Prefs::default() }, &disk);
+        assert_eq!((m.capture_quiet, m.driver_quiet), (disk.capture_quiet.clone(), disk.driver_quiet.clone()));
+        let old: Prefs = serde_json::from_str(r#"{"lang":"en","close_on_play":true}"#).unwrap();
+        assert!(old.capture_quiet.is_empty() && old.driver_quiet.is_empty() && old.close_on_play);
     }
 
     #[test]

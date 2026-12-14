@@ -35,6 +35,7 @@ function earlyWhy(e: EarlyExit, t: Dict): string {
   const why = e.problem ? gameProblemText(e.problem, null, t)
     : e.hint === "pagefile" ? d.earlyPagefile
     : e.hint === "d3d12_runtime" ? d.earlyD3d12
+    : e.hint === "outside_program" && e.detail ? tpl(d.earlyOutside, { file: e.detail })
     : e.detail ? tpl(d.earlyDetail, { detail: e.detail })
     : d.earlyNone;
   return why;

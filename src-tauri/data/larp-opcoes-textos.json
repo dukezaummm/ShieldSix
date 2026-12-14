@@ -114,6 +114,14 @@
    "risk_pt": "médio: gerador nomeado que falha deixa FG desligado na sessão; troca de/para xess só na próxima abertura",
    "risk_en": "medium: a named generator that fails leaves FG off for the session; switching to/from xess only on the next launch"
   },
+  "settings:antilag2": {
+   "label_pt": "AMD Anti-Lag 2",
+   "label_en": "AMD Anti-Lag 2",
+   "desc_pt": "AMD Anti-Lag 2: o driver da AMD faz o jogo ler o controle o mais perto possível de cada quadro, e o controle responde mais rápido. Só em placas AMD; desliga sozinho enquanto a geração de quadros roda.",
+   "desc_en": "AMD Anti-Lag 2: AMD's driver has the game read the controller as close as possible to each frame, so it answers sooner. AMD cards only; turns itself off while frame generation runs.",
+   "default_pt": "padrão (desligado)",
+   "default_en": "default (off)"
+  },
   "settings:reflex": {
    "label_pt": "NVIDIA Reflex",
    "label_en": "NVIDIA Reflex",
@@ -1935,10 +1943,10 @@
   "env:LARP_DLSS_PRESET": {
    "label_pt": "Preset do modelo DLSS",
    "label_en": "DLSS model preset",
-   "desc_pt": "Preset do modelo DLSS pedido ao NGX (K, L, M = transformer). Padrão K, mais leve que o M; o M continua disponível.",
-   "desc_en": "DLSS model preset requested from NGX (K, L, M = transformer). Default K, lighter than M; M is still available.",
-   "default_pt": "K",
-   "default_en": "K"
+   "desc_pt": "Preset do modelo DLSS pedido ao NGX (K, L, M = transformer). Sem escolha nenhum é pedido e o jogo decide; o K é mais leve que o M.",
+   "desc_en": "DLSS model preset requested from NGX (K, L, M = transformer). With no pick none is asked and the game decides; K is lighter than M.",
+   "default_pt": "o jogo decide",
+   "default_en": "the game decides"
   },
   "env:LARP_DLSS_PATH": {
    "label_pt": "Pasta dos arquivos DLSS",
@@ -4577,6 +4585,10 @@
   "boost: mais consumo/calor": {
    "pt": "boost: mais consumo/calor",
    "en": "boost: more power draw/heat"
+  },
+  "MELHORA latencia (ligado)": {
+   "pt": "MELHORA a latência (ligado)",
+   "en": "IMPROVES latency (on)"
   },
   "MELHORA latencia (on/boost)": {
    "pt": "MELHORA a latência (on/boost)",

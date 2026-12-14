@@ -1,6 +1,6 @@
 import { tauriBackend } from "./tauri";
 import type {
-  Args, Backend, CommandName, EventMap, EventName, ExportExt, FeedbackIn, HeapMb, KitAction, OptChange, PathWhich, PlayMode, Prefs, Ret, RtMode, Session, StreamBudget, ConsoleChoice, ScreenUpscaler, TweakName,
+  Args, Backend, CaptureId, CommandName, EventMap, EventName, ExportExt, FeedbackIn, HeapMb, KitAction, OptChange, PathWhich, PlayMode, Prefs, Ret, RtMode, Session, StreamBudget, ConsoleChoice, ScreenUpscaler, TweakName,
 } from "./types";
 
 export * from "./types";
@@ -147,7 +147,12 @@ export const api = {
   crashReportText: (id: string) => call("crash_report_text", { id }),
   crashReportOpen: (id: string) => call("crash_report_open", { id }),
   kitInstall: (zip: string | null, setup: boolean) => call("kit_install", { zip, setup }),
-  play: (mode: PlayMode) => call("play", { mode }),
+  /** noMods: "Abrir uma vez sem mods" (cartao de erro), so nesta abertura */
+  play: (mode: PlayMode, noMods?: boolean) => call("play", noMods ? { mode, noMods } : { mode }),
+  /** "Nao avisar de novo" do aviso de programas de captura no Jogar */
+  captureQuiet: (id: CaptureId) => call("capture_quiet", { id }),
+  /** "Nao avisar para este driver" (PC Setup, driver AMD/Intel antigo) */
+  driverQuiet: (version: string) => call("driver_quiet", { version }),
   listSessions: () => call("list_sessions", none),
   getSession: (id: string) => call("get_session", { id }),
   abtestCompare: (a: string, b: string) => call("abtest_compare", { a, b }),

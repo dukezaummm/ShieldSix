@@ -597,6 +597,9 @@ fn crash_reason(b: &crate::crash::CrashBrief) -> String {
     if let Some(h) = b.head.as_deref().filter(|h| !h.trim().is_empty()) {
         return h.to_string();
     }
+    if let Some(o) = b.outside.iter().find(|o| o.at_fault) {
+        return format!("dentro de {} ({}), nao no ShieldSix", o.module, crate::crash::outsider_text(o.id).0);
+    }
     match (&b.code, b.exit_code) {
         (Some(c), _) => format!("excecao {c}"),
         (None, Some(c)) => format!("saiu com o codigo {}", crate::crash::exit_text(c)),
@@ -613,10 +616,15 @@ pub fn crash_message(b: &crate::crash::CrashBrief, machine: Vec<(String, String,
         ("Código de saída".to_string(), b.exit_code.map(crate::crash::exit_text).unwrap_or_default(), true),
         ("Causa conhecida".to_string(), b.hint.unwrap_or_default().to_string(), true),
     ];
+    if !b.outside.is_empty() {
+        let names: Vec<String> = b.outside.iter().map(|o| format!("{} ({})", o.module, crate::crash::outsider_text(o.id).0)).collect();
+        fields.push(("Programas de fora".to_string(), names.join(", "), false));
+    }
     fields.extend(machine);
     let embed = Embed {
         title: sanitize(&format!("{}Crash: {}", if test { "[TESTE] " } else { "" }, crash_reason(b))),
-        description: String::new(),
+        // who was inside the game at the crash and the next step, in plain words
+        description: crate::crash::outside_summary(&b.outside).map(|t| sanitize(&t)).unwrap_or_default(),
         color: COLOR_CRASH,
         fields: fields.into_iter().map(|(n, v, i)| (n, sanitize(&v), i)).collect(),
         footer: Some(format!("relatorio {} · {}", b.id, b.at)),
@@ -1062,6 +1070,9 @@ pub(crate) mod tests {
             at: "2026-12-13T10:00:00".into(),
             head: None,
             hint: Some("pagefile"),
+            outside: Vec::new(),
+            commit_full: None,
+            no_mods: false,
         }
     }
 
@@ -1098,6 +1109,27 @@ pub(crate) mod tests {
         if home.len() > 3 {
             assert!(!s.contains(&home) && s.contains("%USERPROFILE%"), "{s}");
         }
+    }
+
+    #[test]
+    fn crash_message_names_the_outside_program() {
+        let rec = include_str!("../tests/fixtures/crash-outside.crashes.log");
+        let log = include_str!("../tests/fixtures/crash-outside.play.log");
+        let mut b = brief("20261214-174856");
+        b.location = None;
+        b.hint = Some("outside_program");
+        b.outside = crate::crash::outsiders(Some(rec), Some(log), &[]);
+        let (q, _) = crash_message(&b, Vec::new(), None, None, None, false);
+        let p = q.payload.to_string();
+        assert!(p.contains("Crash: dentro de vise_core.dll (mod de fora), nao no ShieldSix"), "{p}");
+        let d = q.payload["embeds"][0]["description"].as_str().unwrap();
+        assert!(d.starts_with("O erro aconteceu dentro de vise_core.dll (mod de fora), nao no ShieldSix."), "{d}");
+        assert!(d.contains("graphics-hook64.dll (OBS (captura de jogo)") && d.contains("Captura de janela"), "{d}");
+        assert!(p.contains("Programas de fora") && p.contains("outside_program"), "{p}");
+        // nothing outside: no description, no field
+        let (q2, _) = crash_message(&brief("x"), Vec::new(), None, None, None, false);
+        assert_eq!(q2.payload["embeds"][0]["description"].as_str().unwrap_or(""), "");
+        assert!(!q2.payload.to_string().contains("Programas de fora"));
     }
 
     #[test]

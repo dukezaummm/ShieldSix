@@ -258,7 +258,8 @@ try {
   if ($env:USERPROFILE) { $needles.Add($env:USERPROFILE); $needles.Add(($env:USERPROFILE -replace '\\', '/')) }
   $UsersPath = [regex]'(?i)[a-z]:(?:\\\\|\\|/)users(?:\\\\|\\|/)(?![<%{$\[])'
   # upstream fixtures' made-up folders (Latin-1 view of their UTF-8 bytes, as $text is read)
-  $FixtureUsers = @('Users\someone\', 'Users\\someone\\', ('Users\' + $Latin1.GetString($Utf8.GetBytes([string]([char]0x5F20) + [char]0x4F1F)) + '\'))
+  # 'Users\a\': the engine's inject_watch.rs tests (overlay DLL paths of a made-up user "a")
+  $FixtureUsers = @('Users\someone\', 'Users\\someone\\', ('Users\' + $Latin1.GetString($Utf8.GetBytes([string]([char]0x5F20) + [char]0x4F1F)) + '\'), 'Users\a\')
   $all = @(Get-ChildItem -LiteralPath $stage -File -Recurse | Sort-Object FullName)
   $bad = New-Object Collections.Generic.List[string]
   foreach ($f in $all) {
@@ -272,7 +273,7 @@ try {
       if ($text.IndexOf($n16, $cmp) -ge 0) { $bad.Add("$rel contains '$n' (UTF-16)") }
     }
     # the source diff carries upstream test fixtures with made-up user folders (C:\Users\someone,
-    # C:\Users\<a Chinese sample name>, settings share.rs tests): those placeholders, and only those, are passed over;
+    # C:\Users\<a Chinese sample name>, settings share.rs tests; C:\Users\a, inject_watch.rs tests): those placeholders, and only those, are passed over;
     # the real user name, PC name and profile path above are still looked for everywhere
     $pathText = $text
     # case-insensitive: our own test fixtures write the placeholder as "Someone" too

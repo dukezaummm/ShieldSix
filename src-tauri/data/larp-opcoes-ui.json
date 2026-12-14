@@ -1102,6 +1102,75 @@
 "access": "write"
 },
 {
+"id": "settings:antilag2",
+"g": 2,
+"src": "settings.ini",
+"key": "antilag2",
+"env": "LARP_ANTILAG2",
+"label": {
+"pt": "AMD Anti-Lag 2",
+"en": "AMD Anti-Lag 2"
+},
+"desc": {
+"pt": "AMD Anti-Lag 2: o driver da AMD faz o jogo ler o controle o mais perto possível de cada quadro, e o controle responde mais rápido. Só em placas AMD; desliga sozinho enquanto a geração de quadros roda.",
+"en": "AMD Anti-Lag 2: AMD's driver has the game read the controller as close as possible to each frame, so it answers sooner. AMD cards only; turns itself off while frame generation runs."
+},
+"def": {
+"pt": "padrão (desligado)",
+"en": "default (off)"
+},
+"ui": "segmented",
+"apply": {
+"pt": "ao vivo",
+"en": "live"
+},
+"gpu": {
+"pt": "AMD",
+"en": "AMD"
+},
+"f10": {
+"pt": "F10 > Imagem (Picture)",
+"en": "F10 > Picture"
+},
+"prec": {
+"pt": "env (se a opção tem variável) > settings.ini (F10 escreve o mesmo arquivo) > valor do título/padrão da camada",
+"en": "env (if the option has a variable) > settings.ini (F10 writes the same file) > title value/layer default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "nenhum",
+"en": "none"
+},
+"latency": {
+"pt": "MELHORA a latência (ligado)",
+"en": "IMPROVES latency (on)"
+}
+},
+"restart": false,
+"nvidia": false,
+"amd": true,
+"latency": true,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "main",
+"rule": {
+"values": [
+"off",
+"on"
+]
+},
+"store": "settings",
+"section_ini": "picture",
+"access": "write"
+},
+{
 "id": "settings:texture_detail",
 "g": 0,
 "src": "settings.ini",
@@ -14715,12 +14784,12 @@
 "en": "DLSS model preset"
 },
 "desc": {
-"pt": "Modelo do DLSS pedido à NVIDIA (K, L e M são os modelos transformer). Padrão K, mais leve que o M; o M continua disponível.",
-"en": "DLSS model asked from NVIDIA (K, L and M are the transformer models). Default K, lighter than M; M is still available."
+"pt": "Modelo do DLSS pedido à NVIDIA (K, L e M são os modelos transformer). Sem escolha, o próprio jogo decide o modelo; o K é mais leve que o M.",
+"en": "DLSS model asked from NVIDIA (K, L and M are the transformer models). With no pick the game decides the model itself; K is lighter than M."
 },
 "def": {
-"pt": "K",
-"en": "K"
+"pt": "o jogo decide",
+"en": "the game decides"
 },
 "ui": "select",
 "apply": {
@@ -22532,6 +22601,7 @@
 },
 "restart": true,
 "nvidia": false,
+"amd": true,
 "latency": false,
 "lowers": false,
 "section": "dev",

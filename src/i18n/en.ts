@@ -42,7 +42,7 @@ export const en: Dict = {
   },
   lang: { label: "Language", pt: "PT", en: "EN" },
   toast: { errorIn: "Error in", errorAny: "That did not work. Try again.", saved: "Saved", started: "Game started", exited: "Game closed", newSession: "Session recorded", gameNotOpened: "The game was not opened: {why}", pickGameDir: "Choose the game folder", gameDirSaved: "Game folder saved.", earlyTitle: "The game closed while opening", earlyCard: "It closed {secs} s after opening, before showing its window. Reason: {why}", gameDirTitle: "The game was not opened",
-    earlyExit: "The game closed while opening ({secs} s, before showing its window): {why}", earlyPagefile: "the Windows paging file is too small (see PC Setup).", earlyD3d12: "Windows refused Direct3D 12 (a DLL from another version in the game folder).", earlyDetail: "last recorded error: {detail}", earlyNone: "no recorded reason. Check the game folder in About and the record in the Log tab.",
+    earlyExit: "The game closed while opening ({secs} s, before showing its window): {why}", earlyPagefile: "the Windows paging file is too small (see PC Setup).", earlyD3d12: "Windows refused Direct3D 12 (a DLL from another version in the game folder).", earlyOutside: "the error happened inside {file}, an outside program, not in ShieldSix. Close that program (or take that file out of the mods folder) and open again.", earlyDetail: "last recorded error: {detail}", earlyNone: "no recorded reason. Check the game folder in About and the record in the Log tab.",
     gameProblem: {
       exe_missing: "This folder does not have game_scarlett_master.exe. {again}", exe_cloud: "game_scarlett_master.exe in this folder is only in the cloud (OneDrive files on demand). Set the folder to \"Always keep on this device\" or copy the game out of OneDrive.",
       exe_small: "game_scarlett_master.exe in this folder is smaller than 1 MB: it is not the game program. {again}", exe_unreadable: "This folder has no copy of the game ShieldSix can open. {again}",
@@ -1116,6 +1116,27 @@ export const en: Dict = {
     hints: {
       pagefile: "Windows ran out of virtual memory (error 1455): make the paging file larger or system managed (PC setup) and open again.",
       d3d12_runtime: "Windows refused Direct3D 12: the Direct3D 12 files in the game folder are not the version the game asks for. Put the files back in Updates > Third-party files, or reinstall ShieldSix.",
+      outside_program: "An outside program was inside the game when the error happened: close it and open again.",
+    },
+    commitFull: "Windows memory at its limit ({pct}% in use when the game closed): make the paging file bigger or let the system manage it (PC Setup), and close other programs before playing.",
+    noMods: "Open once without mods", noModsHint: "To find out whether a mod caused the error: opens the game once with no mod. Nothing is deleted and the next start has the mods again.",
+    outsideFault: "The error happened in an outside program: {name}. Not in ShieldSix.",
+    outsideStack: "An outside program was inside the game when the error happened.",
+    outsideLoaded: "Outside programs were attached to the game this time.",
+    outsideAlso: "Also attached to the game (if the error comes back, try opening without them): {names}.",
+    outside: {
+      obs: { name: "OBS (game capture)", fix: "in OBS, swap the Game Capture source for Window Capture, or close OBS before playing." },
+      rtss: { name: "RivaTuner / MSI Afterburner (on-screen counter)", fix: "close RivaTuner and MSI Afterburner, or add the game to RivaTuner's exceptions." },
+      overwolf: { name: "Overwolf", fix: "close Overwolf before playing." },
+      discord: { name: "Discord (in-game overlay)", fix: "in Discord, turn off the overlay in Settings > Game Overlay." },
+      steam: { name: "Steam (in-game overlay)", fix: "in Steam, turn off the overlay in Settings > In Game, or open the game without Steam." },
+      reshade: { name: "ReShade", fix: "take the ReShade files out of the game folder." },
+      specialk: { name: "Special K", fix: "close Special K or take the game off its list." },
+      nvidia_overlay: { name: "NVIDIA App / GeForce Experience (overlay and recording)", fix: "in the NVIDIA app, turn off the in-game overlay (Alt+Z) and instant replay." },
+      amd_overlay: { name: "AMD Software (in-game overlay)", fix: "in AMD Software, turn off the in-game overlay (Alt+R)." },
+      medal: { name: "Medal", fix: "close Medal before playing." },
+      tiktok: { name: "TikTok LIVE Studio", fix: "use window capture in TikTok LIVE Studio, or close it before playing." },
+      mod: { name: "outside mod {file}", fix: "take that file out of the game's mods folder (or uninstall the mod) and open again." },
     },
     codes: {
       "0xc0000005": "invalid memory access",
@@ -1126,6 +1147,13 @@ export const en: Dict = {
       "0xc0000409": "Windows memory protection triggered",
       "0xc0000094": "division by zero",
     },
+  },
+  capture: {
+    title: "Capture programs open",
+    lead: "The game is starting as usual. Programs that record the screen or draw over the game can make it close by itself. To avoid it:",
+    quiet: "Don't warn again",
+    /** o nome curto de cada programa aberto (no Jogar so se sabe que esta aberto, nao como captura) */
+    names: { obs: "OBS", rtss: "RivaTuner", tiktok: "TikTok LIVE Studio", medal: "Medal" },
   },
   memcheck: {
     ramFreeLow: "Only {free} GB of free RAM at the last Play: close programs before playing.",

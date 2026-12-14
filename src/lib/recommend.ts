@@ -36,9 +36,11 @@ export function consoleRec(kit: KitStatus | null, info: AppInfo | null, r: RecTx
   return { v, why: forPc(v === "series-x" ? r.why.consoleX : r.why.consoleS, info, kit, r) };
 }
 
-/** stream_budget recomendado (Get-RecommendedStreamBudget: tabela por VRAM do guia do LARP). */
+/** stream_budget recomendado (Get-RecommendedStreamBudget: tabela por VRAM do guia do LARP). Placa AMD (nao
+ *  integrada) com 11000 MB ou mais: 3000, a mesma regra do "Aplicar recomendados" (mysetup.rs amd_stream). */
 export function streamRec(kit: KitStatus | null, info: AppInfo | null, r: RecTxt): { v: string | null; why: string } {
   const sb = kit?.stream_budget;
+  if (sb && (sb.vram_mb ?? 0) >= 11000 && gpuClass(info, kit) === "amd") return { v: "3000", why: forPc(r.a.hw.amd_stream, info, kit, r) };
   const v = sb?.recommended ?? null;
   if (!v) return { v: null, why: "" };
   const why = !sb?.vram_mb ? r.why.streamUnknown

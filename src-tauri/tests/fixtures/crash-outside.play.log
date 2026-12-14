@@ -1,0 +1,9 @@
+2026-12-14T20:44:54.430982Z  INFO larp::mods: winmm.dll path=C:\WINDOWS\SYSTEM32\WINMM.dll kind="Windows' own" when="already loaded at startup" host=real name
+2026-12-14T20:44:54.434422Z  INFO larp::mods: mod loaded mod_name=ViceHook path=%USERPROFILE%\AppData\Local\ShieldSix\game\mods\ViceHook.dll
+Mod ViceHook loaded (%USERPROFILE%\AppData\Local\ShieldSix\game\mods\ViceHook.dll).
+2026-12-14T20:44:54.440765Z  INFO larp::mods: mod loaded mod_name=vise_core path=%USERPROFILE%\AppData\Local\ShieldSix\game\mods\vise_core.dll
+Mod vise_core loaded (%USERPROFILE%\AppData\Local\ShieldSix\game\mods\vise_core.dll).
+2026-12-14T20:44:54.441648Z  INFO larp::mods: mod left to its plugin host mod_name=Kerosene path=%USERPROFILE%\AppData\Local\ShieldSix\game\mods\Kerosene.asi host=%USERPROFILE%\AppData\Local\ShieldSix\game\mods\ViceHook.dll
+Mod Kerosene: left to ViceHook.dll, which loads the .asi files beside it.
+2026-12-14T20:44:54.442544Z  INFO larp::mods: mod left to its plugin host mod_name=vise-loader path=%USERPROFILE%\AppData\Local\ShieldSix\game\mods\vise-loader.asi host=%USERPROFILE%\AppData\Local\ShieldSix\game\mods\ViceHook.dll
+Mod vise-loader: left to ViceHook.dll, which loads the .asi files beside it.
