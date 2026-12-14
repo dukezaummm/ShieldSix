@@ -238,6 +238,10 @@ PICK.update({
     'env:LARP_ALIAS_ZERO': {'def': {'pt': 'Padrão', 'en': 'Default'}, 'v': {'0': _OFF, '1': {'pt': 'Completo', 'en': 'Full'}}},
     # sem a variavel: placas de ate 12 GB; 1 ate 16 GB; 0 desliga
     'env:LARP_ALIAS_SHARE_BY_NEED': {'def': {'pt': 'Automático', 'en': 'Automatic'}, 'v': {'0': _OFF, '1': {'pt': 'Também em 16 GB', 'en': 'Also on 16 GB'}}},
+    # 0.4.8 (list/thin.rs requested): desligado sem a variavel; 1 sempre; auto a camada decide (adapt.rs).
+    # Fica em Desempenho e memoria, secao normal, fora das Melhorias da 0.4.7.
+    'env:LARP_DEFER_LISTS': {'def': {'pt': 'Desligado (padrão)', 'en': 'Off (default)'},
+                             'v': {'1': {'pt': 'Ligado', 'en': 'On'}, 'auto': {'pt': 'Automático', 'en': 'Automatic'}}},
 })
 INFO = {
     'settings:frame_rate': ('Sem efeito neste pacote: bin\\launch.ps1 sempre define LARP_FRAME_RATE a partir de options.ini, que vence esta linha e a do F10. Use "Taxa de quadros" (options.ini).',

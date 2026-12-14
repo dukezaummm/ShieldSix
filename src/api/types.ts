@@ -1036,9 +1036,10 @@ export type ZipLogs = { ok: boolean; zip: string | null; kb: number | null; file
 /** list: partidas anteriores deixaram a lista de shaders que "Preparar shaders" compila. */
 export type ShaderCacheInfo = { dir: string; exists: boolean; bytes: number; files: number; list: boolean };
 /** done: compilou e fechou sozinho; no_list: nenhuma partida ainda (nada abriu); unfinished: fechou antes do fim. */
-export type ShaderPrep = { state: "done" | "no_list" | "unfinished" | "cancelled"; secs: number; made: number | null };
+/** code/code_text: codigo de saida do jogo; pipelines_done: o jogo escreveu "preload done" (shaders prontos mesmo com codigo de erro). */
+export type ShaderPrep = { state: "done" | "no_list" | "unfinished" | "cancelled"; secs: number; made: number | null; code: number | null; code_text: string | null; pipelines_done: boolean };
 /** Preparar shaders sozinho (autoprep.rs): a ultima corrida em segundo plano, numerada para o aviso sair uma vez. */
-export type AutoPrepLast = { seq: number; state: "done" | "no_list" | "unfinished" | "cancelled" | "paused" | "error"; secs: number; made: number | null; message: string | null };
+export type AutoPrepLast = { seq: number; state: "done" | "no_list" | "unfinished" | "cancelled" | "paused" | "error"; secs: number; made: number | null; message: string | null; code_text: string | null; pipelines_done: boolean };
 /** pending: o larp.exe instalado ainda nao foi preparado; auto: a contagem para comecar sozinho pode correr; can_start: nada impede agora. */
 export type AutoPrepStatus = {
   enabled: boolean; pending: boolean; running: boolean; manual: boolean; auto: boolean; can_start: boolean;

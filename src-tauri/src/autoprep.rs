@@ -45,11 +45,14 @@ pub struct Record {
     /// Unfinished automatic runs of `tries_sha`.
     pub tries_sha: Option<String>,
     pub tries: u32,
+    /// The game's exit code in the last run (None: stopped, nothing started, or no code).
+    #[serde(default)]
+    pub last_code: Option<i32>,
 }
 
 impl Default for Record {
     fn default() -> Self {
-        Record { enabled: true, prepared_sha: None, last_secs: None, tries_sha: None, tries: 0 }
+        Record { enabled: true, prepared_sha: None, last_secs: None, tries_sha: None, tries: 0, last_code: None }
     }
 }
 
@@ -109,6 +112,7 @@ pub fn auto_allowed(r: &Record, sha: &str) -> bool {
 
 /// What a run of larp.exe `sha` leaves in the record.
 pub fn after_run(r: &mut Record, sha: &str, p: &ShaderPrep, auto: bool) {
+    r.last_code = p.code;
     match p.state {
         "done" => {
             r.prepared_sha = Some(sha.to_string());
@@ -165,6 +169,10 @@ pub struct LastRun {
     pub made: Option<u64>,
     /// Why it did not start ("error").
     pub message: Option<String>,
+    /// The game's exit code as the screen reads it ([`crate::crash::exit_text`]).
+    pub code_text: Option<String>,
+    /// The build wrote its "preload done" line (the shaders are on disk even with an error code).
+    pub pipelines_done: bool,
 }
 
 /// The background run is on.
@@ -253,9 +261,13 @@ pub fn status(larp: &Larp) -> Status {
 }
 
 fn set_last(state: &str, secs: u64, made: Option<u64>, message: Option<String>) {
+    set_last_run(state, secs, made, message, None, false);
+}
+
+fn set_last_run(state: &str, secs: u64, made: Option<u64>, message: Option<String>, code_text: Option<String>, pipelines_done: bool) {
     let seq = SEQ.fetch_add(1, Ordering::SeqCst) + 1;
     if let Ok(mut l) = LAST.lock() {
-        *l = Some(LastRun { seq, state: state.to_string(), secs, made, message });
+        *l = Some(LastRun { seq, state: state.to_string(), secs, made, message, code_text, pipelines_done });
     }
 }
 
@@ -308,7 +320,7 @@ pub fn start(larp: Larp, say: impl Fn(String) + Send + 'static) -> Result<(), St
             Ok(p) => {
                 update(&path(), |rec| after_run(rec, &sha, &p, true));
                 let state = if p.state == "cancelled" && YIELDED.load(Ordering::SeqCst) { "paused" } else { p.state };
-                set_last(state, p.secs, p.made, None);
+                set_last_run(state, p.secs, p.made, None, p.code_text.clone(), p.pipelines_done);
             }
             // Jogar won the start in between the checks: not an error, it starts again later
             Err(_) if YIELDED.load(Ordering::SeqCst) || game::starting() || game::running() => set_last("paused", 0, None, None),
@@ -368,7 +380,7 @@ mod tests {
     use super::*;
 
     fn prep(state: &'static str, secs: u64) -> ShaderPrep {
-        ShaderPrep { state, secs, made: None }
+        ShaderPrep::without_code(state, secs)
     }
 
     #[test]
@@ -384,6 +396,21 @@ mod tests {
         assert!(!pending(&r, Some("BB"), false, true));
         assert!(!pending(&r, Some("BB"), true, false));
         assert!(!pending(&r, None, true, true));
+    }
+
+    #[test]
+    fn the_last_exit_code_is_kept_and_an_error_code_is_never_done() {
+        let mut r = Record { prepared_sha: Some("AA".into()), ..Record::default() };
+        let failed = ShaderPrep { code: Some(0xC000_0005_u32 as i32), code_text: Some("0xc0000005".into()), pipelines_done: true, made: Some(9), ..prep("unfinished", 30) };
+        after_run(&mut r, "BB", &failed, true);
+        assert_eq!(r.last_code, Some(0xC000_0005_u32 as i32));
+        assert_eq!(r.prepared_sha.as_deref(), Some("AA"), "an error code does not prepare the build");
+        assert_eq!(r.tries, 1);
+        after_run(&mut r, "BB", &ShaderPrep { code: Some(0), ..prep("done", 30) }, true);
+        assert_eq!((r.last_code, r.prepared_sha.as_deref()), (Some(0), Some("BB")));
+        // an older record without the field still reads
+        let old: Record = serde_json::from_str(r#"{"enabled":true,"prepared_sha":"AA","last_secs":5,"tries_sha":null,"tries":0}"#).unwrap();
+        assert_eq!(old.last_code, None);
     }
 
     #[test]
@@ -433,7 +460,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         let p = d.join(FILE);
         assert_eq!(load_from(&p), Record::default());
-        let r = Record { enabled: false, prepared_sha: Some("AA".into()), last_secs: Some(5), tries_sha: None, tries: 0 };
+        let r = Record { enabled: false, prepared_sha: Some("AA".into()), last_secs: Some(5), tries_sha: None, tries: 0, last_code: None };
         save_to(&p, &r).unwrap();
         assert_eq!(load_from(&p), r);
         std::fs::write(&p, b"{ not json").unwrap();

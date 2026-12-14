@@ -446,6 +446,20 @@ pub struct ShaderPrep {
     pub secs: u64,
     /// Pipelines the build made, as its last line says.
     pub made: Option<u64>,
+    /// The game's exit code (None: stopped from the launcher, or no code).
+    pub code: Option<i32>,
+    /// [`Self::code`] as the screen reads it ([`crate::crash::exit_text`]).
+    pub code_text: Option<String>,
+    /// The build wrote its "preload done" line: the pipelines are made and on disk, even when the
+    /// game then closed with an error code (still not "done").
+    pub pipelines_done: bool,
+}
+
+impl ShaderPrep {
+    /// A run that came to no code of its own ("no_list", "cancelled").
+    pub fn without_code(state: &'static str, secs: u64) -> Self {
+        ShaderPrep { state, secs, made: None, code: None, code_text: None, pipelines_done: false }
+    }
 }
 
 /// The line the build writes when a preparation run is done and leaves (larp-gpu make.rs `preload_done`).
@@ -454,11 +468,46 @@ const PRELOAD_DONE: &str = "preload done, leaving";
 /// Whether the run's log says the preparation ended as it should, and how many pipelines it made
 /// (`made=N` on that line). An exit code other than 0 is never "done".
 pub fn preload_outcome(code: Option<i32>, log: &str) -> (bool, Option<u64>) {
+    let (seen, made) = preload_line(log);
+    (seen && code == Some(0), made)
+}
+
+/// Whether the build's "preload done" line is in the run's log, and its `made=N`.
+pub fn preload_line(log: &str) -> (bool, Option<u64>) {
     let Some(line) = log.lines().rev().map(crate::perf::strip_ansi).find(|l| l.contains(PRELOAD_DONE)) else {
         return (false, None);
     };
     let made = line.split_whitespace().find_map(|w| w.strip_prefix("made=")).and_then(|n| n.trim_matches(|c: char| !c.is_ascii_digit()).parse().ok());
-    (code == Some(0), made)
+    (true, made)
+}
+
+/// The launcher's last line about a finished preparation run.
+pub fn prep_result_text(done: bool, pipelines_done: bool, made: Option<u64>, code: Option<i32>, secs: u64) -> String {
+    let code_text = code.map(crate::crash::exit_text);
+    match (done, pipelines_done, made, code_text) {
+        (true, _, Some(n), _) => format!("Shaders preparados em {secs} s ({n} pipelines)."),
+        (true, _, None, _) => format!("Shaders preparados em {secs} s."),
+        (false, true, Some(n), Some(c)) => format!("O jogo fez as {n} pipelines, mas fechou com erro (código {c}). Os shaders já estão prontos."),
+        (false, true, None, Some(c)) => format!("O jogo fez as pipelines, mas fechou com erro (código {c}). Os shaders já estão prontos."),
+        (false, _, _, Some(c)) => format!("A preparação não terminou: o jogo fechou antes do fim (código {c})."),
+        (false, _, _, None) => "A preparação não terminou: o jogo fechou antes do fim.".to_string(),
+    }
+}
+
+/// The line added to prepare.log with the game's exit code, after the build's own lines.
+pub fn exit_code_line(code: Option<i32>) -> String {
+    match code {
+        Some(c) => format!("[ShieldSix] o jogo fechou com o código {} ({c})", crate::crash::exit_text(c)),
+        None => "[ShieldSix] o jogo fechou sem código de saída".to_string(),
+    }
+}
+
+/// Appends [`exit_code_line`] to logs\prepare.log (written by [`put_play_log_back`]).
+fn note_exit_code(logs: &std::path::Path, code: Option<i32>) {
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(logs.join(PREPARE_LOG)) {
+        let _ = writeln!(f, "\n{}", exit_code_line(code));
+    }
 }
 
 /// The run's log file names under logs\: the build writes play.log for any start, so the last
@@ -548,7 +597,7 @@ pub fn prepare_shaders_with(larp: &Larp, say: &dyn Fn(String), run: PrepRun) -> 
     }
     crate::onboard::ready_to_play(larp)?;
     if !has_pipeline_list(&crate::tools::cache_to_clear(&larp.root)) {
-        return Ok(ShaderPrep { state: "no_list", secs: 0, made: None });
+        return Ok(ShaderPrep::without_code("no_list", 0));
     }
     let ctx = crate::options::Ctx::real(larp.clone());
     let Some(args) = crate::options::prepare_args(&ctx, crate::kit::chosen_series_x(larp)) else {
@@ -639,11 +688,13 @@ pub fn prepare_shaders_with(larp: &Larp, say: &dyn Fn(String), run: PrepRun) -> 
     }
     let secs = began.elapsed().as_secs();
     let log = put_play_log_back(&logs, kept);
+    note_exit_code(&logs, code);
     if cancelled {
         say("Preparação dos shaders interrompida: ela recomeça mais tarde.".to_string());
-        return Ok(ShaderPrep { state: "cancelled", secs, made: None });
+        return Ok(ShaderPrep::without_code("cancelled", secs));
     }
     let (done, made) = preload_outcome(code, &log);
+    let pipelines_done = preload_line(&log).0;
     if !done {
         let tail: Vec<String> = lines.lock().map(|q| q.iter().rev().take(6).rev().cloned().collect()).unwrap_or_default();
         for l in tail {
@@ -651,12 +702,8 @@ pub fn prepare_shaders_with(larp: &Larp, say: &dyn Fn(String), run: PrepRun) -> 
         }
     }
     let state = if done { "done" } else { "unfinished" };
-    say(match (done, made) {
-        (true, Some(n)) => format!("Shaders preparados em {secs} s ({n} pipelines)."),
-        (true, None) => format!("Shaders preparados em {secs} s."),
-        (false, _) => "A preparação não terminou: o jogo fechou antes do fim.".to_string(),
-    });
-    Ok(ShaderPrep { state, secs, made })
+    say(prep_result_text(done, pipelines_done, made, code, secs));
+    Ok(ShaderPrep { state, secs, made, code, code_text: code.map(crate::crash::exit_text), pipelines_done })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -923,6 +970,32 @@ mod tests {
         assert!(!preload_outcome(None, "").0);
         // a line without the count still counts
         assert_eq!(preload_outcome(Some(0), "pipelines: preload done, leaving"), (true, None));
+    }
+
+    #[test]
+    fn a_run_that_made_the_pipelines_but_closed_with_an_error_says_so_and_is_not_done() {
+        let log = "INFO pipelines: preload done, leaving made=74632 blobs_not_written=0";
+        let code = Some(0xC000_0005_u32 as i32);
+        assert_eq!(preload_outcome(code, log), (false, Some(74632)), "still not done");
+        assert_eq!(preload_line(log), (true, Some(74632)));
+        assert_eq!(
+            prep_result_text(false, true, Some(74632), code, 40),
+            "O jogo fez as 74632 pipelines, mas fechou com erro (código 0xc0000005). Os shaders já estão prontos."
+        );
+        // no "preload done" line: the old message, with the code
+        assert_eq!(preload_line("INFO pipelines: every queued one is made"), (false, None));
+        assert_eq!(prep_result_text(false, false, None, Some(1), 40), "A preparação não terminou: o jogo fechou antes do fim (código 1).");
+        assert_eq!(prep_result_text(false, false, None, None, 40), "A preparação não terminou: o jogo fechou antes do fim.");
+        assert_eq!(prep_result_text(true, true, Some(3), Some(0), 9), "Shaders preparados em 9 s (3 pipelines).");
+        // the engine's own failure line is no "preload done"
+        assert!(!preload_line("ERROR pipelines: the preload's blobs or lists are not all saved, leaving with an error code=2").0);
+    }
+
+    #[test]
+    fn the_exit_code_line_reads_as_the_crash_screen_does() {
+        assert_eq!(exit_code_line(Some(0)), "[ShieldSix] o jogo fechou com o código 0 (0)");
+        assert_eq!(exit_code_line(Some(0xC000_0409_u32 as i32)), "[ShieldSix] o jogo fechou com o código 0xc0000409 (-1073740791)");
+        assert_eq!(exit_code_line(None), "[ShieldSix] o jogo fechou sem código de saída");
     }
 
     #[test]

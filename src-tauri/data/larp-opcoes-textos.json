@@ -4437,6 +4437,16 @@
    "desc_en": "On (default): fixes the count of the sun shadows, which on some cards showed only in flickering squares. Off: as before. Changing it makes the next start prepare the shaders again.",
    "default_pt": "ligado",
    "default_en": "on"
+  },
+  "env:LARP_DEFER_LISTS": {
+   "label_pt": "Dividir o trabalho de desenho entre os núcleos",
+   "label_en": "Split the drawing work across cores",
+   "desc_pt": "Ajuda quando o processador é o limite (cidade cheia, carro rápido). Se algo piscar ou travar, desligue.",
+   "desc_en": "Helps when the processor is the limit (busy city, fast car). If something flickers or freezes, turn it off.",
+   "default_pt": "desligado",
+   "default_en": "off",
+   "risk_pt": "Se algo piscar ou travar, desligue.",
+   "risk_en": "If something flickers or freezes, turn it off."
   }
  },
  "shared": {
@@ -5855,6 +5865,10 @@
   "versões melhoradas de iluminação, terreno, vegetação e pessoas": {
    "pt": "versões melhoradas de iluminação, terreno, vegetação e pessoas",
    "en": "improved lighting, terrain, foliage and people"
+  },
+  "ajuda quando o processador e o limite (cidade cheia, carro rapido)": {
+   "pt": "ajuda quando o processador é o limite (cidade cheia, carro rápido)",
+   "en": "helps when the processor is the limit (busy city, fast car)"
   }
  }
 }

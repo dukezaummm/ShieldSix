@@ -427,7 +427,7 @@ const mockPrep = {
 function prepFinish(state_: AutoPrepLast["state"], secs: number) {
   mockPrep.startedAt = null;
   if (state_ === "done") { mockPrep.pending = false; mockPrep.expected = secs; }
-  mockPrep.last = { seq: (mockPrep.last?.seq ?? 0) + 1, state: state_, secs, made: state_ === "done" ? 12_480 : null, message: null };
+  mockPrep.last = { seq: (mockPrep.last?.seq ?? 0) + 1, state: state_, secs, made: state_ === "done" ? 12_480 : null, message: null, code_text: null, pipelines_done: state_ === "done" };
 }
 function prepStatus(): AutoPrepStatus {
   if (mockPrep.startedAt !== null && mockPrep.expected && Date.now() - mockPrep.startedAt >= mockPrep.expected * 1000 && !mockFlag("prepon")) {
@@ -943,15 +943,21 @@ const handlers: Handlers = {
     mockShaderCache = 0;
     return { ok: true, freed, files: freed ? 41_230 : 0, failed: 0, output: out };
   },
-  // ?mock=prepfail: a janela do jogo fechada antes do fim
+  // ?mock=prepfail: a janela do jogo fechada antes do fim; ?mock=preperr: fez as pipelines e fechou com erro
   async shader_prepare() {
     if (state.running) throw "Feche o jogo antes de preparar os shaders.";
     if (mockPrep.startedAt !== null) throw "Os shaders já estão sendo preparados.";
-    if (!mockShaderCache) return { state: "no_list" as const, secs: 0, made: null };
+    const none = { code: null, code_text: null, pipelines_done: false };
+    if (!mockShaderCache) return { state: "no_list" as const, secs: 0, made: null, ...none };
     const fail = mockFlag("prepfail");
-    await stream("shader_prepare", ["Preparando os shaders: a janela do jogo abre e fecha sozinha no fim.", fail ? "A preparação não terminou: o jogo fechou antes do fim." : "Shaders preparados em 94 s (12480 pipelines)."]);
-    if (!fail) { mockPrep.pending = false; mockPrep.expected = 94; }
-    return fail ? { state: "unfinished" as const, secs: 31, made: null } : { state: "done" as const, secs: 94, made: 12_480 };
+    const err = mockFlag("preperr");
+    const last = err ? "O jogo fez as 12480 pipelines, mas fechou com erro (código 0xc0000005). Os shaders já estão prontos."
+      : fail ? "A preparação não terminou: o jogo fechou antes do fim (código 1)." : "Shaders preparados em 94 s (12480 pipelines).";
+    await stream("shader_prepare", ["Preparando os shaders: a janela do jogo abre e fecha sozinha no fim.", last]);
+    if (!fail && !err) { mockPrep.pending = false; mockPrep.expected = 94; }
+    if (err) return { state: "unfinished" as const, secs: 94, made: 12_480, code: -1073741819, code_text: "0xc0000005", pipelines_done: true };
+    return fail ? { state: "unfinished" as const, secs: 31, made: null, code: 1, code_text: "1", pipelines_done: false }
+      : { state: "done" as const, secs: 94, made: 12_480, code: 0, code_text: "0", pipelines_done: true };
   },
   async autoprep_status() { await wait(40); return prepStatus(); },
   async autoprep_start() {

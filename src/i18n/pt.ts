@@ -65,6 +65,8 @@ export const pt = {
     prepPausedToast: "Preparação dos shaders interrompida para o jogo abrir. Ela recomeça depois.",
     prepCancelledToast: "Preparação dos shaders cancelada. Ela volta a ser oferecida na próxima vez que abrir o launcher.",
     prepUnfinishedToast: "A preparação dos shaders não terminou: a janela do jogo fechou antes do fim.",
+    prepUnfinishedCodeToast: "A preparação dos shaders não terminou: a janela do jogo fechou antes do fim (código {code}).",
+    prepErrorAfterToast: "O jogo fez as {n} pipelines, mas fechou com erro (código {code}). Os shaders já estão prontos.",
     play: "JOGAR", running: "JOGO ABERTO", runningMsg: "O jogo já está aberto. Feche-o para abrir de novo.",
     profile: "Perfil", noProfile: "sem perfil do kit", kitSummary: "Verificação do kit",
     lastSession: "Última sessão", avgFps: "FPS médio", low1: "1% low", noSession: "Nenhuma sessão gravada ainda",
@@ -1066,6 +1068,8 @@ export const pt = {
     prepDone: "Shaders preparados em {time}. A próxima partida abre sem compilá-los.",
     prepNone: "Ainda não há shaders para preparar: jogue uma vez, até entrar no mundo, e depois use este botão.",
     prepUnfinished: "A preparação não terminou: a janela do jogo fechou antes do fim. Tente de novo e deixe ela fechar sozinha.",
+    prepUnfinishedCode: "A preparação não terminou: a janela do jogo fechou antes do fim (código {code}). Tente de novo e deixe ela fechar sozinha.",
+    prepErrorAfter: "O jogo fez as {n} pipelines, mas fechou com erro (código {code}). Os shaders já estão prontos, não precisa preparar de novo.",
     prepAuto: "Preparar automaticamente após atualizar", prepAutoD: "Quando o jogo muda de versão, prepara os shaders sozinho em segundo plano, com prioridade baixa e só com o jogo fechado. Durante a preparação a janela do jogo abre por alguns minutos e fecha sozinha. Jogar sempre interrompe.",
   },
   actionCodes: {

@@ -3,6 +3,22 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem
 [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.4.8] - 2026-12-14
+
+Depois de atualizar, o card "Preparar shaders" do Início aparece de novo uma vez para a versão nova.
+
+### Corrigido
+
+- Fim do aviso "a preparação dos shaders não terminou", que aparecia mesmo com os shaders prontos: o preparo de
+  shaders agora fecha o jogo do jeito seguro.
+- Quando o jogo fecha com erro durante o preparo, o launcher mostra o motivo (o código do erro) e, se os shaders já
+  ficaram prontos, não pede para preparar de novo.
+
+### Novo
+
+- Opção **Dividir o trabalho de desenho entre os núcleos** em Opções > Desempenho e memória (desligada por padrão):
+  ajuda quando o processador é o limite, como na cidade cheia ou com carro rápido. Se algo piscar ou travar, desligue.
+
 ## [0.4.7] - 2026-12-14
 
 A primeira abertura depois de atualizar demora bem mais na tela de carregamento: os gráficos são preparados de novo

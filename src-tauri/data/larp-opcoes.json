@@ -16085,6 +16085,48 @@
    "native_reason": "não existe no LARP oficial nem nas etapas D, E e F: só na build nativa do kit DUKE-LARP-XESS etapa J (sobre v1.3.1-rc.4) e nas etapas feitas sobre ela"
   },
   {
+   "id": "env:LARP_DEFER_LISTS",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_DEFER_LISTS",
+   "env": "LARP_DEFER_LISTS",
+   "cli": null,
+   "type": "enum",
+   "values": [
+    "1",
+    "auto"
+   ],
+   "default": "desligado",
+   "description": "Listas de comandos adiadas: gravadas pelo titulo e traduzidas por threads proprias (1 = sempre, auto = a camada decide se as threads proprias traduzem). Desligado por padrao.",
+   "read_at": "crates/larp-gpu/src/list/thin.rs:87-110 e list/thin/adapt.rs (lane-U 3e7b51c6; 1 | auto; outro valor = desligado)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer; build nativa etapa U",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "ajuda quando o processador e o limite (cidade cheia, carro rapido)",
+    "latency": "nenhum"
+   },
+   "risk": "medio: se algo piscar ou travar, desligue",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "select",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
    "id": "env:LARP_NO_ECOQOS",
    "group": "Desempenho e memória",
    "source": "env",

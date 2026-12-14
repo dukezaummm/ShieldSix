@@ -42,6 +42,8 @@ export function ShaderPrepCard({ blocked }: { blocked: boolean }) {
     if (last.state === "done") toast(tpl(h.prepDoneToast, { time: f.dur(last.secs) }), "ok");
     else if (last.state === "paused") toast(h.prepPausedToast, "info");
     else if (last.state === "cancelled") toast(h.prepCancelledToast, "info");
+    else if (last.state === "unfinished" && last.pipelines_done && last.made !== null && last.code_text) toast(tpl(h.prepErrorAfterToast, { n: last.made, code: last.code_text }), "warn");
+    else if (last.state === "unfinished" && last.code_text) toast(tpl(h.prepUnfinishedCodeToast, { code: last.code_text }), "warn");
     else if (last.state === "unfinished") toast(h.prepUnfinishedToast, "warn");
     else if (last.state === "error" && last.message) toast(last.message, "warn");
   // eslint-disable-next-line react-hooks/exhaustive-deps

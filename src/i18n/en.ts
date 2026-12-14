@@ -66,6 +66,8 @@ export const en: Dict = {
     prepPausedToast: "Shader preparation stopped so the game could open. It starts again later.",
     prepCancelledToast: "Shader preparation cancelled. It is offered again the next time the launcher opens.",
     prepUnfinishedToast: "The shader preparation did not finish: the game window closed before the end.",
+    prepUnfinishedCodeToast: "The shader preparation did not finish: the game window closed before the end (code {code}).",
+    prepErrorAfterToast: "The game made the {n} pipelines, but closed with an error (code {code}). The shaders are ready.",
     play: "PLAY", running: "GAME RUNNING", runningMsg: "The game is already running. Close it to launch again.",
     profile: "Profile", noProfile: "no kit profile", kitSummary: "Kit check",
     lastSession: "Last session", avgFps: "Average FPS", low1: "1% low", noSession: "No session recorded yet",
@@ -1066,6 +1068,8 @@ export const en: Dict = {
     prepDone: "Shaders prepared in {time}. The next game starts without compiling them.",
     prepNone: "There are no shaders to prepare yet: play once, until you are in the world, and then use this button.",
     prepUnfinished: "The preparation did not finish: the game window closed before the end. Try again and let it close by itself.",
+    prepUnfinishedCode: "The preparation did not finish: the game window closed before the end (code {code}). Try again and let it close by itself.",
+    prepErrorAfter: "The game made the {n} pipelines, but closed with an error (code {code}). The shaders are ready, no need to prepare them again.",
     prepAuto: "Prepare automatically after updating", prepAutoD: "When the game changes version, prepares the shaders by itself in the background, at low priority and only with the game closed. While it runs the game window opens for a few minutes and closes by itself. Play always stops it.",
   },
   actionCodes: {

@@ -170,6 +170,8 @@ export function Kit() {
     if (r) {
       if (r.state === "done") toast(tpl(k.prepDone, { time: f.dur(r.secs) }), "ok");
       else if (r.state === "no_list") toast(k.prepNone, "info");
+      else if (r.pipelines_done && r.made !== null && r.code_text) toast(tpl(k.prepErrorAfter, { n: r.made, code: r.code_text }), "warn");
+      else if (r.code_text) toast(tpl(k.prepUnfinishedCode, { code: r.code_text }), "warn");
       else toast(k.prepUnfinished, "warn");
     }
     await loadCache();

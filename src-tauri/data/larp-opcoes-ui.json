@@ -24867,6 +24867,90 @@
 "access": "write"
 },
 {
+"id": "env:LARP_DEFER_LISTS",
+"g": 3,
+"src": "env",
+"key": "LARP_DEFER_LISTS",
+"env": "LARP_DEFER_LISTS",
+"label": {
+"pt": "Dividir o trabalho de desenho entre os núcleos",
+"en": "Split the drawing work across cores"
+},
+"desc": {
+"pt": "Ajuda quando o processador é o limite (cidade cheia, carro rápido). Se algo piscar ou travar, desligue.",
+"en": "Helps when the processor is the limit (busy city, fast car). If something flickers or freezes, turn it off."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "select",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer; build do ShieldSix",
+"en": "any; ShieldSix build"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "ajuda quando o processador é o limite (cidade cheia, carro rápido)",
+"en": "helps when the processor is the limit (busy city, fast car)"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"risk": {
+"pt": "Se algo piscar ou travar, desligue.",
+"en": "If something flickers or freezes, turn it off."
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "main",
+"rule": {
+"values": [
+"1",
+"auto"
+]
+},
+"store": "env",
+"pick": {
+"def": {
+"pt": "Desligado (padrão)",
+"en": "Off (default)"
+},
+"v": {
+"1": {
+"pt": "Ligado",
+"en": "On"
+},
+"auto": {
+"pt": "Automático",
+"en": "Automatic"
+}
+}
+},
+"access": "write"
+},
+{
 "id": "env:LARP_NO_ECOQOS",
 "g": 3,
 "src": "env",

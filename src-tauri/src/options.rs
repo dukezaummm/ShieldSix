@@ -2181,7 +2181,8 @@ mod tests {
         // LARP_RT) + 16 of the 0.4.2 lots on stage U (G1-G6) + 5 of lot B5 + 11 of lots B5T/B5R/J2 (8 start
         // variables, 3 F10 picture rows) + 14 switches of the 0.4.7 improvements (13 new start variables
         // and the fast shader math) + 3 of the joined barriers and depth copies, gated by build as well
-        assert_eq!(natives.len(), 122, "{natives:?}");
+        // + LARP_DEFER_LISTS (0.4.8)
+        assert_eq!(natives.len(), 123, "{natives:?}");
         let mut ctx = fake("native", true);
         let d = tmp("native-dir");
         let p = d.to_string_lossy().into_owned();
@@ -2220,7 +2221,7 @@ mod tests {
     #[test]
     fn options_gated_by_build_need_that_build() {
         let gated: Vec<(&str, Vec<&str>)> = all().iter().filter(|o| !o.builds.is_empty()).map(|o| (o.id.as_str(), o.builds.iter().map(String::as_str).collect())).collect();
-        assert_eq!(gated.len(), 127, "{gated:?}"); // + 5 of lot B5, + 11 of lots B5T/B5R/J2, + 17 of the 0.4.7 improvements
+        assert_eq!(gated.len(), 128, "{gated:?}"); // + 5 of lot B5, + 11 of lots B5T/B5R/J2, + 17 of the 0.4.7 improvements, + LARP_DEFER_LISTS (0.4.8)
         // the final stage U: world and density rows, ray tracing off, preload_threads and the wheel
         for id in ["settings:draw_scale", "settings:crowd_density", "settings:traffic_density", "settings:preload_threads", "controls:wheel_radial_panels", "env:LARP_RT"] {
             assert_eq!(find(id).map(|o| o.builds.clone()), Some(vec!["U".to_string()]), "{id}");
@@ -2240,6 +2241,13 @@ mod tests {
         for id in ["env:LARP_ALIAS_INIT", "env:LARP_PIPELINE_BANNER", "env:LARP_IN_WORLD_PIPELINE_WORKERS", "env:LARP_MIP_BIAS"] {
             assert_eq!(find(id).map(|o| o.builds.clone()), Some(vec!["U".to_string()]), "{id}");
         }
+        // 0.4.8: deferred lists, off without the line, 1 or auto, in the normal section (not the 0.4.7 improvements)
+        let defer = find("env:LARP_DEFER_LISTS").unwrap();
+        assert_eq!((defer.builds.clone(), defer.access.as_str(), defer.rule.as_ref().unwrap().values.clone()), (vec!["U".to_string()], "write", vec!["1".to_string(), "auto".to_string()]));
+        let ui: Value = serde_json::from_str(UI).unwrap();
+        let row = ui["options"].as_array().unwrap().iter().find(|o| o["id"] == "env:LARP_DEFER_LISTS").unwrap().clone();
+        assert_eq!((row["section"].as_str(), row["store"].as_str()), (Some("main"), Some("env")));
+        assert_eq!(ui["groups"][row["g"].as_u64().unwrap() as usize]["pt"].as_str(), Some("Desempenho e memória"));
         for (id, b) in &gated {
             // rc4, or one stage letter (any: a new stage needs no list in the code)
             assert!(b.iter().all(|t| *t == "rc4" || (t.len() == 1 && t.bytes().all(|c| c.is_ascii_uppercase()))), "{id}");
