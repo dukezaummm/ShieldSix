@@ -48,6 +48,9 @@ export type OptDef = {
   nativeNote?: T2;
   /** Lida so por estas builds (rc4 = LARP v1.3.1-rc.4; D / E = nativa do kit nessa etapa ou acima): a tela so mostra com uma delas. */
   builds?: string[];
+  /** Melhoria ligada por padrao no motor 0.4.7: a escolha "padrao" (sem a variavel) com rotulo proprio e
+   *  cada valor da regra com o seu ("0" = Desligado, gravado como o motor le, nunca a linha tirada). */
+  pick?: { def: T2; v: Record<string, T2> };
 };
 
 type Raw = { groups: T2[]; keyNames: string[]; options: OptDef[] };
@@ -210,6 +213,8 @@ const DEF_FIX: Record<string, string> = {
  *  da lista, "75% of cores"): a tela mostra entao uma escolha "Padrão" propria. */
 export function defaultValue(o: OptDef): string | null {
   if (o.id in DEF_FIX) return DEF_FIX[o.id];
+  // as melhorias da 0.4.7: o padrao e a escolha propria sem a variavel (ligado), nao um dos valores
+  if (o.pick) return null;
   const r = o.rule;
   if (!r) return null;
   const vals = r.values ?? [];

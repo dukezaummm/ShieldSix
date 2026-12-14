@@ -17,7 +17,8 @@ import { RuntimesLine } from "../components/RuntimesPane";
 import { MemoryLine } from "../components/MemoryLine";
 import { XessHomeLine } from "../components/XessRow";
 import { CrashCard, NoticeCard } from "../components/CrashCard";
-import { CoffeeBox, CommunityBox } from "../components/Coffee";
+import { ShaderPrepCard } from "../components/ShaderPrepCard";
+import { CommunityBox } from "../components/Coffee";
 import { kitFilesChanged } from "../lib/kitEvents";
 
 /** Escudo do ShieldSix sem o quadrado escuro: contorno branco, metade esquerda cheia. */
@@ -159,7 +160,6 @@ export function Home() {
               <Switch on={prefs.close_on_play} label={t.about.pClose} onChange={(v) => void savePrefs({ close_on_play: v })} />
             </Row>
             <CommunityBox onHome />
-            <CoffeeBox onHome />
           </div>
         )}
         {opti && (
@@ -187,6 +187,8 @@ export function Home() {
         {/* o jogo fechou com erro: cartao calmo (nada em saida limpa) */}
         <NoticeCard />
         <CrashCard />
+        {/* versao nova do jogo: prepara os shaders em segundo plano (Jogar interrompe e ela recomeca depois) */}
+        <ShaderPrepCard blocked={running || opening || disabled} />
         {/* PC Setup: "N para olhar" leva a pagina (nada quando esta tudo certo) */}
         {!running && <PcSetupLine />}
         {/* Runtimes: uma linha so quando falta um runtime obrigatorio (leva ao PC Setup) */}

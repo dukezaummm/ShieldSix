@@ -1,6 +1,9 @@
 //! ShieldSix: launcher for LarpCity (LARP). Command registration and setup only;
 //! the contract is src/api/types.ts (TypeScript) and the serde types of each module.
 
+mod abtest;
+mod autoprep;
+mod autotune;
 mod build_id;
 mod compcat;
 mod components;
@@ -38,6 +41,7 @@ mod tray;
 mod ui_text;
 mod update;
 mod vault;
+mod wallpapers;
 
 use std::time::Duration;
 
@@ -117,7 +121,7 @@ fn app_info_now(app: &AppHandle) -> AppInfo {
         kit_dir: l.as_ref().filter(|l| l.kit_found()).map(|l| l.kit().to_string_lossy().into_owned()),
         larp_found: l.is_some(),
         kit_found: l.as_ref().is_some_and(|l| l.kit_found()),
-        game_running: game::running(),
+        game_running: game::running_for_screen(),
         rebuilding: kit::rebuilding(),
         kit_busy: kit::busy() && !(vault::busy() && !vault::restoring()),
         gpu: hw.gpu.clone(),
@@ -270,6 +274,94 @@ async fn kit_stream_budget(app: AppHandle, value: String) -> Res<ActionResult> {
             vault::sync_soon();
         }
         Ok(r)
+    })
+    .await
+}
+
+/// Ajuste automático (autotune.rs): the last decision, what is in use now, switched on or off.
+#[tauri::command]
+async fn autotune_status() -> Res<autotune::Status> {
+    blocking(move || {
+        let l = current_larp()?;
+        Ok(autotune::status(&options::Ctx::real(l), &sessions::root()))
+    })
+    .await
+}
+
+/// Switches the automatic adjustment on or off (off puts everything back). Never while the game runs.
+#[tauri::command]
+async fn autotune_set_enabled(on: bool) -> Res<autotune::Status> {
+    blocking(move || {
+        let l = current_larp()?;
+        if let Some(why) = options::refuse_now(game::running(), false) {
+            return Err(why);
+        }
+        let ctx = options::Ctx::real(l);
+        autotune::set_enabled(&ctx, on)?;
+        Ok(autotune::status(&ctx, &sessions::root()))
+    })
+    .await
+}
+
+/// "Desfazer ajustes automáticos": every step back, the history kept. Never while the game runs.
+#[tauri::command]
+async fn autotune_undo() -> Res<autotune::Status> {
+    blocking(move || {
+        let l = current_larp()?;
+        if let Some(why) = options::refuse_now(game::running(), false) {
+            return Err(why);
+        }
+        let ctx = options::Ctx::real(l);
+        autotune::undo_all(&ctx)?;
+        Ok(autotune::status(&ctx, &sessions::root()))
+    })
+    .await
+}
+
+/// Preparar shaders sozinho (autoprep.rs): pending after an update, the background run, the switch.
+#[tauri::command]
+async fn autoprep_status() -> Res<autoprep::Status> {
+    blocking(move || Ok(autoprep::status(&current_larp()?))).await
+}
+
+/// Starts the background preparation now (never with the game open).
+#[tauri::command]
+async fn autoprep_start(app: AppHandle) -> Res<autoprep::Status> {
+    blocking(move || {
+        let l = current_larp()?;
+        autoprep::start(l.clone(), emitter(&app, "shader_prepare"))?;
+        Ok(autoprep::status(&l))
+    })
+    .await
+}
+
+/// Cancelar: stops the background preparation (offered again when the launcher opens again).
+#[tauri::command]
+async fn autoprep_cancel() -> Res<autoprep::Status> {
+    blocking(move || {
+        autoprep::cancel();
+        Ok(autoprep::status(&current_larp()?))
+    })
+    .await
+}
+
+/// "Agora não" before the automatic start.
+#[tauri::command]
+async fn autoprep_dismiss() -> Res<autoprep::Status> {
+    blocking(move || {
+        let l = current_larp()?;
+        autoprep::dismiss(&l);
+        Ok(autoprep::status(&l))
+    })
+    .await
+}
+
+/// "Preparar automaticamente após atualizar".
+#[tauri::command]
+async fn autoprep_set_enabled(on: bool) -> Res<autoprep::Status> {
+    blocking(move || {
+        autoprep::set_enabled(on);
+        Ok(autoprep::status(&current_larp()?))
     })
     .await
 }
@@ -940,6 +1032,30 @@ async fn get_session(id: String) -> Res<Session> {
     blocking(move || sessions::load_in(&sessions::root(), &id)).await
 }
 
+/// Comparar A/B (abtest.rs): two kept sessions side by side, the verdict and what makes them not comparable.
+#[tauri::command]
+async fn abtest_compare(a: String, b: String) -> Res<abtest::Comparison> {
+    blocking(move || abtest::compare_in(&sessions::root(), &a, &b)).await
+}
+
+/// "Testar um ajuste": the waiting or finished test (None: no test).
+#[tauri::command]
+async fn abtest_plan() -> Res<Option<abtest::Plan>> {
+    blocking(|| Ok(abtest::load(&abtest::plan_path()))).await
+}
+
+/// Starts a test: `a` (or the newest session) is kept as A; the next game becomes B.
+#[tauri::command]
+async fn abtest_plan_start(a: Option<String>) -> Res<abtest::Plan> {
+    blocking(move || abtest::start_in(&abtest::plan_path(), &sessions::root(), a.as_deref(), &autotune::now_local())).await
+}
+
+/// Forgets the test (the sessions stay).
+#[tauri::command]
+async fn abtest_plan_clear() -> Res<()> {
+    blocking(|| abtest::clear(&abtest::plan_path())).await
+}
+
 #[derive(Serialize)]
 struct Imported {
     imported: u32,
@@ -1238,6 +1354,14 @@ pub fn run() {
             apply_profile,
             kit_tweak,
             kit_stream_budget,
+            autotune_status,
+            autotune_set_enabled,
+            autotune_undo,
+            autoprep_status,
+            autoprep_start,
+            autoprep_cancel,
+            autoprep_dismiss,
+            autoprep_set_enabled,
             kit_console,
             native_available,
             native_install_apply,
@@ -1249,6 +1373,10 @@ pub fn run() {
             play,
             list_sessions,
             get_session,
+            abtest_compare,
+            abtest_plan,
+            abtest_plan_start,
+            abtest_plan_clear,
             import_sessions,
             rename_session,
             read_log,
@@ -1302,6 +1430,10 @@ pub fn run() {
             padsdl::pads_now,
             lafy::lafy_upstream,
             lafy::lafy_installer_open,
+            wallpapers::wallpaper_list,
+            wallpapers::wallpaper_add,
+            wallpapers::wallpaper_remove,
+            wallpapers::wallpaper_data,
             padsdl::padsdl_set,
             options::options_status,
             options::options_set,

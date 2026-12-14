@@ -126,6 +126,46 @@ function New-PortableZip {
 
 function Get-KitZips { @(Get-ChildItem -LiteralPath $kitDirRes -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'duke-kit*.zip' }) }
 
+# gh escreve avisos e erros no stderr: no PowerShell 5.1, com $ErrorActionPreference = "Stop", isso
+# vira erro e aborta o script (ex.: "release not found" de uma tag nova). Aqui o Stop fica so fora:
+# cada chamada roda com Continue local e quem decide e o codigo de saida.
+function Invoke-GhQuiet {
+  param([string[]]$GhArgs)
+  $prev = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    $out = @(& gh @GhArgs 2>&1 | ForEach-Object { "$_" })
+    $code = $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $prev
+  }
+  return [pscustomobject]@{ Code = $code; Text = ($out -join "`n").Trim() }
+}
+
+# Mesmo cuidado, mas a saida do gh vai para a tela (progresso do upload, link da release).
+function Invoke-Gh {
+  param([string[]]$GhArgs)
+  $prev = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    & gh @GhArgs | Out-Host
+    $code = $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $prev
+  }
+  return $code
+}
+
+# A release da tag ja existe? $false so quando o GitHub diz que nao existe; qualquer outra falha
+# (gh sem login, rede, repositorio errado) para o script com a mensagem do gh.
+function Test-GhRelease {
+  param([string]$Tag, [string]$Repo)
+  $r = Invoke-GhQuiet @('release', 'view', $Tag, '--repo', $Repo, '--json', 'tagName')
+  if ($r.Code -eq 0) { return $true }
+  if ($r.Text -match 'release not found') { return $false }
+  throw "gh release view $Tag falhou (codigo $($r.Code)): $($r.Text)"
+}
+
 if (-not $SkipBuild) {
   if (Get-Process larp -ErrorAction SilentlyContinue) { throw "O LARP esta aberto: feche o jogo antes de gerar o instalador." }
   # o kit vai dentro do instalador: empacotado agora (ou o que ja esta la, conferido de novo)
@@ -289,20 +329,18 @@ if ($Upload) {
   $files = @($setup.FullName, $sigFile, $shaPath, $latestPath) + $portable
   if (Test-Path -LiteralPath $modsJson) { $files += $modsJson }
   $files += $modAssets
-  & gh release view $tag --repo $Repo *> $null
-  if ($LASTEXITCODE -ne 0) {
+  if (-not (Test-GhRelease $tag $Repo)) {
     # rascunho primeiro: so vira Latest depois que todos os arquivos estao la
     $nf = Join-Path ([IO.Path]::GetTempPath()) "shieldsix-notes.md"
     [IO.File]::WriteAllText($nf, $Notes, (New-Object Text.UTF8Encoding $false))
-    & gh release create $tag --repo $Repo --draft --title "$product $tag" --notes-file $nf
-    $rc = $LASTEXITCODE
+    $rc = Invoke-Gh @('release', 'create', $tag, '--repo', $Repo, '--draft', '--title', "$product $tag", '--notes-file', $nf)
     Remove-Item -LiteralPath $nf -ErrorAction SilentlyContinue
     if ($rc -ne 0) { throw "gh release create falhou." }
   }
-  & gh release upload $tag @files --repo $Repo --clobber
-  if ($LASTEXITCODE -ne 0) { throw "gh release upload falhou (a release continua como rascunho/sem mudar a Latest se era nova)." }
-  & gh release edit $tag --repo $Repo --draft=false --latest
-  if ($LASTEXITCODE -ne 0) { throw "gh release edit --draft=false --latest falhou: libere a release $tag pela pagina." }
+  $rc = Invoke-Gh (@('release', 'upload', $tag) + @($files) + @('--repo', $Repo, '--clobber'))
+  if ($rc -ne 0) { throw "gh release upload falhou (a release continua como rascunho/sem mudar a Latest se era nova)." }
+  $rc = Invoke-Gh @('release', 'edit', $tag, '--repo', $Repo, '--draft=false', '--latest')
+  if ($rc -ne 0) { throw "gh release edit --draft=false --latest falhou: libere a release $tag pela pagina." }
   Write-Host "Release $tag publicada (Latest) em https://github.com/$Repo/releases/tag/$tag"
 } else {
   $names = @($setup.Name, "$($setup.Name).sig", "$($setup.Name).sha256", "latest.json") + @($portable | ForEach-Object { [IO.Path]::GetFileName($_) })

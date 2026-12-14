@@ -314,7 +314,9 @@ pub async fn shader_prepare(app: AppHandle) -> Result<crate::game::ShaderPrep, S
         let say = |line: String| {
             let _ = app.emit("kit-output", Line { action: "shader_prepare", line });
         };
-        crate::game::prepare_shaders(&l, &say)
+        let r = crate::game::prepare_shaders(&l, &say)?;
+        crate::autoprep::after_manual(&l, &r);
+        Ok(r)
     })
     .await
 }

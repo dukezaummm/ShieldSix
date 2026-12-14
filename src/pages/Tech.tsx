@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Check, ChevronDown, Cpu, Lock, TriangleAlert, X } from "lucide-react";
+import { Check, ChevronDown, Lock, TriangleAlert, X } from "lucide-react";
 import { api, type HeapMb, type KitStatus, type KitTweak, type Profile } from "../api";
 import { BuildBadge } from "../components/BuildBadge";
 import { ConsolePane } from "../components/Console";
@@ -8,7 +8,7 @@ import { nativeGateText, useNativeOffer } from "../components/NativeOffer";
 import { ProfileConfirm, profileHelp, profileLine } from "../components/ProfileConfirm";
 import { OptiTutorial } from "../components/OptiTutorial";
 import { PkgGet } from "../components/PkgGet";
-import { FRow, PageHead, Pane, SetRow } from "../components/Panel";
+import { PageHead, Pane, SetRow } from "../components/Panel";
 import { NotReady } from "../components/NotReady";
 import { RebuildBanner } from "../components/Rebuild";
 import { Seg } from "../components/Seg";
@@ -20,7 +20,6 @@ import { tpl, useI18n, type Dict } from "../i18n";
 import { blockText } from "../lib/block";
 import { outcomeOf, resultToast } from "../lib/result";
 import { humanizeKit } from "../lib/kitText";
-import { useLocal } from "../lib/useLocal";
 import {
   TECH, activeProfile, currentStack, isOptiProfile, nativeGate, profileShortName, profileStack, byProfileNumber, type Slot, type Stack,
 } from "../lib/tech";
@@ -36,7 +35,6 @@ import { optiNotes } from "../lib/optiscaler";
 import { useStore } from "../state/store";
 
 type T = Dict["tech"];
-const isBool = (v: unknown): v is boolean => typeof v === "boolean";
 
 /** Nome curto e linha unica do perfil (traduzidos pelo numero; senao, o titulo do kit ate o ":"). */
 function human(p: Profile, t: T): { name: string; line: string } {
@@ -215,7 +213,6 @@ export function Tech() {
   const [heapAsk, setHeapAsk] = useState<HeapMb | null>(null);
   const [busy, setBusy] = useState(false);
   const [showBlocked, setShowBlocked] = useState(false);
-  const [adv, setAdv] = useLocal<boolean>("shieldsix.tech.adv", false, isBool);
   const list = useRef<HTMLDivElement>(null);
   const cols = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<Place>(PLACE0);
@@ -272,8 +269,6 @@ export function Tech() {
   };
 
   const heapShown = heapPending ?? kit?.heap_mb ?? null;
-  const lod = Number(kit?.settings.object_detail_distance ?? NaN);
-  const lodLow = Number.isFinite(lod) && lod < 1;
 
   const gpu = info?.gpu ?? "";
   const arc = /arc/i.test(gpu);
@@ -514,29 +509,6 @@ export function Tech() {
           {CARDS.filter((k) => place[k] === 1).map((k) => <Fragment key={k}>{cards[k]}</Fragment>)}
         </div>
       </div>
-      {/* ---------- avancado: linha inteira embaixo ---------- */}
-      <Pane className="a-adv">
-        <div className="th-disc">
-          <button type="button" className="disc-btn" aria-expanded={adv} aria-controls="th-adv" onClick={() => setAdv(!adv)}>
-            <Cpu size={13} aria-hidden />{tt.advanced}
-            <ChevronDown size={14} aria-hidden className="disc-chev" />
-          </button>
-          {adv && (
-            <div id="th-adv" className="th-adv">
-              {kit && (
-                <>
-                  <FRow label={tt.nativeSha}><span className="fval">{kit.native_sha256 ? <code title={kit.native_sha256}>{kit.native_sha256.slice(0, 8)}</code> : tt.metaOfficial}</span></FRow>
-                  <FRow label={tt.menu}><span className="fval">{tpl(tt.menuUnlocker, { v: kit.menu.mfg_unlocker ?? "-" })}<span className="muted">, {tpl(tt.menuBackend, { v: kit.menu.fg_backend ?? "-" })}</span></span></FRow>
-                  <FRow label={tt.lod}><span className="fval">{iniText(kit.settings.object_detail_distance, tt, false)}</span></FRow>
-                </>
-              )}
-              {lodLow && <div className="warn small"><TriangleAlert size={12} aria-hidden /> {tt.lodLow}</div>}
-              {game.running && <div className="warn small"><TriangleAlert size={12} aria-hidden /> {t.common.gameOpenBlocked}</div>}
-            </div>
-          )}
-        </div>
-      </Pane>
-
       {optiTut && <OptiTutorial onClose={() => setOptiTut(false)} />}
       {confirm && <ProfileConfirm profile={confirm} active={active} offer={offer} onClose={() => setConfirm(null)} />}
       {heapAsk && (

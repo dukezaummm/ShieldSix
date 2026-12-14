@@ -52,6 +52,15 @@ const NOISE: RegExp[] = [
 
 /** Frases do kit (duke.ps1) que a tela traduz: [padrao, chave de kitText.say, grupos traduzidos de novo]. */
 export const RULES: [RegExp, string, number[]?][] = [
+  // preparar shaders sozinho (autoprep.rs start) e Comparar A/B (abtest.rs): frases do backend em PT
+  [/^Os shaders desta versão já estão preparados\b/i, "prepAlready"],
+  [/^Os shaders já estão sendo preparados\b/i, "prepRunningNow"],
+  [/^Feche o jogo e espere as outras tarefas terminarem para preparar os shaders\b/i, "prepWaitTasks"],
+  [/^Não consegui ler o executável do jogo\b/i, "prepNoExe"],
+  [/^Escolha duas sessões diferentes para comparar\b/i, "abPickTwo"],
+  [/^Essa sessão não foi encontrada\b/i, "abNoSession"],
+  [/^Jogue uma partida antes: ela vira a sessão A\b/i, "abPlayFirst"],
+  [/^Não deu para encerrar o teste agora\b/i, "abClearFail"],
   // preparacao automatica do kit (kit.rs, register)
   [/^Arquivos do ShieldSix incompletos\b/i, "filesIncomplete"],
   [/^Feche o jogo: o kit se prepara com o jogo fechado\b/i, "prepGameOpen"],

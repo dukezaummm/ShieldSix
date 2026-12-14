@@ -351,6 +351,48 @@ export type SettingChange = { key: string; from: string; to: string; t: number |
 
 export type Session = { summary: SessionSummary; samples: Sample[]; stutter_times: number[] };
 
+// ---------- Comparar A/B (abtest.rs) ----------
+export type AbWhich = "a" | "b";
+export type AbMetric = "fps_avg" | "fps_screen" | "low1" | "low01" | "stutters_pm" | "longest_ms";
+export type AbSide = {
+  id: string; label: string; started_at: string;
+  /** s medidos no mundo */
+  duration_s: number;
+  world: boolean;
+  fps_avg: number | null;
+  /** com geracao de quadros: os exibidos; sem: os do proprio jogo */
+  fps_screen: number | null;
+  generated: boolean;
+  low1: number | null; low01: number | null; stutters_pm: number | null; longest_ms: number | null;
+  /** os primeiros 60 s ficaram fora das travadas e do maior quadro */
+  warmup_out: boolean;
+  resolution: string | null;
+  build: string | null;
+};
+export type AbRow = {
+  metric: AbMetric; a: number | null; b: number | null;
+  /** B contra A em %, com sinal do valor */
+  diff_pct: number | null;
+  lower_is_better: boolean;
+  better: AbWhich | null;
+};
+export type AbVerdict = { kind: "faster"; who: AbWhich; pct: number } | { kind: "tie"; pct: number } | { kind: "no_data" };
+export type AbWarn =
+  | { kind: "short"; side: AbWhich; duration_s: number }
+  | { kind: "no_world"; side: AbWhich }
+  | { kind: "duration"; ratio: number }
+  | { kind: "first_after_update"; side: AbWhich }
+  | { kind: "resolution"; a: string; b: string }
+  | { kind: "preset"; keys: QualityKey[] }
+  | { kind: "changed_during"; side: AbWhich; keys: QualityKey[] }
+  | { kind: "build" };
+export type AbComparison = {
+  a: AbSide; b: AbSide; rows: AbRow[]; verdict: AbVerdict;
+  steadier: AbWhich | null; warnings: AbWarn[]; comparable: boolean;
+};
+/** "Testar um ajuste": A guardada; a proxima partida com mundo vira B. */
+export type AbPlan = { a: string; at: string; b: string | null };
+
 
 export type RebuildInfo = {
   available: boolean; script: string; tag: string | null;
@@ -645,6 +687,8 @@ export type EventMap = {
   "quit-ask": null;
   /** o launcher voltou da bandeja quando o jogo fechou: a tela vai para o Inicio */
   "show-home": null;
+  /** o ajuste automatico leu a partida que acabou e decidiu algo (vale na proxima abertura) */
+  "autotune-changed": AutoTuneEntry;
 };
 export type EventName = keyof EventMap;
 
@@ -656,6 +700,33 @@ export type PdfExported = { path: string; bytes: number };
 
 // ---------- Opcoes do LARP (options.rs) ----------
 export type OptTxt = { pt: string; en: string };
+
+/** Ajuste automatico: o que cada decisao fez (autotune.rs Kind). */
+export type AutoTuneKind = "change" | "kept" | "undo_worse" | "undo_all" | "off" | "on";
+export type AutoTuneEntry = {
+  /** hora local "AAAA-MM-DDTHH:MM:SS" */
+  at: string;
+  kind: AutoTuneKind;
+  knob: string | null;
+  from: string | null;
+  to: string | null;
+  /** as sessoes que a decisao leu */
+  sessions: string[];
+  /** o que aconteceu, em palavras simples */
+  msg: OptTxt;
+};
+export type AutoTuneActive = { knob: string; value: string; text: OptTxt };
+export type AutoTuneStatus = {
+  enabled: boolean;
+  last: AutoTuneEntry | null;
+  /** os ajustes que valem na proxima abertura */
+  active: AutoTuneActive[];
+  /** um ajuste espera a proxima partida para ser conferido */
+  pending: boolean;
+  /** partidas validas desde a ultima mudanca (as regras pedem 2 parecidas) */
+  counted: number;
+  history: AutoTuneEntry[];
+};
 /** `auto_value`: sem escolha do jogador, o valor que o launcher passa sozinho na proxima abertura (null: nenhum). */
 export type OptVal = { current: string | null; modified: boolean; undo: boolean; undo_value: string | null; auto_value?: string | null };
 /** Uma mudanca de um lote: "set" com value, "default" (padrao do LARP) ou "previous" (desfazer). */
@@ -673,6 +744,8 @@ export type OptionsStatus = {
   tweak_on: boolean;
   files: Record<string, string>; values: Record<string, OptVal>; env_active: string[];
   notes: Record<string, OptTxt>; backups_dir: string;
+  /** Linhas de arquivo que o Ajuste automatico segura agora (id da linha -> valor): mostradas como automaticas. */
+  tuned?: Record<string, string>;
 };
 
 // ---------- comandos (nome Tauri -> args, retorno) ----------
@@ -767,6 +840,13 @@ export type Commands = {
   play: { args: { mode: PlayMode }; ret: { started: true } };
   list_sessions: { args: NoArgs; ret: SessionSummary[] };
   get_session: { args: { id: string }; ret: Session };
+  /** Comparar A/B: lado a lado, veredito e o que tira a comparabilidade. */
+  abtest_compare: { args: { a: string; b: string }; ret: AbComparison };
+  /** "Testar um ajuste" esperando ou pronto (null: nenhum). */
+  abtest_plan: { args: NoArgs; ret: AbPlan | null };
+  /** a = null: a sessao mais nova vira A. */
+  abtest_plan_start: { args: { a: string | null }; ret: AbPlan };
+  abtest_plan_clear: { args: NoArgs; ret: null };
   import_sessions: { args: NoArgs; ret: { imported: number } };
   rename_session: { args: { id: string; label: string }; ret: SessionSummary };
   read_log: { args: { lines: number }; ret: string };
@@ -879,6 +959,12 @@ export type Commands = {
   options_reset: { args: { ids: string[]; mode: "default" | "previous" }; ret: OptionsStatus };
   /** Varias opcoes de uma vez (predefinicao, limite de FPS): tudo ou nada, cada arquivo copiado e gravado uma vez. */
   options_apply: { args: { changes: OptChange[] }; ret: OptionsStatus };
+  /** Ajuste automatico (autotune.rs): ultima decisao, o que esta valendo, ligado ou nao. */
+  autotune_status: { args: NoArgs; ret: AutoTuneStatus };
+  /** Liga ou desliga o ajuste automatico (desligar devolve tudo ao que era). Jogo fechado. */
+  autotune_set_enabled: { args: { on: boolean }; ret: AutoTuneStatus };
+  /** "Desfazer ajustes automaticos": tudo volta, o historico fica. Jogo fechado. */
+  autotune_undo: { args: NoArgs; ret: AutoTuneStatus };
   /** Kit > Ferramentas: o proprio `larp zip-logs` (zip em <Larp>\logs, mostrado no Explorer). */
   zip_logs: { args: NoArgs; ret: ZipLogs };
   /** Tamanho de <Larp>\cache\shaders + pipelines (o LARP_CACHE_DIR do launch.ps1). */
@@ -887,6 +973,16 @@ export type Commands = {
   shader_cache_clear: { args: NoArgs; ret: ShaderCacheClear };
   /** Ferramentas > Preparar shaders: o jogo abre so para compilar os shaders ja usados e fecha sozinho. Espera fechar. */
   shader_prepare: { args: NoArgs; ret: ShaderPrep };
+  /** Preparar shaders sozinho: pendente depois de atualizar, corrida em segundo plano, preferencia. */
+  autoprep_status: { args: NoArgs; ret: AutoPrepStatus };
+  /** Comeca agora em segundo plano, prioridade baixa (nunca com o jogo aberto). */
+  autoprep_start: { args: NoArgs; ret: AutoPrepStatus };
+  /** Cancelar: para a corrida; volta a ser oferecida quando o launcher abrir de novo. */
+  autoprep_cancel: { args: NoArgs; ret: AutoPrepStatus };
+  /** "Agora nao" antes de comecar sozinho. */
+  autoprep_dismiss: { args: NoArgs; ret: AutoPrepStatus };
+  /** "Preparar automaticamente apos atualizar". */
+  autoprep_set_enabled: { args: { on: boolean }; ret: AutoPrepStatus };
   /** Backups dos saves (%LOCALAPPDATA%\ShieldSix\saves-backup), o mais novo primeiro. */
   saves_status: { args: NoArgs; ret: SavesStatus };
   /** Restaura um backup (jogo fechado); antes copia os saves atuais. Devolve esse backup previo. */
@@ -909,7 +1005,16 @@ export type Commands = {
   report_info: { args: NoArgs; ret: ReportInfo };
   /** Envia o feedback. Erros sao codigos: feedback:off, feedback:rate:<s>, feedback:offline, feedback:refused, feedback:empty, feedback:image. */
   feedback_send: { args: { input: FeedbackIn }; ret: FeedbackSent };
+  /** Meus wallpapers (Sobre): imagens do jogador na pasta de dados do launcher. Erros sao codigos:
+   *  wallpaper:type, wallpaper:size, wallpaper:image, wallpaper:read, wallpaper:name, wallpaper:gone. */
+  wallpaper_list: { args: NoArgs; ret: Wallpaper[] };
+  wallpaper_add: { args: { path: string }; ret: Wallpaper };
+  wallpaper_remove: { args: { name: string }; ret: null };
+  /** A imagem como data URL (nada de escopo de arquivos aberto para a tela). */
+  wallpaper_data: { args: { name: string }; ret: string };
 };
+/** Um wallpaper do jogador: nome = 16 hex do sha256 + extensao; added = segundos desde 1970. */
+export type Wallpaper = { name: string; bytes: number; added: number };
 export type CommandName = keyof Commands;
 export type Args<K extends CommandName> = Commands[K]["args"];
 export type Ret<K extends CommandName> = Commands[K]["ret"];
@@ -931,7 +1036,16 @@ export type ZipLogs = { ok: boolean; zip: string | null; kb: number | null; file
 /** list: partidas anteriores deixaram a lista de shaders que "Preparar shaders" compila. */
 export type ShaderCacheInfo = { dir: string; exists: boolean; bytes: number; files: number; list: boolean };
 /** done: compilou e fechou sozinho; no_list: nenhuma partida ainda (nada abriu); unfinished: fechou antes do fim. */
-export type ShaderPrep = { state: "done" | "no_list" | "unfinished"; secs: number; made: number | null };
+export type ShaderPrep = { state: "done" | "no_list" | "unfinished" | "cancelled"; secs: number; made: number | null };
+/** Preparar shaders sozinho (autoprep.rs): a ultima corrida em segundo plano, numerada para o aviso sair uma vez. */
+export type AutoPrepLast = { seq: number; state: "done" | "no_list" | "unfinished" | "cancelled" | "paused" | "error"; secs: number; made: number | null; message: string | null };
+/** pending: o larp.exe instalado ainda nao foi preparado; auto: a contagem para comecar sozinho pode correr; can_start: nada impede agora. */
+export type AutoPrepStatus = {
+  enabled: boolean; pending: boolean; running: boolean; manual: boolean; auto: boolean; can_start: boolean;
+  /** "Agora nao" / Cancelar para esta versao: o Inicio esconde o cartao ate o launcher abrir de novo. */
+  dismissed?: boolean;
+  elapsed_s: number | null; expected_s: number | null; percent: number | null; queued: number | null; last: AutoPrepLast | null;
+};
 export type ShaderCacheClear = { ok: boolean; freed: number; files: number; failed: number; output: string };
 
 /** bin\SDL3.dll (suporte a controle PlayStation). state: absent | kit (copiado e registrado pelo kit) |

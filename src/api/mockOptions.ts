@@ -19,6 +19,14 @@ if (flag("opts-upscaleroff")) { ini["settings:upscaler"] = "off"; ini["settings:
 // ?mock=res-uw: saida ultrawide escolhida nas Opcoes (sem pilula no assistente); ?mock=mode-native: upscaler_mode native
 if (flag("res-uw")) ini["settings:resolution"] = "3440x1440";
 if (flag("mode-native")) ini["settings:upscaler_mode"] = "native";
+/** Linhas que o Ajuste automatico do mock segura (como autotune.rs file_values): id -> valor. */
+const tunedRows: Record<string, string> = {};
+/** O Ajuste automatico do mock grava (v) ou devolve (null) uma linha de arquivo, como apply_file. */
+export function mockTuned(id: string, v: string | null) {
+  if (v !== null) { tunedRows[id] = v; ini[id] = v; return; }
+  if (tunedRows[id] !== undefined && ini[id] === tunedRows[id]) { if (id === "options:stream_budget") ini[id] = "default"; else delete ini[id]; }
+  delete tunedRows[id];
+}
 const env: Record<string, string> = {};
 let intro: string | null = null;
 const hist: Record<string, string | null> = {};
@@ -72,6 +80,7 @@ export function mockOptionsStatus(): OptionsStatus {
     running: flag("opts-running"), kit_busy: false, native: native(), tweak_on: tweakOn(), series_s: !flag("opts-seriesx"),
     files: { settings: "C:\\...\\Larp\\data\\7952987A\\settings.ini", menu: "C:\\...\\Larp\\data\\7952987A\\menu_style.ini", controls: "C:\\...\\Larp\\controls.ini", options: "C:\\...\\Larp\\options.ini" },
     values, env_active: Object.entries(env).map(([k, v]) => `${k}=${v}`), notes,
+    tuned: Object.fromEntries(Object.entries(tunedRows).filter(([id, v]) => ini[id] === v)),
     backups_dir: "C:\\Users\\voce\\AppData\\Local\\ShieldSix\\larp-opcoes\\backups",
   };
 }

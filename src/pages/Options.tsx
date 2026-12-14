@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import {
-  ArrowRight, Cpu, Eye, FlaskConical, FolderOpen, Gamepad2, Image, Languages, Monitor, Mouse, RefreshCw, RotateCcw, RotateCw,
+  ArrowRight, Cpu, Eye, FlaskConical, FolderOpen, Gamepad2, Image, Languages, Monitor, Mouse, RefreshCw, Rocket, RotateCcw, RotateCw,
   Search, SlidersHorizontal, Sparkles, Timer, TriangleAlert, Undo2, Volume2, Wrench, Loader2, type LucideIcon } from "lucide-react";
 import { api, type Lang, type OptChange, type OptionsStatus, type PadSdl, type RtMode } from "../api";
 import { Dropdown } from "../components/Dropdown";
 import { ApplyRecommended, OPTIONS_CHANGED } from "../components/ApplyRecommended";
+import { AutoTunePane } from "../components/AutoTune";
 import { Modal } from "../components/Modal";
 import { PageHead, Pane } from "../components/Panel";
 import { NotReady } from "../components/NotReady";
@@ -393,6 +394,12 @@ const TABS: TabDef[] = [
     S("Pastas que dá para trocar", "Folders you can change", /pipeline_cache_dir|DITTOSR|STREAMLINE_DIR|SDL_PATH|XESS_PATH/),
     S("Mods", "Mods", /NO_MODS/),
     S("Fixas do pacote", "Fixed by the package", /DLSS_PATH|FSR_PATH|GAME_DIR|CACHE_DIR|DATA_DIR|CONTROLS_INI|HOST_NAME/),
+  ] },
+  // as melhorias que o motor 0.4.7 liga sozinho, cada uma com a chave de desligar (grupo 12 do catalogo)
+  { key: "new047", label: { pt: "Melhorias da 0.4.7", en: "0.4.7 improvements" }, icon: Rocket, has: main(12), subs: [
+    S("Memória", "Memory", /MIMALLOC|ALIAS_|STREAM_KEEP_POOL|ASYNC_RESIDENT|FILLED_LEVELS/),
+    S("CPU e placa de vídeo", "CPU and video card", /COLD_SKIP|LIGHT_REFRESH|OPT_FEED|BARRIER_MERGE|TRANSITION_RUNS|COALESCE_LIST|TWIN_VERSIONING|WARM_V2|CULL_FIRST/),
+    S("Shaders e imagem", "Shaders and picture", /SHADER_OPT|SUN_TILE_COUNT/),
   ] },
   { key: "exp", label: { pt: "Experimental", en: "Experimental" }, icon: FlaskConical, tone: "exp", has: (o) => o.section === "experimental" && o.g !== 11, subs: [] },
   { key: "dev", label: { pt: "Desenvolvedor", en: "Developer" }, icon: Wrench, tone: "dev", has: (o) => o.section === "dev" || o.g === 11, subs: [
@@ -979,6 +986,8 @@ export function LarpOptions({ essentialsOnly = false }: { essentialsOnly?: boole
         )}
       </div>
 
+      {!query && tab.key === "perf" && st && <AutoTunePane running={st.running} />}
+
       {!st ? (loading ? <Skeleton h={300} /> : <Pane><NotReady /></Pane>) : sections.length > 0 && (
         <div className="panes opts-panes" role={query ? undefined : "tabpanel"} aria-label={query ? undefined : tx(tab.label, lang)}>
           {[colA, colB].filter((c) => c.length).map((col, ci) => (
@@ -1066,19 +1075,23 @@ function OptRow({ o, st, x, lang, busy, onSet, onClear, onAsk, goTech, hideResta
   const cur = val?.current ?? null;
   // sem escolha do jogador: o que a abertura poe sozinha (placa, RAM, build); a linha mostra isso e nao "Padrão"
   const auto = chosen(o, cur) === null ? val?.auto_value ?? null : null;
+  // uma linha de arquivo que o Ajuste automatico segura agora (autotune.rs): automatica, nao escolha do jogador nem do kit
+  const tunedV = st.tuned?.[o.id];
+  const tuned = tunedV != null && tunedV === cur ? tunedV : null;
   // a escolha do tweak do kit: grava como as outras com o tweak desligado
   const free = canWrite(o, st);
   const why = free ? blocked(o, st, x) : null;
   const note = st.notes[o.id];
   const showCur = free || READS.has(o.src);
-  const mod = val?.modified && free;
+  const mod = val?.modified && free && tuned === null;
   // observacoes: as curtas ficam embaixo do controle (uma linha); as longas vao para o "?"
   const extra = [o.note && tx(o.note, lang), o.nativeNote && st.native && tx(o.nativeNote, lang)].filter((s): s is string => !!s);
   const lines: ReactNode[] = [];
   if (note) lines.push(<span key="n" className="warn">{note[lang]}</span>);
   if (noFgLibs && FG_LIB_ROWS.has(o.id)) lines.push(<span key="fg" className="warn">{x.noFgLibs}</span>);
   if (o.access === "profile") lines.push(<span key="p">{x.profileNote}{goTech && <> <button type="button" className="opt-link" onClick={goTech}>{x.goTech}<ArrowRight size={12} aria-hidden /></button></>}</span>);
-  if (o.access === "kit" && o.link && free) lines.push(<span key="k">{why === x.noUpscaler ? why : kitLine ?? x.kitFree}</span>);
+  if (tuned !== null) lines.push(<span key="tuned" className="opt-auto"><Sparkles size={12} aria-hidden />{tpl(x.autoNow.is, { v: `${fmtNum(tuned, lang)} MB` })}</span>);
+  else if (o.access === "kit" && o.link && free) lines.push(<span key="k">{why === x.noUpscaler ? why : kitLine ?? x.kitFree}</span>);
   else if (o.access === "kit" && o.link) lines.push(<span key="k">{x.kitNote[o.link]}{goTech && <> <button type="button" className="opt-link" onClick={goTech}>{x.goTech}<ArrowRight size={12} aria-hidden /></button></>}</span>);
   const under = !lines.length ? extra.filter((s) => s.length <= SHORT_NOTE).slice(0, 1) : [];
   under.forEach((s, i) => lines.push(<span key={`o${i}`}>{s}</span>));
@@ -1327,6 +1340,19 @@ function Control({ o, cur, auto = null, disabled, x, lang, onSet, onClear }: {
   const live = set ?? (auto !== null && (r.values ?? []).includes(auto) ? auto : null);
   // clicar no valor que ja vale (o escolhido, ou o automatico) nao grava: o automatico segue a placa/RAM
   const pick = (v: string) => { if (v === DEF) onClear(); else if (v !== live) onSet(v); };
+
+  // melhoria da 0.4.7: "padrao" (sem a variavel, ligado) e os valores com rotulo proprio; Desligado grava o
+  // valor que o motor le como desligado (0, 127...), nunca tira a linha. Um valor gravado fora da lista
+  // aparece como esta.
+  if (o.pick && vals.length && !r.num) {
+    const pk = o.pick;
+    const pills: PillOpt[] = [
+      { v: DEF, l: pk.def[lang], d: true, title: tpl(x.defTitle, { d: defTxt }) },
+      ...(set !== null && !vals.includes(set) ? [{ v: set, l: set }] : []),
+      ...vals.map((v) => ({ v, l: pk.v[v]?.[lang] ?? v })),
+    ];
+    return <Pills label={tx(o.label, lang)} defLabel={x.defMark} disabled={disabled} value={set ?? DEF} options={pills} onPick={pick} />;
+  }
 
   // so valores: pilulas, controle deslizante de passos ou lista
   if (vals.length && !r.num) {

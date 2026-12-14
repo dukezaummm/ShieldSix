@@ -313,7 +313,7 @@ const REBUILD_TIMEOUT: Duration = Duration::from_secs(4 * 60 * 60);
 pub const TIMED_OUT: &str = "O kit demorou demais para responder e foi interrompido. Tente de novo; se continuar, reinicie o PC.";
 
 /// Stops a PowerShell run and whatever it started (taskkill /T), so its pipes close.
-fn kill_tree(child: &mut std::process::Child) {
+pub(crate) fn kill_tree(child: &mut std::process::Child) {
     use std::os::windows::process::CommandExt;
     let _ = std::process::Command::new("taskkill")
         .args(["/T", "/F", "/PID", &child.id().to_string()])

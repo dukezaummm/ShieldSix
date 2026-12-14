@@ -264,13 +264,37 @@ pub fn running() -> bool {
     !game_pids(sys::pids_of(larp::GAME_EXE), &own).is_empty()
 }
 
+/// What the screens show as "in game": [`running`], except while the automatic preparation runs
+/// in the background (Jogar stays there, and it stops that preparation). The guards keep [`running`].
+pub fn running_for_screen() -> bool {
+    if crate::autoprep::background() {
+        return current().running;
+    }
+    running()
+}
+
 pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: bool) -> Result<(), String> {
+    // the game first: the automatic preparation in the background stops (it starts again later)
+    if crate::autoprep::background() && !crate::autoprep::yield_to_game() {
+        return Err(PREPARING_REFUSAL.into());
+    }
     if preparing() {
         return Err(PREPARING_REFUSAL.into());
     }
-    let Some(_starting) = Starting::take() else {
-        return Err("O jogo ja esta abrindo.".into());
+    let _starting = match Starting::take() {
+        Some(s) => s,
+        // the background preparation took the start in between the checks: the game still comes first
+        None if crate::autoprep::background() => {
+            if !crate::autoprep::yield_to_game() {
+                return Err(PREPARING_REFUSAL.into());
+            }
+            Starting::take().ok_or("O jogo ja esta abrindo.")?
+        }
+        None => return Err("O jogo ja esta abrindo.".into()),
     };
+    if preparing() {
+        return Err(PREPARING_REFUSAL.into());
+    }
     if running() {
         return Err("O jogo ja esta aberto.".into());
     }
@@ -390,6 +414,9 @@ static PREPARING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool:
 
 const PREPARING_REFUSAL: &str = "Os shaders estão sendo preparados: espere terminar para jogar.";
 
+/// BELOW_NORMAL_PRIORITY_CLASS as a CreateProcess flag.
+const BELOW_NORMAL_PRIORITY: u32 = 0x0000_4000;
+
 struct Preparing;
 impl Preparing {
     fn take() -> Option<Preparing> {
@@ -413,7 +440,8 @@ pub fn preparing() -> bool {
 pub struct ShaderPrep {
     /// "done": the build made the listed pipelines and left by itself; "no_list": no earlier game
     /// listed any yet (nothing started); "unfinished": the game closed some other way (its window
-    /// closed by hand, an error, or a build without the preparation run).
+    /// closed by hand, an error, or a build without the preparation run); "cancelled": stopped from
+    /// the launcher (the automatic one, by Cancelar or by Jogar).
     pub state: &'static str,
     pub secs: u64,
     /// Pipelines the build made, as its last line says.
@@ -472,6 +500,40 @@ pub fn has_pipeline_list(cache: &std::path::Path) -> bool {
 /// compiling them. Waits for it to close (minutes, at most as long as the start's own hold). `say`
 /// gets the lines for the launcher's log. Err: why it did not start.
 pub fn prepare_shaders(larp: &Larp, say: &dyn Fn(String)) -> Result<ShaderPrep, String> {
+    prepare_shaders_with(larp, say, PrepRun::default())
+}
+
+/// How a preparation runs: Ferramentas' (default: as it always ran) or the automatic one after an
+/// update ([`crate::autoprep`]): below normal priority and stopped from outside.
+#[derive(Default)]
+pub struct PrepRun<'a> {
+    /// The game's processes below normal priority (the PC's other work goes first).
+    pub low_priority: bool,
+    /// Set from outside to stop the run: the game is closed, the state is "cancelled".
+    pub cancel: Option<&'a std::sync::atomic::AtomicBool>,
+    /// Gets the pipelines the build queued, once its log says it (once).
+    pub queued: Option<&'a dyn Fn(u64)>,
+}
+
+/// The line of the log that tells how many pipelines the run queued (larp-gpu make.rs:
+/// "those of the title's creations in earlier runs are queued listed=N queued=N").
+pub fn queued_from_log(log: &str) -> Option<u64> {
+    log.lines().filter(|l| l.contains("pipelines:") && l.contains(" are queued")).find_map(|l| {
+        crate::perf::strip_ansi(l).split_whitespace().find_map(|w| w.strip_prefix("queued=")).and_then(|n| n.trim_matches(|c: char| !c.is_ascii_digit()).parse().ok())
+    })
+}
+
+/// The head of a log file, at most `max` bytes ("" when there is none).
+fn read_head(path: &std::path::Path, max: u64) -> String {
+    let mut s = Vec::new();
+    if let Ok(f) = std::fs::File::open(path) {
+        let _ = f.take(max).read_to_end(&mut s);
+    }
+    String::from_utf8_lossy(&s).into_owned()
+}
+
+/// [`prepare_shaders`] with the run's own way ([`PrepRun`]).
+pub fn prepare_shaders_with(larp: &Larp, say: &dyn Fn(String), run: PrepRun) -> Result<ShaderPrep, String> {
     if preparing() {
         return Err("Os shaders já estão sendo preparados.".into());
     }
@@ -508,7 +570,13 @@ pub fn prepare_shaders(larp: &Larp, say: &dyn Fn(String)) -> Result<ShaderPrep, 
     let _ = std::fs::create_dir_all(&logs);
     let kept = set_play_log_aside(&logs);
     let began = Instant::now();
-    let mut child = match larp::ps_command(larp, &args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
+    let mut cmd = larp::ps_command(larp, &args);
+    if run.low_priority {
+        // the script and what it starts (larp.exe inherits a below normal class) after the PC's other work
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(larp::CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY);
+    }
+    let mut child = match cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
         Ok(c) => c,
         Err(e) => {
             put_play_log_back(&logs, kept);
@@ -526,9 +594,55 @@ pub fn prepare_shaders(larp: &Larp, say: &dyn Fn(String)) -> Result<ShaderPrep, 
     if let Some(e) = child.stderr.take() {
         keep_lines(e, lines.clone());
     }
-    let code = child.wait().ok().and_then(|s| s.code());
+    let shell = child.id();
+    // the run's processes as seen (larp.exe and what the script started), lowered once each
+    let mut tree: Vec<u32> = Vec::new();
+    let mut queued_told = run.queued.is_none();
+    let mut last_look: Option<Instant> = None;
+    let mut cancelled = false;
+    let code = loop {
+        match child.try_wait() {
+            Ok(Some(s)) => break s.code(),
+            Ok(None) => {}
+            Err(_) => break child.wait().ok().and_then(|s| s.code()),
+        }
+        if run.cancel.is_some_and(|c| c.load(std::sync::atomic::Ordering::SeqCst)) {
+            crate::kit::kill_tree(&mut child);
+            let _ = child.wait();
+            cancelled = true;
+            break None;
+        }
+        if last_look.is_none_or(|t| t.elapsed() >= Duration::from_secs(2)) {
+            last_look = Some(Instant::now());
+            if run.low_priority || run.cancel.is_some() {
+                for p in sys::descendants(shell, &sys::processes()) {
+                    if !tree.contains(&p.pid) && (!run.low_priority || sys::set_below_normal(p.pid)) {
+                        tree.push(p.pid);
+                    }
+                }
+            }
+            if !queued_told {
+                if let (Some(f), Some(n)) = (run.queued, queued_from_log(&read_head(&logs.join(PLAY_LOG), 8 << 20))) {
+                    f(n);
+                    queued_told = true;
+                }
+            }
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    };
+    if cancelled {
+        // the files of the run are let go before the logs move (at most 5 s)
+        let end = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < end && tree.iter().any(|&p| sys::pid_alive(p)) {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
     let secs = began.elapsed().as_secs();
     let log = put_play_log_back(&logs, kept);
+    if cancelled {
+        say("Preparação dos shaders interrompida: ela recomeça mais tarde.".to_string());
+        return Ok(ShaderPrep { state: "cancelled", secs, made: None });
+    }
     let (done, made) = preload_outcome(code, &log);
     if !done {
         let tail: Vec<String> = lines.lock().map(|q| q.iter().rev().take(6).rev().cloned().collect()).unwrap_or_default();
@@ -640,7 +754,22 @@ fn watch(app: AppHandle, larp: Larp, mut child: std::process::Child, mut st: Gam
     // the real time played: from opening the game to the game closing (the session's "Tempo jogado")
     let played_s = (ended - started).to_std().ok().map(|d| d.as_secs_f64());
     let session_id = sessions::save_run(&sessions::root(), &larp, started, st.mode.and_then(|m| m.label()), Some(&build), played_s).unwrap_or(None);
+    // Ajuste automático: reads this game and the ones before it (one step at most, for the next start).
+    // Before the game counts as closed: until the decision is written, Jogar, Desfazer and the switch
+    // still see the game open and wait, so the files and the record never cross another write.
+    let tuned = if session_id.is_some() && error.is_none() {
+        crate::autotune::after_session(&crate::options::Ctx::real(larp.clone()), &sessions::root())
+    } else {
+        None
+    };
     set(&app, None);
+    if let Some(e) = tuned {
+        let _ = app.emit("autotune-changed", e);
+    }
+    // "Testar um ajuste": a waiting test takes this game as its B (abtest.rs)
+    if let Some(id) = session_id.as_deref() {
+        let _ = crate::abtest::after_session(&crate::abtest::plan_path(), &sessions::root(), id);
+    }
     // what LARP left when the run ended badly (crashes.log, exit code): a report, a quiet card on Inicio
     let crash = if error.is_none() { crate::crash::after_run(&larp, started, code, false) } else { None };
     let _ = app.emit("game-exit", GameExit { code, session_id, error, early });
@@ -773,6 +902,14 @@ mod tests {
         drop(a);
         let b = Starting::take().expect("free again after the first one finished");
         drop(b);
+    }
+
+    #[test]
+    fn the_queued_count_comes_from_the_builds_queue_line() {
+        let log = "\u{1b}[32m INFO\u{1b}[0m larp_gpu::pipeline::make: pipelines: graphics pipeline residency keep_graphics_pipelines=false\n\u{1b}[32m INFO\u{1b}[0m larp_gpu::pipeline::make: pipelines: those of the title's creations in earlier runs are queued listed=83556 queued=83556 quad_mask_variants=438 ms=1180\n";
+        assert_eq!(queued_from_log(log), Some(83556));
+        assert_eq!(queued_from_log("pipelines: every queued one is made made=3"), None);
+        assert_eq!(queued_from_log(""), None);
     }
 
     #[test]

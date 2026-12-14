@@ -3,7 +3,12 @@
 import {
   MOCK_KIT, MOCK_PROFILES, SPECS, buildSession, genSamples, liveSpec, logLines, mockUpdate, summarize,
 } from "./mockData";
+import { mockCompare } from "./mockAbtest";
 import type {
+  AbPlan,
+  AutoPrepLast,
+  AutoPrepStatus,
+  AutoTuneStatus,
   ActionResult, AppInfo, Args, Backend, BuildIdentity, CommandName, EventMap, EventName, GameCheck, GameDirStatus, GameProblem, KitAction, KitStatus, KitStreamBudget, KitConsole, ConsoleChoice, SeriesXFit, NativeOffer, PlayMode,
   Pad, Prefs, Profile, Ret, Session, SetupTech, SetupTechId, UpdateInfo, HeapMb, StreamBudget,
 } from "./types";
@@ -12,7 +17,8 @@ import { downloadText, localIso, sessionMarkdown, tzOffset } from "../lib/mdExpo
 import { mockModsCatalog, mockModsInstall, mockModsList, mockModsRemove, mockModsRollback, mockModsUpdate } from "./mockMods";
 import { mockPcFix, mockPcSetup, mockPcUndo } from "./mockPcSetup";
 import { mockCompPlan, mockCompRestore, mockCompUndo, mockCompUpdate, mockComponents } from "./mockComponents";
-import { mockOptionsApply, mockOptionsReset, mockOptionsSet, mockOptionsStatus, mockRtApply, mockTweakLines } from "./mockOptions";
+import { mockOptionsApply, mockOptionsReset, mockOptionsSet, mockOptionsStatus, mockRtApply, mockTuned, mockTweakLines } from "./mockOptions";
+import { mockWallAdd, mockWallData, mockWallList, mockWallRemove } from "./mockWallpapers";
 import { mockCrashBrief, mockCrashText, mockImportApply, mockImportLast, mockImportPlan, mockImportUndo, mockMemoryCheck, mockSavesRestore, mockSavesStatus } from "./mockSaves";
 import type { RuntimeItem, RuntimeOutcome, RuntimesStatus } from "./runtimes";
 
@@ -65,6 +71,7 @@ const listeners: { [E in EventName]: Set<Listener<E>> } = {
   "dist-synced": new Set(),
   "quit-ask": new Set(),
   "show-home": new Set(),
+  "autotune-changed": new Set(),
 };
 // gancho do modo navegador: simula eventos da janela (bandeja) nos testes da tela
 if (typeof window !== "undefined") (window as unknown as { __mockEmit?: (n: EventName, p: unknown) => void }).__mockEmit = (n, p) => emit(n, p as never);
@@ -107,7 +114,38 @@ const state = {
   pkgProg: null as { id: string; done: number; total: number | null } | null,
   cacheAway: null as string | null,
   gameDir: null as string | null,
+  autotune: mockAutoTune(),
+  // Comparar A/B: ?mock=abwait = teste esperando a proxima partida; ?mock=abready = teste pronto (A e B)
+  abPlan: (mockFlag("abready") ? { a: "20261208-202211-teste-ryzen-1-8threads", at: "2026-12-08T20:30:00", b: "20261208-203540-teste-ryzen-2-6threads" }
+    : mockFlag("abwait") ? { a: "20261208-203540-teste-ryzen-2-6threads", at: "2026-12-14T19:05:00", b: null } : null) as AbPlan | null,
 };
+
+// o passo de streaming do mock esta gravado no options.ini (a linha das Opcoes mostra Automatico: 3000 MB)
+for (const a of state.autotune.enabled ? state.autotune.active : []) if (a.knob === "stream") mockTuned("options:stream_budget", a.value);
+
+/** Ajuste automatico do mock: uma decisao recente (memoria de video curta em duas partidas) e o ajuste
+ *  esperando a proxima partida. ?mock=autotune0: nada decidido ainda; ?mock=autotuneoff: desligado. */
+function mockAutoTune(): AutoTuneStatus {
+  const change = {
+    at: "2026-12-13T23:58:12", kind: "change" as const, knob: "stream", from: null, to: "3000",
+    sessions: ["20261213-222832", "20261213-235014"],
+    msg: {
+      pt: "Reduzimos o uso de memória de vídeo para texturas porque ela faltou nas duas últimas partidas.",
+      en: "We lowered the video memory used for textures because it ran short in the last two games.",
+    },
+  };
+  if (mockFlag("autotune0")) return { enabled: true, last: null, active: [], pending: false, counted: 1, history: [] };
+  // ?mock=autotunequiet: duas partidas parecidas lidas e nada a ajustar
+  if (mockFlag("autotunequiet")) return { enabled: true, last: null, active: [], pending: false, counted: 2, history: [] };
+  if (mockFlag("autotuneoff")) {
+    const off = { at: "2026-12-14T09:10:00", kind: "off" as const, knob: null, from: null, to: null, sessions: [], msg: { pt: "Ajuste automático desligado: tudo voltou ao que era antes.", en: "Automatic adjustment off: everything is back as it was." } };
+    return { enabled: false, last: off, active: [], pending: false, counted: 0, history: [off, change] };
+  }
+  return {
+    enabled: true, last: change, pending: true, counted: 0, history: [change],
+    active: [{ knob: "stream", value: "3000", text: { pt: "Memória de vídeo para texturas: 3000 MB", en: "Video memory for textures: 3000 MB" } }],
+  };
+}
 
 /** Como o kit real: sem a build nativa os perfis 6, 7 e 8 ficam indisponiveis. */
 function setNative(on: boolean) {
@@ -300,6 +338,12 @@ function mockBuild(): BuildIdentity {
 state.sessions.forEach((s, i, all) => {
   s.summary.exe_build = i === all.length - 1 ? null : mockFlag("build-unknown") && i === 1 ? buildOf("unknown") : buildOf("native");
 });
+// Qualidade de cada sessao (o resumo novo grava): 1080p, XeSS em Desempenho, geracao de quadros so nas nativas
+state.sessions.forEach((s) => {
+  s.summary.settings = { resolution: "1920x1080", upscaler: "xess", upscaler_mode: "performance", frame_generation: s.summary.tech.frame_generator ? "2x" : "off" };
+  // ?mock=abwarn: a C em 1440p e no modo Equilibrado (os avisos do Comparar A/B)
+  if (mockFlag("abwarn") && s.summary.id.includes("teste-ryzen-3")) s.summary.settings = { ...s.summary.settings, resolution: "2560x1440", upscaler_mode: "balanced" };
+});
 // personalizada: nenhuma build nativa no lugar (o hash nao e de nenhuma), como no backend
 if (mockFlag("build-unknown")) {
   setNative(false);
@@ -370,6 +414,37 @@ function ok(output: string): ActionResult { return { ok: true, exit_code: 0, out
 /** Bytes do cache de shaders de mentira (12 GB, como o PC do dono). */
 let mockShaderCache = 12_400_000_000;
 
+/** Preparar shaders sozinho do mock. ?mock=prep: versao nova, contagem para comecar sozinho;
+ *  ?mock=prepon: preparando em segundo plano (perto de 40%); ?mock=prepoff: desligado, so a oferta. */
+const mockPrep = {
+  enabled: !mockFlag("prepoff"),
+  pending: mockFlag("prep") || mockFlag("prepon") || mockFlag("prepoff"),
+  startedAt: mockFlag("prepon") ? Date.now() - 10_000 : null as number | null,
+  dismissed: false,
+  expected: 24 as number | null,
+  last: null as AutoPrepLast | null,
+};
+function prepFinish(state_: AutoPrepLast["state"], secs: number) {
+  mockPrep.startedAt = null;
+  if (state_ === "done") { mockPrep.pending = false; mockPrep.expected = secs; }
+  mockPrep.last = { seq: (mockPrep.last?.seq ?? 0) + 1, state: state_, secs, made: state_ === "done" ? 12_480 : null, message: null };
+}
+function prepStatus(): AutoPrepStatus {
+  if (mockPrep.startedAt !== null && mockPrep.expected && Date.now() - mockPrep.startedAt >= mockPrep.expected * 1000 && !mockFlag("prepon")) {
+    prepFinish("done", mockPrep.expected);
+  }
+  const running = mockPrep.startedAt !== null;
+  const elapsed = running ? Math.floor((Date.now() - mockPrep.startedAt!) / 1000) : null;
+  return {
+    enabled: mockPrep.enabled, pending: mockPrep.pending, running, manual: false,
+    auto: mockPrep.pending && mockPrep.enabled && !mockPrep.dismissed,
+    can_start: mockPrep.pending && !running && !state.running, dismissed: mockPrep.dismissed,
+    elapsed_s: elapsed, expected_s: mockPrep.expected,
+    percent: elapsed !== null && mockPrep.expected ? Math.min(95, Math.floor((elapsed * 100) / mockPrep.expected)) : null,
+    queued: running ? 12_480 : null, last: mockPrep.last ? { ...mockPrep.last } : null,
+  };
+}
+
 async function stream(action: EventMap["kit-output"]["action"], lines: string[], step = 140): Promise<string> {
   for (const line of lines) {
     await wait(step);
@@ -429,7 +504,10 @@ async function runGame(mode: PlayMode) {
     await wait(1500);
   }
   const session = summarize(spec, samples, stutterWindows);
+  session.summary.settings = { ...state.sessions[0]?.summary.settings };
   state.sessions.unshift(session);
+  // "Testar um ajuste" esperando: esta partida (com mundo) vira a B
+  if (state.abPlan && !state.abPlan.b && samples.length > 0 && state.abPlan.a !== session.summary.id) state.abPlan = { ...state.abPlan, b: session.summary.id };
   state.running = false;
   // a primeira abertura cria data\<id>\settings.ini
   state.kit = { ...state.kit, needs_first_run: false };
@@ -582,6 +660,35 @@ const handlers: Handlers = {
     state.prefs = { ...state.prefs, rt_mode: mode };
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(state.prefs)); } catch { /* sem localStorage: fica so em memoria */ }
     return mockRtApply(mode);
+  },
+  async autotune_status() { await wait(120); return structuredClone(state.autotune); },
+  async autotune_set_enabled({ on }) {
+    await wait(200);
+    if (state.running) throw "Feche o jogo antes de mudar opções do jogo.";
+    if (state.autotune.enabled === on) return structuredClone(state.autotune);
+    const e = {
+      at: localIso(new Date()).slice(0, 19), kind: on ? "on" as const : "off" as const, knob: null, from: null, to: null, sessions: [],
+      msg: on
+        ? { pt: "Ajuste automático ligado: as próximas partidas serão lidas.", en: "Automatic adjustment on: the next games will be read." }
+        : { pt: "Ajuste automático desligado: tudo voltou ao que era antes.", en: "Automatic adjustment off: everything is back as it was." },
+    };
+    if (!on) mockTuned("options:stream_budget", null);
+    state.autotune = { ...state.autotune, enabled: on, last: e, active: on ? state.autotune.active : [], pending: on && state.autotune.pending, counted: 0, history: [e, ...state.autotune.history].slice(0, 10) };
+    return structuredClone(state.autotune);
+  },
+  async autotune_undo() {
+    await wait(200);
+    if (state.running) throw "Feche o jogo antes de mudar opções do jogo.";
+    const e = {
+      at: localIso(new Date()).slice(0, 19), kind: "undo_all" as const, knob: null, from: null, to: null, sessions: [],
+      msg: {
+        pt: "Os ajustes automáticos foram desfeitos e esses valores não serão usados de novo. O ajuste continua ligado para o resto: desligue a chave se não quiser nenhum.",
+        en: "The automatic adjustments were undone and those values will not be used again. The adjustment stays on for the rest: switch it off if you want none.",
+      },
+    };
+    mockTuned("options:stream_budget", null);
+    state.autotune = { ...state.autotune, last: e, active: [], pending: false, counted: 0, history: [e, ...state.autotune.history].slice(0, 10) };
+    return structuredClone(state.autotune);
   },
   async options_reset({ ids, mode }) { await wait(200); return mockOptionsReset(ids, mode); },
   async options_apply({ changes }) { await wait(250); return mockOptionsApply(changes); },
@@ -839,11 +946,35 @@ const handlers: Handlers = {
   // ?mock=prepfail: a janela do jogo fechada antes do fim
   async shader_prepare() {
     if (state.running) throw "Feche o jogo antes de preparar os shaders.";
+    if (mockPrep.startedAt !== null) throw "Os shaders já estão sendo preparados.";
     if (!mockShaderCache) return { state: "no_list" as const, secs: 0, made: null };
     const fail = mockFlag("prepfail");
     await stream("shader_prepare", ["Preparando os shaders: a janela do jogo abre e fecha sozinha no fim.", fail ? "A preparação não terminou: o jogo fechou antes do fim." : "Shaders preparados em 94 s (12480 pipelines)."]);
+    if (!fail) { mockPrep.pending = false; mockPrep.expected = 94; }
     return fail ? { state: "unfinished" as const, secs: 31, made: null } : { state: "done" as const, secs: 94, made: 12_480 };
   },
+  async autoprep_status() { await wait(40); return prepStatus(); },
+  async autoprep_start() {
+    await wait(120);
+    if (state.running) throw "Feche o jogo e espere as outras tarefas terminarem para preparar os shaders.";
+    if (!mockPrep.pending) throw "Os shaders desta versão já estão preparados.";
+    if (mockPrep.startedAt === null) {
+      mockPrep.startedAt = Date.now();
+      emit("kit-output", { action: "shader_prepare", line: "Nova versão do jogo: preparando os shaders em segundo plano, com prioridade baixa." });
+    }
+    return prepStatus();
+  },
+  async autoprep_cancel() {
+    await wait(120);
+    if (mockPrep.startedAt !== null) {
+      mockPrep.dismissed = true;
+      prepFinish("cancelled", Math.floor((Date.now() - mockPrep.startedAt) / 1000));
+      emit("kit-output", { action: "shader_prepare", line: "Preparação dos shaders interrompida: ela recomeça mais tarde." });
+    }
+    return prepStatus();
+  },
+  async autoprep_dismiss() { await wait(40); mockPrep.dismissed = true; return prepStatus(); },
+  async autoprep_set_enabled({ on }) { await wait(120); mockPrep.enabled = on; return prepStatus(); },
   async kit_bundle_info() {
     await wait(60);
     const kit_found = !!state.prefs.larp_dir && !mockFlag("nokit");
@@ -861,6 +992,8 @@ const handlers: Handlers = {
   },
   async play({ mode }) {
     if (state.running) throw "O jogo ja esta aberto";
+    // o jogo primeiro: a preparacao em segundo plano para e recomeca depois
+    if (mockPrep.startedAt !== null) { await wait(400); prepFinish("paused", Math.floor((Date.now() - mockPrep.startedAt) / 1000)); }
     if (!state.prefs.larp_dir) throw "Escolha a pasta do jogo em Sobre";
     // a mesma pre-checagem do Rust (onboard::ready_to_play): pasta salva com problema nao abre
     const saved = gameStatus().saved_check;
@@ -876,6 +1009,25 @@ const handlers: Handlers = {
     if (!s) throw `Sessao nao encontrada: ${id}`;
     return structuredClone(s);
   },
+  async abtest_compare({ a, b }) {
+    await wait(160);
+    if (a === b) throw "Escolha duas sessões diferentes para comparar.";
+    const sa = state.sessions.find((x) => x.summary.id === a);
+    const sb = state.sessions.find((x) => x.summary.id === b);
+    if (!sa || !sb) throw `Sessao nao encontrada: ${!sa ? a : b}`;
+    const planned = state.abPlan?.a === a && state.abPlan?.b === b;
+    return mockCompare(sa, sb, state.sessions.map((x) => x.summary), planned);
+  },
+  async abtest_plan() { await wait(60); return state.abPlan ? { ...state.abPlan } : null; },
+  async abtest_plan_start({ a }) {
+    await wait(120);
+    const list = [...state.sessions].map((x) => x.summary).sort((x, y) => y.started_at.localeCompare(x.started_at));
+    const id = a ?? list[0]?.id;
+    if (!id || !list.some((x) => x.id === id)) throw a ? "Essa sessão não foi encontrada." : "Jogue uma partida antes: ela vira a sessão A.";
+    state.abPlan = { a: id, at: isoLocal(new Date()), b: null };
+    return { ...state.abPlan };
+  },
+  async abtest_plan_clear() { await wait(60); state.abPlan = null; return null; },
   async import_sessions() { await wait(700); return { imported: 0 }; },
   async rename_session({ id, label }) {
     const s = state.sessions.find((x) => x.summary.id === id);
@@ -1113,6 +1265,10 @@ const handlers: Handlers = {
     return "Instalador do Lafy Music 1.3.0 aberto.";
   },
   async mods_rollback({ id }) { return mockModsRollback(id, state.running); },
+  async wallpaper_list() { return mockWallList(); },
+  async wallpaper_add({ path }) { return mockWallAdd(path); },
+  async wallpaper_remove({ name }) { return mockWallRemove(name); },
+  async wallpaper_data({ name }) { return mockWallData(name); },
 };
 
 export const mockBackend: Backend = {
@@ -1136,8 +1292,10 @@ export const mockBackend: Backend = {
     if (/larp/i.test(title)) return "C:\\Jogos\\Larp";
     return mockFlag("pickbad") ? "D:\\Jogos\\Titulo incompleto" : MOCK_GAME_DIR;
   },
-  async pickFile() {
+  async pickFile(_title: string, _filterName: string, extensions: string[]) {
     await wait(120);
+    // o seletor de imagens (Meus wallpapers) devolve uma foto; o resto, o zip do kit
+    if (extensions.includes("png")) return "C:\\Imagens\\paisagem.jpg";
     return "C:\\Downloads\\DUKE-LARP-XESS-kit.zip";
   },
   async pickSave(_title: string, defaultPath: string) {

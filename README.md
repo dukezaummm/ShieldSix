@@ -7,32 +7,63 @@ que também vêm dentro do instalador.
 
 ## O que ele faz
 
+### Novo na 0.4.7
+
+- **Ajuste automático: ele se molda ao seu PC.** Depois de cada partida o ShieldSix lê o registro (log) do jogo, vê
+  como ele rodou no seu PC (por exemplo, se a memória de vídeo faltou) e ajusta o uso de memória, um passo por vez.
+  Na partida seguinte ele confere se o ajuste ajudou e, se piorou, volta sozinho. O que você escolhe à mão sempre
+  vale primeiro, cada decisão aparece explicada em Opções do jogo e um clique desfaz tudo.
+- **Shaders prontos sozinhos depois de atualizar.** Quando o jogo muda de versão, o launcher prepara os shaders da
+  versão nova em segundo plano, com prioridade baixa e uma barra de progresso no Início. Clicar em **Jogar**
+  interrompe a preparação, e ela recomeça depois. Dá para desligar no Kit.
+- **Comparar ajustes (A/B).** Duas partidas lado a lado com um veredito simples ("B foi 8,4% mais rápido") e avisos
+  quando a comparação não é justa: resolução diferente, partida curta ou a primeira partida depois de uma
+  atualização. Em **Testar um ajuste**, a última partida vira A, você muda o que quer comparar e a próxima partida
+  vira B sozinha.
+- **Meus wallpapers.** Use as suas imagens (PNG, JPG ou WEBP até 15 MB) como fundo do launcher. Elas ficam só no
+  seu computador.
+- **Apoiar.** O botão amarelo **Apoiar**, no topo, abre a página de apoio do projeto para quem quiser ajudar a
+  manter o ShieldSix.
+
+### Tudo o que ele faz
+
 - **Escolhe por você.** Lê a sua placa de vídeo, a memória da placa e a RAM e recomenda o perfil, o heap de shaders
   e o console certos para o seu PC. Um clique em **Aplicar recomendadas** e pronto.
+- **Aprende com as suas partidas.** O ajuste automático acompanha cada sessão e corrige o uso de memória aos
+  poucos, sem mexer no que você escolheu à mão. Nada sai do seu PC.
 - **Qualidade ultra otimizada.** Um botão sobe as opções de imagem de uma vez, deixando só o que pesa demais um
   nível abaixo de ultra. Dá para desfazer com outro clique.
 - **Visual do seu jeito.** Seletor **Bonito**, **Equilibrado** ou **Rápido**, que ajusta detalhe, nitidez e
   upscaler juntos.
 - **Ajustes automáticos por placa.** O que depende do hardware o launcher liga sozinho a cada abertura, e a tela
   Opções mostra cada um marcado como **Automático**.
-- **Sem travadas de shader.** Os shaders do mundo são preparados na tela de carregamento, e **Preparar shaders**
-  compila tudo sem entrar no jogo (ótimo depois de atualizar o driver).
+- **Sem travadas de shader.** Os shaders do mundo são preparados na tela de carregamento. Depois de uma atualização
+  do jogo o launcher prepara tudo sozinho em segundo plano, e **Preparar shaders** no Kit faz o mesmo na hora que
+  você quiser (ótimo depois de atualizar o driver).
 - **Desempenho medido de verdade.** Cada sessão vira um relatório com FPS médio, 1% low, travadas, latência e
-  memória da placa, lido do próprio jogo. Compare sessões e testes lado a lado.
+  memória da placa, lido do próprio jogo. Compare duas partidas no **Comparar A/B** ou várias sessões e testes
+  lado a lado.
 - **Cofre e backups.** Guarda uma cópia dos seus ajustes para restaurar em outro PC, e todo arquivo trocado fica
   guardado antes.
 - **Tudo dentro do instalador.** Componentes de imagem (XeSS, XeLL, DLSS, OptiScaler) e mods opcionais vêm junto,
   conferidos por SHA-256. Remover um mod devolve a pasta do jogo como estava.
 - **Atualização assinada.** O launcher avisa da versão nova e confere a assinatura do download antes de instalar.
-- **Privacidade.** Relatório de bug e feedback só saem quando você clica em enviar, sem seu nome nem suas pastas. O
-  relatório de erro do jogo também não leva nada disso e pode ser desligado na tela Sobre.
+- **Privacidade.** Os dados das suas partidas, os ajustes automáticos e os seus wallpapers ficam só no seu PC.
+  Relatório de bug e feedback só saem quando você clica em enviar, sem seu nome nem suas pastas. O relatório de
+  erro do jogo também não leva nada disso e pode ser desligado na tela Sobre.
 - **Versão portátil.** Um zip para usar sem instalar, com os mesmos recursos.
 
 ## Telas
 
-**Início:** um botão para jogar, com o perfil e a placa reconhecidos.
+**Início:** um botão para jogar, o **Apoiar** no topo e, depois de uma atualização do jogo, a barra que prepara os
+shaders sozinha em segundo plano.
 
-![Tela inicial com o botão Jogar](docs/telas/inicio.png)
+![Tela inicial com o botão Jogar e a preparação de shaders](docs/telas/inicio.png)
+
+**Ajuste automático:** em Opções do jogo > Desempenho e memória, a última decisão explicada, o que vale na próxima
+abertura e o botão para desfazer.
+
+![Cartão Ajuste automático em Desempenho e memória](docs/telas/ajuste-automatico.png)
 
 **Tecnologias:** perfis de imagem, geração de quadros e latência, com o recomendado para a sua placa em destaque.
 
@@ -46,6 +77,10 @@ que também vêm dentro do instalador.
 
 ![Relatório de desempenho de uma sessão](docs/telas/desempenho.png)
 
+**Comparar A/B:** duas partidas lado a lado, o veredito e a checagem de que dá para comparar.
+
+![Comparar A/B com o veredito entre duas partidas](docs/telas/comparar.png)
+
 **Testes:** compara opções no seu processador e aponta a vencedora com os seus números.
 
 ![Tela Testes com a comparação entre opções](docs/telas/testes.png)
@@ -58,10 +93,14 @@ que também vêm dentro do instalador.
 
 ![Tela Mods com o catálogo](docs/telas/mods.png)
 
+**Meus wallpapers:** na tela Sobre, as suas imagens como fundo do launcher, guardadas só neste computador.
+
+![Meus wallpapers na tela Sobre](docs/telas/meus-wallpapers.png)
+
 ## Em breve
 
-O launcher vai ler o registro de cada sessão e se ajustar sozinho ao seu PC, preparar os shaders sozinho e medir
-cada versão.
+O launcher vai medir cada versão do jogo sozinho e mostrar se a versão nova ficou mais rápida ou mais lenta no
+seu PC.
 
 ## Requisitos
 

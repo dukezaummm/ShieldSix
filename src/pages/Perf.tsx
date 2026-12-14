@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, FileDown, Import, Pencil } from "lucide-react";
+import { ChevronDown, FileDown, GitCompareArrows, Import, Pencil } from "lucide-react";
 import { api, IS_TAURI, type ExportExt, type Session, type SessionSummary } from "../api";
 import appIcon from "../assets/app-icon.png";
+import { AbCompare, type AbPicks } from "../components/AbCompare";
 import { buildsDiffer, buildTip, sessionBuildText } from "../components/BuildBadge";
 import { DrawsChart, FpsHistogram } from "../components/charts/BarChart";
 import { GroupedBars, OverlayLines } from "../components/charts/CompareChart";
@@ -22,9 +23,13 @@ import { liveSession } from "../lib/stats";
 import { forgetSession, useSession, useSessions } from "../lib/useSession";
 import { sessionDisplayName } from "../lib/sessionName";
 import { hasPlayed, playedSeconds } from "../lib/sessionTime";
+import { useLocal } from "../lib/useLocal";
 import { useLive, useStore } from "../state/store";
 
 const LIVE = "__live__";
+type View = "session" | "ab";
+const isView = (v: unknown): v is View => v === "session" || v === "ab";
+const isPicks = (v: unknown): v is AbPicks => !!v && typeof v === "object" && "a" in v && "b" in v;
 const TARGET_FPS = 30;
 // Nome padrao de sessao e a propria data: nesse caso a linha mostra "Sessao" e a data fica so no meta.
 
@@ -37,6 +42,8 @@ export function Perf() {
   const [metric, setMetric] = useState<TimelineMetric>("fps");
   const [renaming, setRenaming] = useState<SessionSummary | null>(null);
   const [importing, setImporting] = useState(false);
+  const [view, setView] = useLocal<View>("shieldsix_perf_view", "session", isView);
+  const [picks, setPicks] = useLocal<AbPicks>("shieldsix_ab_picks", { a: null, b: null }, isPicks);
 
   // jogo fechou vendo o ao vivo: espera a lista nova trazer a sessao gravada (nao a anterior)
   // O backend avisa "jogo fechou" (game-state) antes de "sessao gravada" (game-exit, com o id novo); o
@@ -185,9 +192,23 @@ export function Perf() {
         title={t.perf.title} sub={t.perf.sub}
         actions={(
           <>
-            {sel === LIVE && <Pill tone="live">{t.perf.live}</Pill>}
-            <Dropdown items={options} value={sel} onChange={setSel} label={t.perf.session} />
-            {selSummary && (
+            {view === "session" && sel === LIVE && <Pill tone="live">{t.perf.live}</Pill>}
+            {view === "session" && <Dropdown items={options} value={sel} onChange={setSel} label={t.perf.session} />}
+            {view === "session" && selSummary && (sessions?.length ?? 0) > 1 && (
+              <MenuButton
+                icon={<GitCompareArrows size={14} aria-hidden />} label={t.ab.mark}
+                items={[
+                  { id: "a", label: t.ab.markA, meta: t.ab.markMetaA },
+                  { id: "b", label: t.ab.markB, meta: t.ab.markMetaB },
+                ]}
+                onPick={(id) => {
+                  const other = (k: "a" | "b") => (picks[k] && picks[k] !== selSummary.id ? picks[k] : sessions?.find((x) => x.id !== selSummary.id)?.id ?? null);
+                  setPicks(id === "a" ? { a: selSummary.id, b: other("b") } : { a: other("a"), b: selSummary.id });
+                  setView("ab");
+                }}
+              />
+            )}
+            {view === "session" && selSummary && (
               <button type="button" className="btn sub icon" aria-label={t.perf.rename} title={t.perf.rename} onClick={() => setRenaming(selSummary)}>
                 <Pencil size={14} aria-hidden />
               </button>
@@ -195,23 +216,33 @@ export function Perf() {
             <button type="button" className="btn sub" disabled={importing} onClick={() => void doImport()}>
               <Import size={14} aria-hidden />{t.perf.import}
             </button>
-            <MenuButton
+            {view === "session" && <MenuButton
               icon={<FileDown size={14} aria-hidden />} label={exportAt ? t.perf.exporting : t.perf.export} disabled={!ready || !!exportAt}
               items={[
                 { id: "md", label: t.perf.exportMdItem, meta: t.perf.exportMdMeta },
                 { id: "pdf", label: t.perf.exportPdfItem, meta: t.perf.exportPdfMeta },
               ]}
               onPick={(id) => void (id === "md" ? doExportMd() : doExport())}
-            />
+            />}
           </>
         )}
       />
-      <div className="perf-main">
-        {failed && !loading && sel !== LIVE ? <Pane><div className="empty"><span className="empty-h">{t.perf.loadFail}</span></div></Pane>
-          : !s || (loading && sel !== LIVE) ? <BentoSkeleton /> : <Bento s={s} animKey={animKey} metric={metric} setMetric={setMetric} live={sel === LIVE} vramGb={info?.vram_gb ?? null} />}
+      <div className="perf-views">
+        <Seg<View> variant="pills" label={t.ab.views} value={view} onChange={setView}
+          options={[{ value: "session", label: t.ab.tabSession }, { value: "ab", label: <><GitCompareArrows size={14} aria-hidden />{t.ab.tabCompare}</> }]} />
       </div>
+      {view === "ab" ? (
+        sessions ? <AbCompare sessions={sessions} picks={picks} setPicks={setPicks} /> : <BentoSkeleton />
+      ) : (
+        <>
+          <div className="perf-main">
+            {failed && !loading && sel !== LIVE ? <Pane><div className="empty"><span className="empty-h">{t.perf.loadFail}</span></div></Pane>
+              : !s || (loading && sel !== LIVE) ? <BentoSkeleton /> : <Bento s={s} animKey={animKey} metric={metric} setMetric={setMetric} live={sel === LIVE} vramGb={info?.vram_gb ?? null} />}
+          </div>
 
-      {sessions && sessions.length > 0 && <ComparePanel sessions={sessions} initial={sel && sel !== LIVE ? sel : sessions[0].id} />}
+          {sessions && sessions.length > 0 && <ComparePanel sessions={sessions} initial={sel && sel !== LIVE ? sel : sessions[0].id} />}
+        </>
+      )}
 
       {renaming && <RenameModal s={renaming} onClose={() => setRenaming(null)} onDone={async () => { forgetSession(renaming.id); setRenaming(null); await refreshSessions(); }} />}
     </div>

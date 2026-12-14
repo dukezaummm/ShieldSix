@@ -218,6 +218,27 @@ PROMOTE = {
 }
 # Experimentais na tela que o F10 grava em [picture] (larp-game settings.rs Page::Picture, etapa U lote B5R #24).
 PICTURE_EXPERIMENTAL = {'settings:depth_of_field', 'settings:heat_haze', 'settings:dark_edges'}
+# Melhorias do motor 0.4.7 ligadas por padrao (secao "Melhorias da 0.4.7"): a tela mostra a escolha
+# "padrao" (sem a variavel, ligado) com rotulo proprio (def) e cada valor com o seu (v); o valor que
+# desliga e gravado como o motor le (0, 127 na matematica rapida, 1000 na devolucao de memoria), nunca a
+# linha tirada. options.tsx Control (pick); a regra continua so os valores de v.
+_ON = {'pt': 'Ligado (padrão)', 'en': 'On (default)'}
+_OFF = {'pt': 'Desligado', 'en': 'Off'}
+PICK = {'env:LARP_' + k: {'def': _ON, 'v': {'0': _OFF}} for k in (
+    'ALIAS_LET_GO', 'COLD_SKIP', 'LIGHT_REFRESH', 'OPT_FEED_UNLOCKED', 'BARRIER_MERGE', 'WARM_V2',
+    'STREAM_KEEP_POOL', 'CULL_FIRST', 'ASYNC_RESIDENT', 'FILLED_LEVELS', 'SUN_TILE_COUNT',
+    'TRANSITION_RUNS', 'COALESCE_LIST_BARRIERS', 'TWIN_VERSIONING')}
+PICK.update({
+    # main.rs purge_delay_asked: 1000 ms = o padrao do proprio mimalloc (como antes da 0.4.7)
+    'env:LARP_MIMALLOC_PURGE_DELAY': {'def': _ON, 'v': {'1000': _OFF}},
+    # 127 = a limpeza da 0.4.x, sem INT_RANGE nem as formas rapidas de float
+    'env:LARP_SHADER_OPT': {'def': _ON, 'v': {'127': _OFF}},
+    'env:LARP_SHADER_OPTIN': {'def': _ON, 'v': {'0': _OFF, 'all': {'pt': 'Todas', 'en': 'All'}}},
+    # sem a variavel: clear (so os alvos de desenho); 1 tambem as copias; 0 nada
+    'env:LARP_ALIAS_ZERO': {'def': {'pt': 'Padrão', 'en': 'Default'}, 'v': {'0': _OFF, '1': {'pt': 'Completo', 'en': 'Full'}}},
+    # sem a variavel: placas de ate 12 GB; 1 ate 16 GB; 0 desliga
+    'env:LARP_ALIAS_SHARE_BY_NEED': {'def': {'pt': 'Automático', 'en': 'Automatic'}, 'v': {'0': _OFF, '1': {'pt': 'Também em 16 GB', 'en': 'Also on 16 GB'}}},
+})
 INFO = {
     'settings:frame_rate': ('Sem efeito neste pacote: bin\\launch.ps1 sempre define LARP_FRAME_RATE a partir de options.ini, que vence esta linha e a do F10. Use "Taxa de quadros" (options.ini).',
                             'No effect in this package: bin\\launch.ps1 always sets LARP_FRAME_RATE from options.ini, which wins over this line and the F10 one. Use "Frame rate" (options.ini).'),
@@ -377,6 +398,11 @@ for x in cat['options']:
     if i == 'env:LARP_MIP_BIAS' and acc == 'write':
         # na tela: tres escolhas (Desligado = sem a variavel, Suave, Forte); o numero livre fica fora
         o['rule'] = {'values': ['auto-soft', 'auto']}
+    if i in PICK:
+        # a escolha "padrao" (sem a variavel = ligado no motor 0.4.7) e os valores com rotulo proprio
+        if acc != 'write' or set(PICK[i]['v']) != set(o['rule'].get('values', [])):
+            raise SystemExit('PICK nao bate com a regra de ' + i)
+        o['pick'] = PICK[i]
     o['access'] = acc
     if note:
         o['note'] = {'pt': note[0], 'en': note[1]}

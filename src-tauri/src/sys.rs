@@ -260,6 +260,39 @@ pub fn pids_of(exe: &str) -> Vec<u32> {
     processes().into_iter().filter(|p| p.exe.eq_ignore_ascii_case(exe)).map(|p| p.pid).collect()
 }
 
+/// The processes `root` started, at any depth (by parent pid, in one snapshot). A pid Windows gave
+/// again to a newer process is never followed back to `root` itself.
+pub fn descendants(root: u32, all: &[Proc]) -> Vec<Proc> {
+    let mut out: Vec<Proc> = Vec::new();
+    let mut seen = vec![root];
+    let mut i = 0;
+    while i < seen.len() {
+        let parent = seen[i];
+        for p in all {
+            if p.parent == parent && p.pid != root && !seen.contains(&p.pid) {
+                seen.push(p.pid);
+                out.push(p.clone());
+            }
+        }
+        i += 1;
+    }
+    out
+}
+
+/// Puts a process below normal priority (the PC's other work goes first). Whether it took.
+pub fn set_below_normal(pid: u32) -> bool {
+    use windows::Win32::System::Threading::{OpenProcess, SetPriorityClass, BELOW_NORMAL_PRIORITY_CLASS, PROCESS_SET_INFORMATION};
+    // SAFETY: a set-information handle, closed below.
+    let Ok(h) = (unsafe { OpenProcess(PROCESS_SET_INFORMATION, false, pid) }) else { return false };
+    // SAFETY: a live handle.
+    let ok = unsafe { SetPriorityClass(h, BELOW_NORMAL_PRIORITY_CLASS) }.is_ok();
+    // SAFETY: the handle from above.
+    unsafe {
+        let _ = CloseHandle(h);
+    }
+    ok
+}
+
 /// Whether the process is still running.
 pub fn pid_alive(pid: u32) -> bool {
     use windows::Win32::System::Threading::{GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
@@ -371,6 +404,25 @@ pub fn run_elevated_with<G>(exe: &Path, args: &[&str], dir: &Path, started: impl
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn descendants_follow_parents_at_any_depth_and_never_loop() {
+        let p = |pid, parent, exe: &str| Proc { pid, parent, exe: exe.into() };
+        let all = vec![p(10, 1, "powershell.exe"), p(11, 10, "conhost.exe"), p(12, 10, "larp.exe"), p(13, 12, "werfault.exe"), p(20, 1, "larp.exe"), p(10, 13, "x.exe")];
+        let d: Vec<u32> = descendants(10, &all).into_iter().map(|p| p.pid).collect();
+        assert_eq!(d, vec![11, 12, 13]);
+        assert!(descendants(99, &all).is_empty());
+    }
+
+    /// A child of the test lowers; a pid with no process does not.
+    #[test]
+    fn below_normal_takes_on_a_live_process_and_not_on_a_dead_pid() {
+        let mut child = std::process::Command::new("cmd").args(["/C", "ping -n 3 127.0.0.1 >NUL"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+        assert!(set_below_normal(child.id()));
+        let _ = child.kill();
+        let _ = child.wait();
+        assert!(!set_below_normal(0x7fff_fff0));
+    }
 
     /// Each argument comes back whole from Windows' own parser (the elevated reg.exe reads its line so).
     #[test]

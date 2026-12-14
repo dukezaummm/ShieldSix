@@ -7,11 +7,11 @@
                   "stage":  "U",
                   "folder":  "etapa-U-v1.3.1",
                   "forBuild":  "LarpCity v1.3.1 - Windows NVIDIA",
-                  "sha256":  "CDB846446A81DF1CD3CE6DD6DF6CD2150207574D7CFDB1B5831016A3DD7D38D1",
+                  "sha256":  "3040B0C50AC6B4D5DA41AABCCB5DFEA1224A42CEE4BCB4D7B7AA68C4CC8AAA43",
                   "acceptedSha256":  [
 
                                      ],
-                  "bytes":  23139840,
+                  "bytes":  23593984,
                   "requiresCpu":  [
                                       "sse3",
                                       "ssse3",
@@ -50,8 +50,8 @@
                   },
                   {
                       "path":  "bin\\larp.exe",
-                      "sha256":  "CDB846446A81DF1CD3CE6DD6DF6CD2150207574D7CFDB1B5831016A3DD7D38D1",
-                      "bytes":  23139840,
+                      "sha256":  "3040B0C50AC6B4D5DA41AABCCB5DFEA1224A42CEE4BCB4D7B7AA68C4CC8AAA43",
+                      "bytes":  23593984,
                       "seed":  false
                   },
                   {
@@ -836,8 +836,8 @@
                   },
                   {
                       "path":  "bin\\shader-replace\\b8f3f7979d6bbc50.compute.dxil",
-                      "sha256":  "AED710E0C4E17DF7A9BBE085FB559AB888EC040C8ECC51294DB2674A628AB32B",
-                      "bytes":  12584,
+                      "sha256":  "34781AE22458FC6430E81929277B20F4DCA60609ABF50BBC9817D0978B57F8D7",
+                      "bytes":  12544,
                       "seed":  false
                   },
                   {
@@ -1034,8 +1034,8 @@
                   },
                   {
                       "path":  "bin\\shader-replace\\eae3498e6553afa8.compute.dxil",
-                      "sha256":  "2B87107DB60CF563E7187A483EEFB7D761627F97006E88DC28304A82C062BA68",
-                      "bytes":  3716,
+                      "sha256":  "E51FEC6F0DCF222B47010B895D5B81E1AD476976F2E25433579A2F3F27D8BFAE",
+                      "bytes":  4304,
                       "seed":  false
                   },
                   {
@@ -1526,8 +1526,8 @@
                   },
                   {
                       "path":  "bin\\shader-replace\\heap-2097152\\b8f3f7979d6bbc50.compute.dxil",
-                      "sha256":  "4C6F60031BEBC8059FD1D3BB0B9E13238603101624763BA2C638916EB4CCD99E",
-                      "bytes":  12540,
+                      "sha256":  "692D33289A5CE0F783E0B32FAE5724D7B47A116BBB1856C877D887A3AE078744",
+                      "bytes":  12492,
                       "seed":  false
                   },
                   {
@@ -1640,8 +1640,8 @@
                   },
                   {
                       "path":  "bin\\shader-replace\\heap-2097152\\eae3498e6553afa8.compute.dxil",
-                      "sha256":  "C3FF104C1F31BA5596A337925D6C383F7A8B4189791C4A1F7855F05C48E4655F",
-                      "bytes":  3700,
+                      "sha256":  "582F8B612F16860A6D8DD3AABFA2F8747C9150CDA13E22FC9520DDF7E4205902",
+                      "bytes":  4272,
                       "seed":  false
                   },
                   {
@@ -1736,8 +1736,8 @@
                   },
                   {
                       "path":  "bin\\shader-replace\\optin\\1250dc0656b3c091.compute.dxil",
-                      "sha256":  "0A146BB04D223666779C06DF36CD37D646FF67A9DDB9178D00AD61F174E5B61E",
-                      "bytes":  248888,
+                      "sha256":  "37CCD5A4F45EDE39250B307D2FE3829DEF6DBDCC3FBC79120BEAE8CC90DC5A45",
+                      "bytes":  289060,
                       "seed":  false
                   },
                   {
@@ -1790,14 +1790,14 @@
                   },
                   {
                       "path":  "bin\\shader-replace\\optin\\fb515ca95d694c18.compute.dxil",
-                      "sha256":  "014BB882D9255C05248992FCB8DE18D5714C11D455EBE429C0AC6F59F3AEBAE2",
-                      "bytes":  236020,
+                      "sha256":  "1B521645659DFD8D5655925B2C176942778B10C43837320C76601DF8072D438B",
+                      "bytes":  266736,
                       "seed":  false
                   },
                   {
                       "path":  "bin\\shader-replace\\optin\\ffd9788ba9fec033.compute.dxil",
-                      "sha256":  "A357B2F61164513BB77CF33B9844B60128740ACB90D1BCAB4D8892578BED0543",
-                      "bytes":  275308,
+                      "sha256":  "8123009559A598947697023802E0A97EB96E864688469FD5E002694BE376F03C",
+                      "bytes":  318212,
                       "seed":  false
                   },
                   {
@@ -1832,8 +1832,8 @@
                   },
                   {
                       "path":  "bin\\shader-replace\\optin\\heap-2097152\\1250dc0656b3c091.compute.dxil",
-                      "sha256":  "A4075DCD89A12CB7A8DE13B1B5BC9994D84E72EFD441012738189CF51874CE08",
-                      "bytes":  246256,
+                      "sha256":  "1775945FBD8E3E6E6F0AC8C0157B78E760CA386BE0BFAB91B8716247DA76CD75",
+                      "bytes":  284880,
                       "seed":  false
                   },
                   {
@@ -1886,14 +1886,14 @@
                   },
                   {
                       "path":  "bin\\shader-replace\\optin\\heap-2097152\\fb515ca95d694c18.compute.dxil",
-                      "sha256":  "AEDBE4EB00D9924B9D8A6052E0BC967C2538E768CB4CEEEB1D98C7CEF9D7EBB4",
-                      "bytes":  233380,
+                      "sha256":  "8E1608189FAEC1EF4B8117D99FCEC9CDE0F3537FF4D87104FA86D26D72A7E42B",
+                      "bytes":  262732,
                       "seed":  false
                   },
                   {
                       "path":  "bin\\shader-replace\\optin\\heap-2097152\\ffd9788ba9fec033.compute.dxil",
-                      "sha256":  "656479C0FDE502C83B898483DACDA4DF4FEF1271253EB39962D7114AC090B8CD",
-                      "bytes":  272588,
+                      "sha256":  "4E3C2E959FB873BA67ABDAF671D9A425A6232909270B084BE0EAC1657A29B62D",
+                      "bytes":  313928,
                       "seed":  false
                   },
                   {
@@ -1970,7 +1970,7 @@
                   },
                   {
                       "path":  "BUILD.txt",
-                      "sha256":  "26BE9B9C1D905447CD374967B55052A4DF1C625CB76070769460EF109433953D",
+                      "sha256":  "B2F8EF40D14CC6F8BC85BE2538D6C7240F7EF56BDB78BD8EA780C129A90D4EE7",
                       "bytes":  515,
                       "seed":  false
                   },
@@ -2042,14 +2042,14 @@
                   },
                   {
                       "path":  "source\\BUILD-INFO.json",
-                      "sha256":  "F1DFCEFCD79EE5E008C3C7AA8A19785F6DBE7C4C65B8B9E2E3A2E9BA77BD94F3",
-                      "bytes":  53882,
+                      "sha256":  "D6CBDCAE7D848A32A592A9DCA689983345C4E41E08FE9F051F1F290B35011294",
+                      "bytes":  54018,
                       "seed":  false
                   },
                   {
                       "path":  "source\\changes.diff",
-                      "sha256":  "FEDFD50E2E20497E580B5A4247B1E414705061B9877C9197A341A00340D3142D",
-                      "bytes":  19441945,
+                      "sha256":  "08B47899E0852A1C5D3763C489D4DD48C5DED69A148D86AFE4325CC73C2B3888",
+                      "bytes":  20244175,
                       "seed":  false
                   },
                   {
@@ -2060,7 +2060,7 @@
                   },
                   {
                       "path":  "source\\shader-replace.json",
-                      "sha256":  "F59784D4CFC1D88A71C26E8E2283C119A5A813044E1742EEB16DA05E98A9211E",
+                      "sha256":  "7038453CAB5B6E4748B572FA62F11E2BDC0D15C6C3937E4D902E0186329AC6C2",
                       "bytes":  81742,
                       "seed":  false
                   }

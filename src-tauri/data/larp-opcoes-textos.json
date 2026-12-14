@@ -2989,12 +2989,12 @@
    "default_en": "Off/not set"
   },
   "env:LARP_SHADER_OPT": {
-   "label_pt": "Limpeza de shaders traduzidos",
-   "label_en": "Translated shader cleanup",
-   "desc_pt": "Passes de limpeza nos shaders traduzidos.",
-   "desc_en": "Cleanup passes on translated shaders.",
-   "default_pt": "Desligado/não definido",
-   "default_en": "Off/not set"
+   "label_pt": "Matemática rápida nos shaders",
+   "label_en": "Fast shader math",
+   "desc_pt": "Ligado (padrão): os shaders usam contas mais rápidas onde o resultado na tela não muda. Desligado: volta às contas das versões anteriores. Trocar faz a próxima abertura preparar os shaders de novo.",
+   "desc_en": "On (default): shaders use faster math where the result on screen does not change. Off: back to the math of earlier versions. Changing it makes the next start prepare the shaders again.",
+   "default_pt": "ligado",
+   "default_en": "on"
   },
   "env:LARP_SHADER_REPLACE": {
    "label_pt": "Pasta de shaders substitutos",
@@ -3701,12 +3701,12 @@
    "default_en": "off"
   },
   "env:LARP_SHADER_OPTIN": {
-   "label_pt": "Shaders substitutos opcionais",
-   "label_en": "Opt-in replacement shaders",
-   "desc_pt": "Experimental: liga as substituições de shader opcionais, todas (all) ou uma pelo id. Só vale com o pacote shader-replace que o kit instala com a build Z. Muda a identidade do cache quente.",
-   "desc_en": "Experimental: turns on the opt-in shader replacements, all of them (all) or one by id. Only works with the shader-replace pack the kit installs with build Z. Changes the warm cache identity.",
-   "default_pt": "desligado",
-   "default_en": "off"
+   "label_pt": "Melhorias de shader",
+   "label_en": "Shader improvements",
+   "desc_pt": "Ligado (padrão): usa as versões melhoradas de nove shaders do jogo (iluminação, terreno, vegetação e pessoas). Todas: inclui também as experimentais. Desligado: os shaders originais. Trocar faz a próxima abertura preparar os shaders de novo.",
+   "desc_en": "On (default): uses the improved versions of nine of the game's shaders (lighting, terrain, foliage and people). All: also includes the experimental ones. Off: the original shaders. Changing it makes the next start prepare the shaders again.",
+   "default_pt": "ligado",
+   "default_en": "on"
   },
   "env:LARP_HIDE_PIPELINE_BANNER": {
    "label_pt": "Esconder aviso de compilação",
@@ -3799,18 +3799,18 @@
   "env:LARP_TEXHEAP_SIZED": {
    "label_pt": "Heaps de textura por tamanho",
    "label_en": "Sized texture heaps",
-   "desc_pt": "Experimental: pools D3D12MA por tamanho, com o posicionamento que gasta menos memória.",
-   "desc_en": "Experimental: sized D3D12MA pools with the least-memory placement.",
-   "default_pt": "desligado",
-   "default_en": "off"
+   "desc_pt": "Guarda as texturas em blocos separados por tamanho, o que deixa menos memória de vídeo parada. Sem escolha liga sozinho em placas de até 12 GB. Desligado desliga de verdade em qualquer placa.",
+   "desc_en": "Keeps textures in blocks split by size, which leaves less video memory idle. Unset, it turns on by itself on cards up to 12 GB. Off really turns it off on any card.",
+   "default_pt": "automático (ligado em placa de até 12 GB)",
+   "default_en": "automatic (on for cards up to 12 GB)"
   },
   "env:LARP_TEXHEAP_MB": {
    "label_pt": "Tamanho do heap de textura (MB)",
    "label_en": "Texture heap size (MB)",
-   "desc_pt": "Experimental: tamanho de cada heap de textura. Padrão 64 (igual ao rc.4).",
-   "desc_en": "Experimental: size of each texture heap. Default 64 (same as rc.4).",
-   "default_pt": "64",
-   "default_en": "64"
+   "desc_pt": "Tamanho de cada bloco de texturas. Blocos menores deixam menos memória de vídeo presa. Sem escolha: 32 em placas com menos de 10 GB e 64 nas outras.",
+   "desc_en": "Size of each texture block. Smaller blocks leave less video memory stuck. Unset: 32 on cards under 10 GB and 64 on the others.",
+   "default_pt": "automático (32 abaixo de 10 GB, 64 acima)",
+   "default_en": "automatic (32 under 10 GB, 64 above)"
   },
   "env:LARP_TEXHEAP_COMMITTED": {
    "label_pt": "Heaps próprios para texturas grandes",
@@ -3831,26 +3831,26 @@
   "env:LARP_TILE_HEAPS": {
    "label_pt": "Heaps de tiles separados",
    "label_en": "Separate tile heaps",
-   "desc_pt": "Experimental: os tiles ficam em heaps à parte.",
-   "desc_en": "Experimental: tiles go in heaps of their own.",
-   "default_pt": "desligado",
-   "default_en": "off"
+   "desc_pt": "Separa em blocos próprios as partes de memória que ficam muito tempo em uso, para não prenderem um bloco inteiro. Sem escolha liga sozinho em placas de até 12 GB. Desligado desliga de verdade em qualquer placa.",
+   "desc_en": "Puts long-lived memory pieces in blocks of their own, so they do not hold a whole block. Unset, it turns on by itself on cards up to 12 GB. Off really turns it off on any card.",
+   "default_pt": "automático (ligado em placa de até 12 GB)",
+   "default_en": "automatic (on for cards up to 12 GB)"
   },
   "env:LARP_SPARE_TRIM": {
    "label_pt": "Aparar heaps sobrando",
    "label_en": "Trim spare heaps",
-   "desc_pt": "Experimental: heaps sobressalentes parados acima da meta são devolvidos.",
-   "desc_en": "Experimental: idle spare heaps over the target are given back.",
-   "default_pt": "desligado",
-   "default_en": "off"
+   "desc_pt": "Com a memória de vídeo no limite, devolve os blocos de reserva que ficaram vazios por alguns segundos, para sobrar mais para as texturas. Sem escolha liga sozinho em placas de até 12 GB. Desligado desliga de verdade em qualquer placa.",
+   "desc_en": "With video memory at its limit, gives back spare blocks left empty for a few seconds, leaving more for textures. Unset, it turns on by itself on cards up to 12 GB. Off really turns it off on any card.",
+   "default_pt": "automático (ligado em placa de até 12 GB)",
+   "default_en": "automatic (on for cards up to 12 GB)"
   },
   "env:LARP_CULL_FIRST": {
-   "label_pt": "Culling primeiro",
-   "label_en": "Culling first",
-   "desc_pt": "Experimental: os pipelines da cadeia de culling do jogo são sempre esperados, nunca pulados.",
-   "desc_en": "Experimental: the game's culling-chain pipelines are always waited for, never skipped.",
-   "default_pt": "desligado",
-   "default_en": "off"
+   "label_pt": "Árvores e objetos sem piscar",
+   "label_en": "Trees and objects without flicker",
+   "desc_pt": "Ligado (padrão): a etapa que decide o que aparece na tela é sempre esperada, nunca pulada, o que evita árvores e objetos piscando. Desligado: como antes.",
+   "desc_en": "On (default): the step that decides what shows on screen is always waited for, never skipped, which avoids flickering trees and objects. Off: as before.",
+   "default_pt": "ligado",
+   "default_en": "on"
   },
   "env:LARP_RELEASED_SLOTS": {
    "label_pt": "Limpar slots de texturas liberadas",
@@ -4023,8 +4023,8 @@
   "env:LARP_PACK_COPIES": {
    "label_pt": "Memória: juntar cópias pequenas",
    "label_en": "Memory: pack small copies",
-   "desc_pt": "Junta as cópias pequenas de dados em blocos de memória compartilhados, o que economiza memória de vídeo e mais nada. Sem escolha o jogo decide pela placa (liga só em AMD com menos de 10 GB). Ligado ou Desligado vale para qualquer placa.",
-   "desc_en": "Packs small data copies into shared memory blocks, which saves video memory and nothing else. Unset, the game decides by the card (on only for AMD under 10 GB). On or Off applies to any card.",
+   "desc_pt": "Junta as cópias pequenas de dados em blocos de memória compartilhados, o que economiza memória de vídeo e mais nada. Sem escolha liga sozinho em qualquer placa com menos de 10 GB. Ligado ou Desligado vale para qualquer placa.",
+   "desc_en": "Packs small data copies into shared memory blocks, which saves video memory and nothing else. Unset, it turns on by itself on any card under 10 GB. On or Off applies to any card.",
    "default_pt": "automático (pela placa)",
    "default_en": "automatic (by the card)"
   },
@@ -4309,6 +4309,134 @@
    "desc_en": "Experimental: the darkening of the picture's edges (mostly seen at night). Off removes it. Takes effect at the next launch.",
    "default_pt": "ligado (do jogo)",
    "default_en": "on (the game's own)"
+  },
+  "env:LARP_MIMALLOC_PURGE_DELAY": {
+   "label_pt": "Memória do PC: devolver na hora",
+   "label_en": "PC memory: give back right away",
+   "desc_pt": "Ligado (padrão): a memória que o jogo deixa de usar volta logo para o Windows, com menos engasgos longos e menos memória presa. Desligado: espera um segundo antes de devolver, como nas versões anteriores. Não muda nada no modo econômico de memória do PC.",
+   "desc_en": "On (default): memory the game stops using goes back to Windows right away, with fewer long stutters and less memory held. Off: waits one second before giving it back, as in earlier versions. Changes nothing in the PC memory saving mode.",
+   "default_pt": "ligado",
+   "default_en": "on"
+  },
+  "env:LARP_ALIAS_LET_GO": {
+   "label_pt": "Soltar memória de vídeo antiga",
+   "label_en": "Let go of old video memory",
+   "desc_pt": "Ligado (padrão): quando o jogo troca a arrumação da memória de vídeo (ao renascer ou ao trocar o modo do upscaler), a memória antiga é liberada em vez de crescer a cada troca. Desligado: a memória antiga fica presa, como antes.",
+   "desc_en": "On (default): when the game changes how video memory is laid out (on respawn or when the upscaler mode changes), the old memory is let go instead of growing at each change. Off: the old memory stays held, as before.",
+   "default_pt": "ligado",
+   "default_en": "on"
+  },
+  "env:LARP_ALIAS_ZERO": {
+   "label_pt": "Limpar texturas reaproveitadas",
+   "label_en": "Clean reused textures",
+   "desc_pt": "Padrão: limpa as texturas de desenho que reaproveitam memória, o que evita faixas verdes ou vermelhas na água e blocos coloridos, quase sem custo. Completo: limpa também as outras texturas (mais garantido contra cores erradas, mas pode custar até um quinto do FPS em placa de 8 GB). Desligado: nenhuma limpeza, como antes.",
+   "desc_en": "Default: clears the drawing textures that reuse memory, which avoids green or red fringes on water and coloured blocks, at almost no cost. Full: also clears the other textures (safer against wrong colours, but may cost up to a fifth of the frame rate on an 8 GB card). Off: no clearing, as before.",
+   "default_pt": "limpeza leve",
+   "default_en": "light clearing"
+  },
+  "env:LARP_ALIAS_SHARE_BY_NEED": {
+   "label_pt": "Dividir memória de vídeo quando falta",
+   "label_en": "Share video memory when short",
+   "desc_pt": "Padrão: em placas NVIDIA de até 12 GB, partes do jogo passam a dividir a memória de vídeo quando ela ficaria cheia (bem menos memória usada em 4K). Também em 16 GB: vale para placas de até 16 GB. Desligado: como antes.",
+   "desc_en": "Default: on NVIDIA cards up to 12 GB, parts of the game start sharing video memory when it would fill up (much less memory used at 4K). Also on 16 GB: applies to cards up to 16 GB. Off: as before.",
+   "default_pt": "automático (placa de até 12 GB)",
+   "default_en": "automatic (cards up to 12 GB)"
+  },
+  "env:LARP_COLD_SKIP": {
+   "label_pt": "Pular memória que não mudou",
+   "label_en": "Skip memory that did not change",
+   "desc_pt": "Ligado (padrão): ao atualizar as cópias de memória, os trechos que não mudaram desde a última vez são pulados de uma vez, com menos trabalho da CPU. O resultado é o mesmo. Desligado: confere página por página, como antes.",
+   "desc_en": "On (default): when memory copies are refreshed, stretches that did not change since last time are skipped at once, with less CPU work. The result is the same. Off: checks page by page, as before.",
+   "default_pt": "ligado",
+   "default_en": "on"
+  },
+  "env:LARP_LIGHT_REFRESH": {
+   "label_pt": "Atualização leve de memória",
+   "label_en": "Light memory refresh",
+   "desc_pt": "Ligado (padrão): quando nada mudou num bloco de memória, a atualização passa sem fazer as outras tarefas do jogo esperarem, o que alivia a CPU. Desligado: como antes.",
+   "desc_en": "On (default): when nothing changed in a memory block, the refresh goes through without making the game's other tasks wait, which eases the CPU. Off: as before.",
+   "default_pt": "ligado",
+   "default_en": "on"
+  },
+  "env:LARP_OPT_FEED_UNLOCKED": {
+   "label_pt": "Envio de dados à placa em paralelo",
+   "label_en": "Parallel data feed to the card",
+   "desc_pt": "Ligado (padrão): as tarefas do jogo mandam dados para a placa de vídeo por oito filas em vez de uma, sem esperar umas pelas outras. Desligado: uma fila só, como antes.",
+   "desc_en": "On (default): the game's tasks send data to the video card through eight queues instead of one, without waiting for each other. Off: a single queue, as before.",
+   "default_pt": "ligado",
+   "default_en": "on"
+  },
+  "env:LARP_BARRIER_MERGE": {
+   "label_pt": "Juntar sincronizações da placa",
+   "label_en": "Merge card synchronizations",
+   "desc_pt": "Ligado (padrão): sincronizações repetidas que o jogo pede à placa de vídeo são juntadas numa só, o que deixa menos pausas na placa. Desligado: como antes.",
+   "desc_en": "On (default): repeated synchronizations the game asks of the video card are merged into one, leaving fewer pauses on the card. Off: as before.",
+   "default_pt": "ligado",
+   "default_en": "on"
+  },
+  "env:LARP_TRANSITION_RUNS": {
+   "label_pt": "Juntar trocas de textura vizinhas",
+   "label_en": "Join neighboring texture changes",
+   "desc_pt": "Ligado (padrão): quando o jogo troca o uso de partes vizinhas de uma mesma textura de uma vez, as trocas são juntadas numa só, com menos pausas na placa de vídeo. Desligado: cada troca é feita separada, como antes.",
+   "desc_en": "On (default): when the game changes how neighboring parts of one texture are used at once, the changes are joined into one, with fewer pauses on the video card. Off: each change is made on its own, as before.",
+   "default_pt": "ligado",
+   "default_en": "on"
+  },
+  "env:LARP_COALESCE_LIST_BARRIERS": {
+   "label_pt": "Juntar sincronizações seguidas",
+   "label_en": "Join back-to-back synchronizations",
+   "desc_pt": "Ligado (padrão): pedidos de sincronização que o jogo manda um atrás do outro à placa de vídeo são unidos quando dá, o que deixa menos pausas na placa. Desligado: cada pedido é enviado na hora, como antes.",
+   "desc_en": "On (default): synchronization requests the game sends to the video card one after another are joined when possible, leaving fewer pauses on the card. Off: each request is sent right away, as before.",
+   "default_pt": "ligado",
+   "default_en": "on"
+  },
+  "env:LARP_TWIN_VERSIONING": {
+   "label_pt": "Pular cópias repetidas de profundidade",
+   "label_en": "Skip repeated depth copies",
+   "desc_pt": "Ligado (padrão): a placa de vídeo deixa de copiar de novo a informação de profundidade da cena quando ela não mudou desde a última cópia, o que poupa trabalho da placa. Desligado: copia sempre, como antes.",
+   "desc_en": "On (default): the video card stops copying the scene depth information again when it did not change since the last copy, which saves the card work. Off: always copies, as before.",
+   "default_pt": "ligado",
+   "default_en": "on"
+  },
+  "env:LARP_WARM_V2": {
+   "label_pt": "Preparo de abertura mais esperto",
+   "label_en": "Smarter start preparation",
+   "desc_pt": "Ligado (padrão): ao mudar profundidade de campo, distorção de calor ou bordas escuras, a abertura seguinte refaz só a parte afetada, sem preparar tudo de novo. Desligado: volta ao modo anterior, que refaz tudo.",
+   "desc_en": "On (default): after changing depth of field, heat haze or dark edges, the next start redoes only the affected part instead of preparing everything again. Off: back to the earlier way, which redoes everything.",
+   "default_pt": "ligado",
+   "default_en": "on"
+  },
+  "env:LARP_STREAM_KEEP_POOL": {
+   "label_pt": "Manter reserva de carregamento",
+   "label_en": "Keep the loading reserve",
+   "desc_pt": "Ligado (padrão): quando a memória de texturas é limitada, o jogo mantém a própria reserva de carregamento, o que evita tela escura sem fim ao carregar um save pelo menu, pelo mapa ou pelo celular. Desligado: a reserva também é reduzida, como antes.",
+   "desc_en": "On (default): when texture memory is limited, the game keeps its own loading reserve, which avoids an endless dark screen when loading a save from the menu, the map or the phone. Off: the reserve is lowered too, as before.",
+   "default_pt": "ligado",
+   "default_en": "on"
+  },
+  "env:LARP_ASYNC_RESIDENT": {
+   "label_pt": "Carregar texturas sem travar o jogo",
+   "label_en": "Load textures without holding the game",
+   "desc_pt": "Ligado (padrão): texturas novas entram na memória de vídeo em segundo plano, sem a tarefa do jogo ficar esperando. Desligado: como antes.",
+   "desc_en": "On (default): new textures go into video memory in the background, without the game's task waiting. Off: as before.",
+   "default_pt": "ligado",
+   "default_en": "on"
+  },
+  "env:LARP_FILLED_LEVELS": {
+   "label_pt": "Sem texturas pretas ao carregar",
+   "label_en": "No black textures while loading",
+   "desc_pt": "Ligado (padrão): enquanto a versão detalhada de uma textura ainda não chegou, aparece a versão mais simples que já está pronta, em vez de preto. Desligado: como antes.",
+   "desc_en": "On (default): while the detailed version of a texture has not arrived yet, the simpler version that is ready is shown instead of black. Off: as before.",
+   "default_pt": "ligado",
+   "default_en": "on"
+  },
+  "env:LARP_SUN_TILE_COUNT": {
+   "label_pt": "Correção das sombras do sol",
+   "label_en": "Sun shadow fix",
+   "desc_pt": "Ligado (padrão): corrige a contagem das sombras do sol, que em algumas placas aparecia só em quadradinhos piscando. Desligado: como antes. Trocar faz a próxima abertura preparar os shaders de novo.",
+   "desc_en": "On (default): fixes the count of the sun shadows, which on some cards showed only in flickering squares. Off: as before. Changing it makes the next start prepare the shaders again.",
+   "default_pt": "ligado",
+   "default_en": "on"
   }
  },
  "shared": {
@@ -5651,6 +5779,82 @@
   "off pode aliviar a placa": {
    "pt": "off pode aliviar a placa",
    "en": "off can ease the card"
+  },
+  "Melhorias da 0.4.7": {
+   "pt": "Melhorias da 0.4.7",
+   "en": "0.4.7 improvements"
+  },
+  "a primeira abertura depois de trocar prepara os shaders de novo": {
+   "pt": "a primeira abertura depois de trocar prepara os shaders de novo",
+   "en": "the first start after a change prepares the shaders again"
+  },
+  "ligado: menos quadros longos e menos memória presa": {
+   "pt": "ligado: menos quadros longos e menos memória presa",
+   "en": "on: fewer long frames and less memory held"
+  },
+  "ligado: a memória de vídeo não cresce a cada troca": {
+   "pt": "ligado: a memória de vídeo não cresce a cada troca",
+   "en": "on: video memory does not grow at each change"
+  },
+  "Completo pode custar até um quinto do FPS em placa de 8 GB": {
+   "pt": "Completo pode custar até um quinto do FPS em placa de 8 GB",
+   "en": "Full may cost up to a fifth of the frame rate on an 8 GB card"
+  },
+  "menos faixas coloridas na água e blocos coloridos": {
+   "pt": "menos faixas coloridas na água e blocos coloridos",
+   "en": "fewer coloured fringes on water and coloured blocks"
+  },
+  "ligado: bem menos memória de vídeo em resolução alta": {
+   "pt": "ligado: bem menos memória de vídeo em resolução alta",
+   "en": "on: much less video memory at high resolution"
+  },
+  "ligado: menos trabalho da CPU, mesmo resultado": {
+   "pt": "ligado: menos trabalho da CPU, mesmo resultado",
+   "en": "on: less CPU work, same result"
+  },
+  "ligado: alivia a CPU": {
+   "pt": "ligado: alivia a CPU",
+   "en": "on: eases the CPU"
+  },
+  "ligado: menos espera entre as tarefas do jogo": {
+   "pt": "ligado: menos espera entre as tarefas do jogo",
+   "en": "on: less waiting between the game's tasks"
+  },
+  "ligado: menos pausas na placa de vídeo": {
+   "pt": "ligado: menos pausas na placa de vídeo",
+   "en": "on: fewer pauses on the video card"
+  },
+  "ligado: menos cópias na placa de vídeo": {
+   "pt": "ligado: menos cópias na placa de vídeo",
+   "en": "on: fewer copies on the video card"
+  },
+  "ligado: abertura mais rápida depois de mudar efeitos de tela": {
+   "pt": "ligado: abertura mais rápida depois de mudar efeitos de tela",
+   "en": "on: faster start after changing screen effects"
+  },
+  "ligado: menos travadas ao carregar texturas": {
+   "pt": "ligado: menos travadas ao carregar texturas",
+   "en": "on: fewer hitches while textures load"
+  },
+  "sem texturas pretas enquanto carregam": {
+   "pt": "sem texturas pretas enquanto carregam",
+   "en": "no black textures while loading"
+  },
+  "sombra do sol inteira em vez de quadradinhos piscando": {
+   "pt": "sombra do sol inteira em vez de quadradinhos piscando",
+   "en": "whole sun shadow instead of flickering squares"
+  },
+  "sem árvores e objetos piscando": {
+   "pt": "sem árvores e objetos piscando",
+   "en": "no flickering trees and objects"
+  },
+  "ligado: shaders um pouco mais rápidos; a primeira abertura depois de trocar prepara os shaders de novo": {
+   "pt": "ligado: shaders um pouco mais rápidos; a primeira abertura depois de trocar prepara os shaders de novo",
+   "en": "on: slightly faster shaders; the first start after a change prepares the shaders again"
+  },
+  "versões melhoradas de iluminação, terreno, vegetação e pessoas": {
+   "pt": "versões melhoradas de iluminação, terreno, vegetação e pessoas",
+   "en": "improved lighting, terrain, foliage and people"
   }
  }
 }

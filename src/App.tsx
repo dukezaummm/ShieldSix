@@ -3,6 +3,7 @@ import { useBanner } from "./lib/banners";
 import { selftestPath } from "./lib/pdfExport";
 import { Dock } from "./components/Dock";
 import { LauncherPrompt } from "./components/LauncherPrompt";
+import { WallpaperNotice } from "./components/MyWallpapers";
 import { QuitAsk } from "./components/QuitAsk";
 import { Onboarding } from "./components/Onboarding";
 import { Splash } from "./components/Splash";
@@ -40,7 +41,7 @@ function Shell() {
   return (
     <I18nProvider lang={lang}>
       <div className={`app${game.running ? " game-on" : ""}`}>
-        <div className="backdrop" style={{ backgroundImage: `url(${banner.src})`, backgroundPosition: banner.position }} />
+        <div className="backdrop" style={{ backgroundImage: `url("${banner.src}")`, backgroundPosition: banner.position }} />
         {onboardingOpen ? <Onboarding /> : (
           <>
             <TopBar />
@@ -53,6 +54,7 @@ function Shell() {
         )}
         <QuitAsk />
         <Toasts />
+        <WallpaperNotice />
         <Splash />
       </div>
     </I18nProvider>

@@ -4,9 +4,10 @@ import { api, quietApi, type GameDirStatus, type PathWhich, type Prefs } from ".
 import { FRow, Label, PageHead, Pane, Row } from "../components/Panel";
 import { Switch } from "../components/Switch";
 import { SavesPane } from "../components/SavesPane";
-import { CoffeeBox, CommunityBox } from "../components/Coffee";
+import { CommunityBox } from "../components/Coffee";
 import { tpl, useI18n } from "../i18n";
-import { BANNERS, setBanner, useBanner } from "../lib/banners";
+import { BANNERS, chosenId, setBanner, useBanner } from "../lib/banners";
+import { MyWallpapers } from "../components/MyWallpapers";
 import { useLarpPick } from "../lib/useLarpPick";
 import { gameProblemText } from "../lib/gameProblem";
 import { useStore } from "../state/store";
@@ -63,7 +64,8 @@ export function About() {
   const { info, prefs, kit, run, savePrefs, toast, openOnboarding, dismissNotice } = useStore();
   const { pick, picking } = useLarpPick();
   const banner = useBanner();
-  const bannerName = (b: { id: string; label: string }) => (b.id === "classico" ? t.about.bannerClassic : b.label);
+  const sel = chosenId();
+  const bannerName = (b: { id: string; label: string; custom?: boolean }) => (b.custom ? t.about.wall.mine : b.id === "classico" ? t.about.bannerClassic : b.label);
   const [gameSt, setGameSt] = useState<GameDirStatus | null>(null);
   const [pickingGame, setPickingGame] = useState(false);
   const loadGame = useCallback(async () => { setGameSt((await run(api.gameDirStatus)) ?? null); }, [run]);
@@ -103,14 +105,14 @@ export function About() {
         {/* ---------- visual: previa grande do banner, miniaturas iguais embaixo, configuracao inicial no rodape ---------- */}
         <div className="col">
           <Pane className="look-pane" label={t.about.look} hint={bannerName(banner)}>
-            <div className="banner-hero" style={{ backgroundImage: `url(${banner.src})`, backgroundPosition: banner.position }} aria-hidden>
+            <div className="banner-hero" style={{ backgroundImage: `url("${banner.src}")`, backgroundPosition: banner.position }} aria-hidden>
               <span className="banner-hero-l">{bannerName(banner)}</span>
             </div>
             <div className="banner-pick" role="radiogroup" aria-label={t.about.banner}>
               {BANNERS.map((b) => (
                 <button
-                  key={b.id} type="button" role="radio" aria-checked={banner.id === b.id} title={bannerName(b)}
-                  className={`banner-opt${banner.id === b.id ? " on" : ""}`}
+                  key={b.id} type="button" role="radio" aria-checked={sel === b.id} title={bannerName(b)}
+                  className={`banner-opt${sel === b.id ? " on" : ""}`}
                   onClick={() => setBanner(b.id)}
                 >
                   <span className="banner-thumb" style={{ backgroundImage: `url(${b.src})`, backgroundPosition: b.position }} aria-hidden />
@@ -119,6 +121,7 @@ export function About() {
               ))}
             </div>
             <p className="help-p">{t.about.bannerD}</p>
+            <MyWallpapers />
             <div className="pane-end">
               <Row title={t.onboard.aboutRow} desc={t.onboard.aboutRowD}>
                 <button type="button" className="btn sub sm" onClick={() => openOnboarding()}>
@@ -174,7 +177,6 @@ export function About() {
               </Row>
             )}
             <CommunityBox />
-            <CoffeeBox />
           </Pane>
 
           <SavesPane />

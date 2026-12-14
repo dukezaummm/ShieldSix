@@ -34,6 +34,13 @@ button.mem-line-t:hover { text-decoration: underline; text-underline-offset: 3px
 .crash-card-t .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crash-card-act { display: flex; align-items: center; gap: 6px; margin-left: auto; flex: none; }
 
+/* Inicio: preparar shaders da versao nova (contagem, oferta ou barra) */
+.prep-card { width: min(420px, 100%); max-width: 420px; }
+.prep-card-t { flex: 1; }
+.prep-card-t strong { display: inline-flex; align-items: center; gap: 6px; }
+.prep-card .prep-bar { margin: 6px 0 2px; height: 6px; }
+.prep-bar-fill { background: linear-gradient(90deg, rgba(0, 211, 243, 0.5), var(--cyan)); }
+
 /* Sobre > Saves: copiar de outra instalacao */
 .import-list { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
 .import-list li { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 5px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.03); }

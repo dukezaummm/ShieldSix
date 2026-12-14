@@ -3,6 +3,48 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem
 [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.4.7] - 2026-12-14
+
+A primeira abertura depois de atualizar demora bem mais na tela de carregamento: os gráficos são preparados de novo
+uma vez. O card "Preparar shaders" no Início faz isso sozinho, em segundo plano.
+
+### Novo
+
+- **Ajuste automático**: o launcher lê o registro de cada partida e ajusta a memória de vídeo e o carregamento ao seu
+  PC, com contador de partidas, botão Desfazer e chave para desligar em Opções.
+- **Preparar shaders sozinho** depois de atualizar, com card no Início e botão "Agora não".
+- **Comparar A/B**: compara duas partidas, mostra qual rodou melhor e permite testar um ajuste.
+- **Meus wallpapers** em Sobre, com as suas próprias imagens de fundo.
+- **Botão Apoiar** em destaque no canto superior esquerdo.
+- **Melhorias da 0.4.7** em Opções: cada novidade do jogo tem uma chave para desligar, separadas em Memória, Processador
+  e placa de vídeo, e Shaders e imagem.
+
+### Build do jogo
+
+- **Novo contador de FPS**, simples e completo, com o escudo do ShieldSix.
+- Mais FPS e menos engasgos: memória de vídeo mais bem aproveitada em placas de até 12 GB, menos trabalho do
+  processador por quadro e preparo de gráficos mais esperto.
+- Fim da tela escura com som ao salvar pelo menu ou abrir o mapa e o celular em placas de 6 e 8 GB.
+- Fim da mancha preta piscando na fumaça.
+- Controle sem botão fantasma: um botão lido como preso não vira mais tecla do teclado nem prende o menu.
+- Sem partículas piscando, sem sol em poucos quadrados piscando e sem árvores tremendo.
+- Teclas certas com a roda de armas aberta.
+- Ritmo de quadros mais uniforme com geração de quadros.
+- Menos pausas na placa de vídeo: sincronizações seguidas são unidas e cópias repetidas da profundidade da cena são
+  puladas.
+- Cópias de profundidade que ficavam faltando em alguns efeitos agora são feitas.
+- Correções de ray tracing (reflexos e iluminação): os dados de cada atualização ficam guardados enquanto a placa
+  ainda usa.
+- O verificador de shaders libera a memória direito ao terminar.
+- Limpeza do cache de shaders da placa NVIDIA (opção experimental) também logo depois de uma leva de gráficos novos
+  durante o jogo.
+- Correções de estabilidade.
+
+### Corrigido
+
+- Busca de atualização do launcher que parava em alguns Windows.
+- Rótulos dos banners padrão.
+
 ## [0.4.6] - 2026-12-13
 
 A primeira abertura depois de atualizar demora bem mais na tela de carregamento: os gráficos são preparados de novo

@@ -12,6 +12,7 @@ import { RebuildPanel } from "../components/Rebuild";
 import { Tooltip } from "../components/Tooltip";
 import { VaultSection } from "../components/Vault";
 import { Skeleton, Spinner } from "../components/Skeleton";
+import { Switch } from "../components/Switch";
 import { tpl, useI18n } from "../i18n";
 import { kitSay, resultToast } from "../lib/result";
 import { humanizeKit } from "../lib/kitText";
@@ -129,6 +130,16 @@ export function Kit() {
     try { setCache(await api.shaderCacheInfo()); } catch { setCache(null); }
   }, []);
   useEffect(() => { if (info?.larp_found) void loadCache(); }, [loadCache, info?.larp_found]);
+  // "Preparar automaticamente apos atualizar" (autoprep.rs): so a preferencia aqui; a contagem e a barra ficam no Inicio
+  const [prepAuto, setPrepAuto] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!info?.larp_found) return;
+    api.autoprepStatus().then((st) => setPrepAuto(st.enabled), () => setPrepAuto(null));
+  }, [info?.larp_found]);
+  const savePrepAuto = async (on: boolean) => {
+    const st = await run(() => api.autoprepSetEnabled(on));
+    if (st) setPrepAuto(st.enabled);
+  };
   const zipLogs = async () => {
     setAskTool(null);
     setTool("zip");
@@ -369,6 +380,11 @@ export function Kit() {
                   {tool === "prep" ? <Spinner /> : <Zap size={13} aria-hidden />}{k.prepBtn}
                 </button>
               </Row>
+              {prepAuto !== null && (
+                <Row title={k.prepAuto} desc={k.prepAutoD}>
+                  <Switch on={prepAuto} label={k.prepAuto} disabled={noKit} onChange={(v) => void savePrepAuto(v)} />
+                </Row>
+              )}
             </div>
             <details className="kit-adv">
               <summary><ChevronRight size={13} aria-hidden />{k.advanced}</summary>
