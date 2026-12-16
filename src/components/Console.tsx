@@ -4,13 +4,14 @@ import { api, CONSOLES, type ConsoleChoice, type KitStatus } from "../api";
 import { tpl, useI18n } from "../i18n";
 import { outcomeOf, resultToast } from "../lib/result";
 import { useStore } from "../state/store";
-import { consoleRec } from "../lib/recommend";
+import { amdTight, consoleRec, streamAbove3000 } from "../lib/recommend";
 import { recText } from "../lib/recText";
 import { Modal } from "./Modal";
 import { RecBadge } from "./RecBadge";
 import { SetRow } from "./Panel";
 import { Seg } from "./Seg";
 import { Skeleton } from "./Skeleton";
+import "../styles/feedback.css";
 
 /**
  * Console com que o jogo abre (duke.ps1 option -Key console): Series S e o padrao e nunca muda sozinho.
@@ -36,14 +37,23 @@ export function ConsolePane({ kit, locked }: { kit: KitStatus | null; locked: bo
   const name = (v: ConsoleChoice) => (v === "series-x" ? s.x : s.s);
   const gb = c?.vram_mb ? Math.round(c.vram_mb / 1024) : null;
 
+  // Radeon de ate 12 GB indo para Series X com mais de 3000 MB de streaming: explica e baixa junto (marcado)
+  const amdX = amdTight(kit, info) && streamAbove3000(kit);
+  const [also3000, setAlso3000] = useState(true);
+  useEffect(() => { if (ask) setAlso3000(true); }, [ask]);
+
   const run = async (v: ConsoleChoice) => {
     setBusy(true);
     const r = await track(() => api.kitConsole(v));
+    const ok = !!r && outcomeOf(r) !== "fail";
+    // o console mudou: a memoria de streaming vai para 3000 no mesmo passo (com o backup do kit)
+    const r2 = ok && v === "series-x" && amdX && also3000 ? await track(() => api.kitStreamBudget("3000")) : null;
     setBusy(false);
     setAsk(null);
     if (r) {
       const m = resultToast(r, t, s.label, name(v));
       toast(m.text, m.kind);
+      if (r2) { const m2 = resultToast(r2, t, t.tech.stream.label, tpl(t.tech.stream.mb, { mb: "3000" })); toast(m2.text, m2.kind); }
       if (outcomeOf(r) !== "fail") setPicked(v);
       // o valor otimista sai quando um estado do kit novo chegar (uma releitura descartada pela sequencia
       // ou que falhou nao faz a selecao piscar no valor antigo)
@@ -110,6 +120,15 @@ export function ConsolePane({ kit, locked }: { kit: KitStatus | null; locked: bo
           onClose={() => setAsk(null)} onConfirm={() => void run(ask)}
         >
           <p className="warn small"><TriangleAlert size={12} aria-hidden /> {lead}</p>
+          {ask === "series-x" && amdX && (
+            <>
+              <p className="warn small"><TriangleAlert size={12} aria-hidden /> {tpl(s.amdX, { gb: gb ?? 12 })}</p>
+              <label className="fb-check">
+                <input type="checkbox" checked={also3000} disabled={busy} onChange={(e) => setAlso3000(e.target.checked)} />
+                <span>{s.amdXAlso}</span>
+              </label>
+            </>
+          )}
           <table className="diff">
             <tbody>
               <tr>

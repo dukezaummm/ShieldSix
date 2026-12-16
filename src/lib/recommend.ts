@@ -36,10 +36,29 @@ export function consoleRec(kit: KitStatus | null, info: AppInfo | null, r: RecTx
   return { v, why: forPc(v === "series-x" ? r.why.consoleX : r.why.consoleS, info, kit, r) };
 }
 
+/** Memoria da placa ate onde uma Radeon conta como "12 GB" (a RX 7700 XT le cerca de 12272 MB). */
+export const AMD_TIGHT_MB = 12800;
+/** Radeon dedicada de ate 12 GB: aberta como Series X o jogo reserva 6236 MB para texturas e a memoria de
+ *  video enche (menus e mapa fechando, quadros despencando por minutos). Relato de campo: RX 7700 XT 12 GB. */
+export function amdTight(kit: KitStatus | null, info: AppInfo | null): boolean {
+  const vram = kit?.stream_budget?.vram_mb ?? kit?.console?.vram_mb ?? kit?.gpu?.vram_mb ?? 0;
+  return gpuClass(info, kit) === "amd" && vram > 0 && vram <= AMD_TIGHT_MB;
+}
+/** O orcamento escolhido deixa o jogo passar de 3000 MB em qualquer console: o do jogo (3977 ou 6236 MB) ou
+ *  um numero maior. "Do jogo" numa placa abaixo de 10 GB (um terco da memoria, effective_source auto) nao. */
+export function streamAbove3000(kit: KitStatus | null): boolean {
+  const sb = kit?.stream_budget;
+  if (!sb) return false;
+  const n = Number(sb.current);
+  if (sb.current !== "default" && Number.isFinite(n) && n > 0) return n > 3000;
+  return !(sb.effective_source === "auto" && (sb.effective_mb ?? Infinity) <= 3000);
+}
+
 /** stream_budget recomendado (Get-RecommendedStreamBudget: tabela por VRAM do guia do LARP). Placa AMD (nao
  *  integrada) com 11000 MB ou mais: 3000, a mesma regra do "Aplicar recomendados" (mysetup.rs amd_stream). */
 export function streamRec(kit: KitStatus | null, info: AppInfo | null, r: RecTxt): { v: string | null; why: string } {
   const sb = kit?.stream_budget;
+  if (sb?.console === "series-x" && amdTight(kit, info)) return { v: "3000", why: forPc(r.why.streamAmdX, info, kit, r) };
   if (sb && (sb.vram_mb ?? 0) >= 11000 && gpuClass(info, kit) === "amd") return { v: "3000", why: forPc(r.a.hw.amd_stream, info, kit, r) };
   const v = sb?.recommended ?? null;
   if (!v) return { v: null, why: "" };

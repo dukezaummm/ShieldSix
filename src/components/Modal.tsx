@@ -7,7 +7,7 @@ import { isTopModal, pushModal } from "../lib/modalStack";
 /** Modal com foco preso, Esc fecha, clique fora fecha. tone=warn pinta o botao de confirmar em amarelo,
  *  tone=danger em vermelho (acao destrutiva).
  *  enterConfirms: o foco comeca no botao de confirmar e Enter confirma (fora de outro botao ou campo). */
-export function Modal({ title, children, onClose, onConfirm, confirmLabel, cancelLabel, tone = "normal", busy, loading, loadingLabel, enterConfirms }: {
+export function Modal({ title, children, onClose, onConfirm, confirmLabel, cancelLabel, tone = "normal", busy, loading, loadingLabel, enterConfirms, extra }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
@@ -22,6 +22,8 @@ export function Modal({ title, children, onClose, onConfirm, confirmLabel, cance
   /** texto do botão enquanto carrega (padrão: Aguarde) */
   loadingLabel?: string;
   enterConfirms?: boolean;
+  /** Botao a mais entre o fechar e o confirmar (uma terceira escolha que nao e o Esc). */
+  extra?: ReactNode;
 }) {
   const { t } = useI18n();
   const id = useId();
@@ -78,6 +80,7 @@ export function Modal({ title, children, onClose, onConfirm, confirmLabel, cance
         <div className="modal-body">{children}</div>
         <div className="modal-actions">
           <button type="button" className="btn sub" onClick={onClose} disabled={loading}>{cancelLabel ?? (onConfirm ? t.common.cancel : t.common.close)}</button>
+          {extra}
           {onConfirm && (
             <button type="button" className={`btn modal-ok ${tone === "warn" ? "warnbtn" : tone === "danger" ? "danger" : "primary"}`} onClick={onConfirm} disabled={busy || loading} aria-busy={loading || undefined}>
               {loading && <Loader2 size={14} className="spinning" aria-hidden />}

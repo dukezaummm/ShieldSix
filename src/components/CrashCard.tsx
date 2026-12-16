@@ -1,8 +1,11 @@
 import { BellOff, CircleCheck, Clock, Copy, FileText, FolderOpen, MemoryStick, PackageX, TriangleAlert, Video, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { api, type CrashBrief } from "../api";
 import type { Outsider } from "../api/saves";
 import { tpl, useI18n, type Dict } from "../i18n";
+import { crashCodeExplanation } from "../crash-code-details";
 import { useStore } from "../state/store";
+import { Modal } from "./Modal";
 import "../styles/saves.css";
 
 /** O motivo curto, na lingua da tela: o codigo da excecao conhecido, o codigo de saida, ou o generico. */
@@ -56,10 +59,18 @@ export function OutsideLines({ outs }: { outs: Outsider[] }) {
 export function CrashCard({ blocked, onNoMods }: { blocked: boolean; onNoMods: () => void }) {
   const { t, f } = useI18n();
   const { crash, dismissCrash, crashReport, run, toast } = useStore();
+  const [outsideModalOpen, setOutsideModalOpen] = useState(false);
+  const outsideCount = crash?.outside?.length ?? 0;
+  const crashId = crash?.id;
+  const hasOutsidePrograms = outsideCount > 0;
+  useEffect(() => {
+    setOutsideModalOpen(Boolean(crashId && hasOutsidePrograms));
+  }, [crashId, hasOutsidePrograms]);
   if (!crash) return null;
   // o relatorio vai ao time sozinho: "enviado" ou "guardado" (sem internet) quando o backend contar
   const report = crashReport && crashReport.id === crash.id ? crashReport.state : null;
   const where = crash.location ? tpl(t.crash.where, { at: crash.location }) : null;
+  const codeExplanation = crashCodeExplanation(crash.code, t.crash.codeDetails, t.crash.codes);
   const line = [crash.head ?? crashReason(crash, t), where, f.datetime(crash.at)].filter(Boolean).join(" · ");
   const copy = async () => {
     const text = await run(() => api.crashReportText(crash.id));
@@ -67,30 +78,44 @@ export function CrashCard({ blocked, onNoMods }: { blocked: boolean; onNoMods: (
     void navigator.clipboard?.writeText(text).then(() => toast(t.crash.copied, "ok"), () => toast(t.crash.copyFail, "warn"));
   };
   return (
-    <div className="crash-card play-in" role="status">
-      <div className="crash-card-t">
-        <strong>{crash.kind === "headless" ? t.crash.titleHeadless : t.crash.title}</strong>
-        <span className="muted" title={line}>{line}</span>
-        {crash.hint && crash.hint !== "outside_program" && <span className="small">{t.crash.hints[crash.hint]}</span>}
-        {crash.commit_full != null && <span className="small crash-card-mem"><MemoryStick size={13} aria-hidden /> {tpl(t.crash.commitFull, { pct: crash.commit_full })}</span>}
-        <OutsideLines outs={crash.outside ?? []} />
-        {crash.no_mods && <span className="small muted">{t.crash.noModsHint}</span>}
-        {report && (
-          <span className="small crash-card-sent" role="status">
-            {report === "sent" ? <CircleCheck size={13} aria-hidden /> : <Clock size={13} aria-hidden />}
-            {report === "sent" ? t.crash.sent : t.crash.queued}
-          </span>
-        )}
+    <>
+      {outsideModalOpen && outsideCount > 0 && (
+        <Modal title={t.crash.outsideModalTitle} onClose={() => setOutsideModalOpen(false)} cancelLabel={t.crash.outsideModalClose}>
+          <p className="small">{line}</p>
+          {codeExplanation && <p className="small">{codeExplanation}</p>}
+          <OutsideLines outs={crash.outside ?? []} />
+          <p className="small muted">{t.crash.outsideCaveat}</p>
+        </Modal>
+      )}
+      <div className="crash-card play-in" role="status">
+        <div className="crash-card-t">
+          <strong>{crash.kind === "headless" ? t.crash.titleHeadless : t.crash.title}</strong>
+          <span className="muted" title={line}>{line}</span>
+          {crash.hint && crash.hint !== "outside_program" && <span className="small">{t.crash.hints[crash.hint]}</span>}
+          {codeExplanation && <span className="small">{codeExplanation}</span>}
+          {crash.kind !== "headless" && crash.code === "0xc0000409" && !crash.hint && (
+            <span className="small">{t.crash.failFast}</span>
+          )}
+          {crash.commit_full != null && <span className="small crash-card-mem"><MemoryStick size={13} aria-hidden /> {tpl(t.crash.commitFull, { pct: crash.commit_full })}</span>}
+          <OutsideLines outs={crash.outside ?? []} />
+          {crash.no_mods && <span className="small muted">{t.crash.noModsHint}</span>}
+          {report && (
+            <span className="small crash-card-sent" role="status">
+              {report === "sent" ? <CircleCheck size={13} aria-hidden /> : <Clock size={13} aria-hidden />}
+              {report === "sent" ? t.crash.sent : t.crash.queued}
+            </span>
+          )}
+        </div>
+        <div className="crash-card-act">
+          {crash.no_mods && (
+            <button type="button" className="btn sub sm" disabled={blocked} title={t.crash.noModsHint} onClick={onNoMods}><PackageX size={13} aria-hidden />{t.crash.noMods}</button>
+          )}
+          <button type="button" className="btn sub sm" onClick={() => void run(() => api.crashReportOpen(crash.id))}><FileText size={13} aria-hidden />{t.crash.open}</button>
+          <button type="button" className="btn sub sm" onClick={() => void copy()}><Copy size={13} aria-hidden />{t.crash.copy}</button>
+          <button type="button" className="mem-line-x" aria-label={t.common.close} title={t.common.close} onClick={dismissCrash}><X size={12} aria-hidden /></button>
+        </div>
       </div>
-      <div className="crash-card-act">
-        {crash.no_mods && (
-          <button type="button" className="btn sub sm" disabled={blocked} title={t.crash.noModsHint} onClick={onNoMods}><PackageX size={13} aria-hidden />{t.crash.noMods}</button>
-        )}
-        <button type="button" className="btn sub sm" onClick={() => void run(() => api.crashReportOpen(crash.id))}><FileText size={13} aria-hidden />{t.crash.open}</button>
-        <button type="button" className="btn sub sm" onClick={() => void copy()}><Copy size={13} aria-hidden />{t.crash.copy}</button>
-        <button type="button" className="mem-line-x" aria-label={t.common.close} title={t.common.close} onClick={dismissCrash}><X size={12} aria-hidden /></button>
-      </div>
-    </div>
+    </>
   );
 }
 

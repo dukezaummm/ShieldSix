@@ -348,6 +348,11 @@ export const MOCK_PROFILES: Profile[] = [
     tech: { upscaler: "dlss", frame_generator: "xess", frame_generation: "2x" },
   },
   {
+    id: "11-fsr-xefg-nativo", name: "FSR + XeSS-FG 2x + XeLL direto na camada (build nativa, qualquer placa com DP4a, inclusive AMD)", notes: "Igual ao 8, so troca quem escala: FSR no lugar do DLSS.",
+    requires: ["fsr", "xefg_native"], available: true, blocked_reason: null, active: false,
+    tech: { upscaler: "fsr", frame_generator: "xess", frame_generation: "2x" },
+  },
+  {
     id: "9-optiscaler-dlss-xefg", name: "OptiScaler: DLSS + XeSS-FG 2x + XeLL pelo OptiScaler (experimental, so NVIDIA RTX)", notes: "EXPERIMENTAL. Instala e ativa o OptiScaler 0.9.5 (bin/dxgi.dll); qualquer outro perfil desativa.",
     requires: ["nvidia_rtx", "dlss", "optiscaler"], available: true, blocked_reason: null, active: false,
     tech: { upscaler: "dlss", frame_generator: null, frame_generation: "off" },

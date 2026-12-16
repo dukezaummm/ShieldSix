@@ -93,7 +93,7 @@ export const mockImportLast = (): ImportLast | null => lastImport;
 export function mockCrashBrief(): CrashBrief | null {
   const at = stamp(new Date());
   if (flag("crash")) return { id: at.id, kind: "crash", code: "0xc0000005", location: "larp.exe+0x23cf683", exit_code: -1073741819, at: at.created, head: null };
-  if (flag("crash-outside")) return { id: at.id, kind: "crash", code: "0xc0000005", location: null, exit_code: -1073741819, at: at.created, head: null, hint: "outside_program", outside: [{ id: "mod", module: "vise_core.dll", in_stack: true, at_fault: true }, { id: "obs", module: "graphics-hook64.dll", in_stack: true, at_fault: false }, { id: "mod", module: "Kerosene.asi", in_stack: false, at_fault: false }], commit_full: 98, no_mods: true };
+  if (flag("crash-outside")) return { id: at.id, kind: "crash", code: "0xc0000005", location: null, exit_code: -1073741819, at: at.created, head: null, hint: "outside_program", outside: [{ id: "mod", module: "vise_core.dll", in_stack: true, at_fault: true }, { id: "obs", module: "graphics-hook64.dll", in_stack: true, at_fault: false }, { id: "nvidia_overlay", module: "nvspcap64.dll", in_stack: false, at_fault: false }, { id: "mod", module: "Kerosene.asi", in_stack: false, at_fault: false }], commit_full: 98, no_mods: true };
   if (flag("crash-exit")) return { id: at.id, kind: "exit", code: null, location: null, exit_code: 3, at: at.created, head: null };
   if (flag("headless")) return { id: at.id, kind: "headless", code: null, location: null, exit_code: null, at: at.created, head: null };
   return null;

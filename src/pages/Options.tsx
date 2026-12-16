@@ -329,6 +329,8 @@ const ALIAS: Record<string, string[]> = {
   "settings:language": ["cli:run:--lang"],
 };
 const ALIASED = new Set(Object.values(ALIAS).flat());
+/** So aparecem numa placa AMD lida (Versao do FSR): nas outras a escolha nao faz nada. */
+const AMD_ONLY = new Set(["env:LARP_FSR_VERSION"]);
 
 /** Basicos: o que um jogador comum mexe, como o painel GAME/OUTPUT do Doomsday. As mesmas linhas (mesmo
  *  componente, mesma escrita) das abas proprias, que continuam la. */
@@ -336,7 +338,7 @@ const BASIC: Fixed[] = [
   { t: { pt: "Jogo", en: "Game" }, col: 0, ids: ["menu:console", "options:stream_budget", "menu:card_budget"] },
   { t: { pt: "Saída", en: "Output" }, col: 0, ids: ["settings:resolution"] },
   // baixa latencia: o Reflex na NVIDIA (e sem leitura da placa), o Anti-Lag 2 na AMD (BASIC_VENDOR)
-  { t: { pt: "Quadros e imagem", en: "Frames and picture" }, col: 1, ids: ["options:frame_rate", "env:LARP_FRAME_RATE", "settings:upscaler", "settings:upscaler_mode", "settings:frame_generation", "settings:reflex", "settings:antilag2", "env:LARP_HDR"] },
+  { t: { pt: "Quadros e imagem", en: "Frames and picture" }, col: 1, ids: ["options:frame_rate", "env:LARP_FRAME_RATE", "settings:upscaler", "settings:upscaler_mode", "env:LARP_FSR_VERSION", "settings:frame_generation", "settings:reflex", "settings:antilag2", "env:LARP_HDR"] },
   { t: { pt: "Idioma e controles", en: "Language and input" }, col: 1, ids: ["settings:language", "menu:controls", "menu:prompts"] },
 ];
 const BASIC_IDS = new Set(BASIC.flatMap((f) => f.ids));
@@ -543,7 +545,7 @@ function helpText(o: OptDef, lang: Lang, x: PageTxt, cur: string | null, showCur
   const h = x.help;
   const imp = [o.impact.quality && `${h.q}: ${tx(o.impact.quality, lang)}`, o.impact.performance && `${h.p}: ${tx(o.impact.performance, lang)}`, o.impact.latency && `${h.l}: ${tx(o.impact.latency, lang)}`].filter(Boolean).join("; ");
   const vals = o.rule?.values?.length ? o.rule.values.join(", ") : o.rule?.num ? rangeText(o.rule, lang) : o.rule?.keys ? x.keysHint : "";
-  const marks = [o.native && x.b.native, o.restart && x.b.restart, o.nvidia && x.b.nvidia, o.amd && x.b.amd, o.store === "env" && x.b.env, o.latency && x.b.latency, o.lowers && x.b.lowers, o.section === "experimental" && x.b.exp].filter(Boolean).join(" · ");
+  const marks = [o.native && x.b.native, o.restart && x.b.restart, o.nvidia && !NV_MIXED.has(o.id) && x.b.nvidia, o.amd && x.b.amd, o.store === "env" && x.b.env, o.latency && x.b.latency, o.lowers && x.b.lowers, o.section === "experimental" && x.b.exp].filter(Boolean).join(" · ");
   const alias = (ALIAS[o.id] ?? []).map((id) => OPT_BY_ID.get(id)).filter((a): a is OptDef => !!a)
     .map((a) => tx(a.label, lang));
   const c = chosen(o, cur);
@@ -652,11 +654,12 @@ export function LarpOptions({ essentialsOnly = false }: { essentialsOnly?: boole
   // algumas builds (rc.4, nativa D/E) so com uma delas (Status.builds, options.rs build_tokens)
   const nat = !!st?.native;
   const toks = (st?.builds ?? []).join(",");
+  const vendor = st?.gpu_vendor ?? "";
   const vis = useMemo(() => {
     const have = toks ? toks.split(",") : [];
-    return OPTS.filter((o) => (!o.native || nat) && (!o.builds?.length || o.builds.some((b) => have.includes(b))) && !ALIASED.has(o.id));
-  }, [nat, toks]);
-  const vendor = st?.gpu_vendor ?? "";
+    return OPTS.filter((o) => (!o.native || nat) && (!o.builds?.length || o.builds.some((b) => have.includes(b))) && !ALIASED.has(o.id)
+      && !(AMD_ONLY.has(o.id) && vendor !== "amd"));
+  }, [nat, toks, vendor]);
   const shown = useMemo(() => {
     if (query) return vis.filter((o) => matches(o, query));
     const hide = basicHides(vendor, vis.some((o) => o.id === "settings:antilag2"));
@@ -1074,9 +1077,20 @@ function RowActs({ o, st, x, busy, onAsk, why }: { o: OptDef; why: string | null
   );
 }
 
+/** Opcoes marcadas NVIDIA no catalogo que tambem servem em outras placas: a marca vai so nos valores da NVIDIA
+ *  (NV_VALUES), nunca na linha inteira. Quantos quadros gerados vale para FSR, XeSS e MVFG: sem marca nenhuma. */
+const NV_MIXED = new Set(["settings:upscaler", "settings:frame_generator", "settings:frame_generation"]);
+const NV_VALUES: Record<string, string[]> = { "settings:upscaler": ["dlss"], "settings:frame_generator": ["dlss"] };
+/** Os valores da opcao que esta placa nao roda (DLSS fora da NVIDIA); vazio sem leitura da placa. */
+function nvValuesNa(id: string, vendor: string): string[] {
+  return vendor && vendor !== "nvidia" ? NV_VALUES[id] ?? [] : [];
+}
+
 /** A placa certa para a opcao: numa placa de outra marca, as so NVIDIA (DLSS, Reflex) dizem "nao disponivel
  *  nesta placa" e as so AMD (Anti-Lag 2) dizem "so AMD". Sem leitura da placa, so a marca "so AMD". */
 function VendorMark({ o, vendor, x }: { o: OptDef; vendor: string; x: PageTxt }) {
+  // linhas com escolhas de qualquer placa (Upscaler: FSR, XeSS...): so o valor da NVIDIA leva a marca (Control)
+  if (o.nvidia && NV_MIXED.has(o.id)) return null;
   if (o.nvidia && vendor && vendor !== "nvidia") return <span className="opt-nat na" title={x.b.nvidia}>{x.b.nvidiaNa}</span>;
   if (o.amd && vendor !== "amd") return <span className="opt-nat" title={x.b.amd}>{x.b.amd}</span>;
   return null;
@@ -1137,7 +1151,7 @@ function OptRow({ o, st, x, lang, busy, onSet, onClear, onAsk, goTech, hideResta
       </div>
       <div className="opt-c" title={why || undefined}>
         {free
-          ? <Control o={offered(o, st)} cur={cur} auto={auto} disabled={!!why || busy} x={x} lang={lang} onSet={(v) => onSet(o, v)} onClear={() => onClear(o)} />
+          ? <Control o={offered(o, st)} cur={cur} auto={auto} disabled={!!why || busy} x={x} lang={lang} onSet={(v) => onSet(o, v)} onClear={() => onClear(o)} na={nvValuesNa(o.id, st.gpu_vendor ?? "")} />
           : <ReadOnly o={o} cur={cur} x={x} st={st} lang={lang} />}
       </div>
       {lines.length > 0 && <div className="opt-sub">{lines}</div>}
@@ -1346,8 +1360,10 @@ function ResBlock({ o, st, x, lang, busy, onSet, onClear }: { o: OptDef } & RowP
 
 /** Todo controle mostra o valor que vale: o escolhido, ou sem escolha o padrao do LARP (marcado com o
  *  ponto de "padrão") quando ele e um dos valores; senao uma escolha "Padrão" propria, que tira a linha. */
-function Control({ o, cur, auto = null, disabled, x, lang, onSet, onClear }: {
+function Control({ o, cur, auto = null, disabled, x, lang, onSet, onClear, na = [] }: {
   o: OptDef; cur: string | null; auto?: string | null; disabled: boolean; x: PageTxt; lang: Lang; onSet: (v: string) => void; onClear: () => void;
+  /** Valores que esta placa nao roda (DLSS fora da NVIDIA): marcados "nao disponivel nesta placa" e sem clique. */
+  na?: string[];
 }) {
   const r = o.rule ?? {};
   const vals = r.values ?? [];
@@ -1361,7 +1377,7 @@ function Control({ o, cur, auto = null, disabled, x, lang, onSet, onClear }: {
   // sem escolha, o valor que vale na abertura: o automatico (quando e um dos valores) antes do padrao do LARP
   const live = set ?? (auto !== null && (r.values ?? []).includes(auto) ? auto : null);
   // clicar no valor que ja vale (o escolhido, ou o automatico) nao grava: o automatico segue a placa/RAM
-  const pick = (v: string) => { if (v === DEF) onClear(); else if (v !== live) onSet(v); };
+  const pick = (v: string) => { if (na.includes(v)) return; if (v === DEF) onClear(); else if (v !== live) onSet(v); };
 
   // melhoria da 0.4.7: "padrao" (sem a variavel, ligado) e os valores com rotulo proprio; Desligado grava o
   // valor que o motor le como desligado (0, 127...), nunca tira a linha. Um valor gravado fora da lista
@@ -1417,7 +1433,7 @@ function Control({ o, cur, auto = null, disabled, x, lang, onSet, onClear }: {
     const known = set === null || vals.includes(set);
     const pills: PillOpt[] = [
       ...(dv === null ? [{ v: DEF, l: mip ? x.off : x.dflt, title: tpl(x.defTitle, { d: defTxt }) }] : []),
-      ...ordered.map((v) => ({ v, l: lab(v), d: v === dv })),
+      ...ordered.map((v) => ({ v, l: lab(v), d: v === dv, ...(na.includes(v) ? { dis: true, title: `${lab(v)}: ${x.b.nvidiaNa}` } : {}) })),
     ];
     // ate 5 escolhas curtas: pilulas (quebram em duas linhas se a coluna for estreita); senao a lista
     const chars = pills.reduce((n, p) => n + p.l.length, 0);
@@ -1427,7 +1443,7 @@ function Control({ o, cur, auto = null, disabled, x, lang, onSet, onClear }: {
     const res = o.id === "env:LARP_NATIVE_OUTPUT" || o.id === "env:LARP_NATIVE_SIZE";
     const items = vals.map((v) => ({
       id: v, label: res ? resName(v, x).n : lab(v),
-      meta: /^\d+x\d+$/.test(v) ? resName(v, x).d : v === dv ? x.defMark : undefined,
+      meta: na.includes(v) ? x.b.nvidiaNa : /^\d+x\d+$/.test(v) ? resName(v, x).d : v === dv ? x.defMark : undefined,
     }));
     const RAW = "\u0000cur";
     const list = [

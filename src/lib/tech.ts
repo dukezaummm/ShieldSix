@@ -136,8 +136,11 @@ export function profileShortName(p: Profile, names: Record<string, string>): str
 /** native: o executavel nao tem a tecnologia (so um executavel sem ela, nunca a build do ShieldSix);
  *  runtime: o executavel tem, falta o arquivo do fabricante que o ShieldSix baixa (pkgs). */
 export type BlockKind = "arc" | "native" | "runtime" | "missing" | "other";
-/** Pacote do ShieldSix (runtimes.rs PKGS) que traz o que falta para cada capacidade. */
-const CAP_PKG_BASE: Record<string, string> = { xess_sr: "xess", xefg_native: "xess", xess_runtime: "xess", mfg_unlocker: "mfg", streamline: "streamline" };
+/** Pacote do ShieldSix (runtimes.rs PKGS) que traz o que falta para cada capacidade. xemfg_unlocker e o
+ *  XeMFG que o MFG Unlocker externo (bin\mfg\MFGUnlocker.dll, pacote mfg) carrega: o desbloqueio embutido
+ *  das RTX 40/50 nao tem XeMFG, entao aqui o pacote mfg vale para qualquer placa. Sem ele o kit tambem nao
+ *  copia a dupla da Intel para bin\mfg\RTXMFG-XeSS (xess_runtime), e baixar so o xess nao resolvia nada. */
+const CAP_PKG_BASE: Record<string, string> = { xess_sr: "xess", xefg_native: "xess", xess_runtime: "xess", mfg_unlocker: "mfg", xemfg_unlocker: "mfg", streamline: "streamline" };
 /** Na pasta do ShieldSix o executavel sempre tem DLSS e FSR: a falta e o arquivo do fabricante (pacote).
  *  Fora dela pode ser o executavel que nao tem, e baixar nao resolve. */
 const CAP_PKG_DIST: Record<string, string> = { ...CAP_PKG_BASE, dlss: "dlss", fsr: "fsr" };
@@ -152,8 +155,8 @@ export function blockOf(p: Profile, k: KitStatus | null): { kind: BlockKind; mis
   // "native" so quando o proprio executavel nao carrega a DLL (o kit diz xess_sr_exe / xefg_exe false)
   const exeLacks = missing.some((r) => (r === "xess_sr" && caps.xess_sr_exe === false) || (r === "xefg_native" && caps.xefg_exe === false));
   if (exeLacks) return { kind: "native", missing, pkgs: none };
-  // o resto que um pacote do ShieldSix traz: o botao Baixar resolve (MFG Unlocker so faz sentido fora das RTX 40/50,
-  // que ja tem o desbloqueio embutido na build)
+  // o resto que um pacote do ShieldSix traz: o botao Baixar resolve (MFG Unlocker so pelo desbloqueio fora das RTX 40/50,
+  // que ja tem o embutido na build; o XeMFG do unlocker, xemfg_unlocker, pede o pacote mfg em qualquer placa)
   const pkgs = [...new Set(missing.filter((r) => CAP_PKG[r] && !(r === "mfg_unlocker" && caps.rtx40plus)).map((r) => CAP_PKG[r]))];
   if (pkgs.length && missing.every((r) => CAP_PKG[r])) return { kind: "runtime", missing, pkgs };
   if (missing.length) return { kind: "missing", missing, pkgs };

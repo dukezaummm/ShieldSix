@@ -15502,6 +15502,167 @@
 "access": "write"
 },
 {
+"id": "env:LARP_DLSS_INT8",
+"g": 1,
+"src": "env",
+"key": "LARP_DLSS_INT8",
+"env": "LARP_DLSS_INT8",
+"label": {
+"pt": "Aceleração DLSS INT8",
+"en": "DLSS INT8 acceleration"
+},
+"desc": {
+"pt": "Opção para GeForce RTX 20 e 30. Baixe o pacote DLSS INT8 em Atualizações antes de ligar. O modo Desempenho pode reduzir a qualidade da imagem.",
+"en": "For GeForce RTX 20 and 30. Download the DLSS INT8 package in Updates before turning it on. Performance mode can reduce image quality."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "segmented",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "NVIDIA RTX 20 e 30",
+"en": "NVIDIA RTX 20 and 30"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "o modo Desempenho pode reduzir a qualidade",
+"en": "Performance mode may reduce quality"
+},
+"performance": {
+"pt": "varia conforme a placa e a resolução",
+"en": "varies with the card and resolution"
+},
+"latency": {
+"pt": "depende da taxa de quadros",
+"en": "depends on the frame rate"
+}
+},
+"restart": true,
+"nvidia": true,
+"latency": true,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "main",
+"rule": {
+"values": [
+"auto-int8",
+"auto-perf"
+]
+},
+"store": "env",
+"pick": {
+"def": {
+"pt": "Desligado",
+"en": "Off"
+},
+"v": {
+"auto-int8": {
+"pt": "Qualidade",
+"en": "Quality"
+},
+"auto-perf": {
+"pt": "Desempenho",
+"en": "Performance"
+}
+}
+},
+"access": "write"
+},
+{
+"id": "env:LARP_FSR_VERSION",
+"g": 1,
+"src": "env",
+"key": "LARP_FSR_VERSION",
+"env": "LARP_FSR_VERSION",
+"label": {
+"pt": "Versão do FSR",
+"en": "FSR version"
+},
+"desc": {
+"pt": "Qual FSR a placa usa quando o upscaler é o FSR. Automático: o driver escolhe o melhor que a placa roda. FSR 4: imagem mais nítida onde o driver oferece (Radeon RX 9000 e drivers recentes); onde não há, volta para o automático. FSR 3.1: o de antes, para quem notar falhas na imagem com o FSR 4.",
+"en": "Which FSR the card uses when the upscaler is FSR. Automatic: the driver picks the best one the card runs. FSR 4: sharper picture where the driver offers it (Radeon RX 9000 and recent drivers); where it is missing, it falls back to automatic. FSR 3.1: the earlier one, for anyone who sees picture glitches with FSR 4."
+},
+"def": {
+"pt": "automático (o driver escolhe)",
+"en": "automatic (the driver picks)"
+},
+"ui": "segmented",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "AMD; FSR 4 onde o driver oferece (Radeon RX 9000 e drivers recentes)",
+"en": "AMD; FSR 4 where the driver offers it (Radeon RX 9000 and recent drivers)"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "FSR 4 mais nítido onde roda; 3.1 como antes",
+"en": "FSR 4 sharper where it runs; 3.1 as before"
+},
+"performance": {
+"pt": "FSR 4 custa um pouco mais que o 3.1",
+"en": "FSR 4 costs a little more than 3.1"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"amd": true,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "main",
+"rule": {
+"values": [
+"4",
+"3.1"
+]
+},
+"store": "env",
+"pick": {
+"def": {
+"pt": "Automático",
+"en": "Automatic"
+},
+"v": {
+"4": {
+"pt": "FSR 4",
+"en": "FSR 4"
+},
+"3.1": {
+"pt": "FSR 3.1",
+"en": "FSR 3.1"
+}
+}
+},
+"access": "write"
+},
+{
 "id": "env:LARP_DLSS_JITTER",
 "g": 11,
 "src": "env",
@@ -24951,8 +25112,8 @@
 "en": "Helps when the processor is the limit (busy city, fast car). If something flickers or freezes, turn it off."
 },
 "def": {
-"pt": "desligado",
-"en": "off"
+"pt": "ligado",
+"en": "on"
 },
 "ui": "select",
 "apply": {
@@ -24997,6 +25158,7 @@
 "section": "main",
 "rule": {
 "values": [
+"0",
 "1",
 "auto"
 ]
@@ -25004,13 +25166,17 @@
 "store": "env",
 "pick": {
 "def": {
-"pt": "Desligado (padrão)",
-"en": "Off (default)"
+"pt": "Ligado (padrão)",
+"en": "On (default)"
 },
 "v": {
+"0": {
+"pt": "Desligado",
+"en": "Off"
+},
 "1": {
-"pt": "Ligado",
-"en": "On"
+"pt": "Sempre",
+"en": "Always"
 },
 "auto": {
 "pt": "Automático",
@@ -26186,12 +26352,12 @@
 "en": "Opus decoder"
 },
 "desc": {
-"pt": "Qual decodificador toca o áudio Opus: pure (opus-pure, igual ao rc.4) ou lib (libopus 1.5.2).",
-"en": "Which decoder plays Opus audio: pure (opus-pure, same as rc.4) or lib (libopus 1.5.2)."
+"pt": "Qual decodificador toca o áudio Opus: lib (libopus 1.5.2, padrão) ou pure (opus-pure).",
+"en": "Which decoder plays Opus audio: lib (libopus 1.5.2, default) or pure (opus-pure)."
 },
 "def": {
-"pt": "pure",
-"en": "pure"
+"pt": "lib",
+"en": "lib"
 },
 "ui": "segmented",
 "apply": {
@@ -27360,12 +27526,12 @@
 "en": "zlib decompression"
 },
 "desc": {
-"pt": "Experimental: libdeflate 1.27 descompacta os fluxos zlib do DirectStorage no lugar do zlib-rs. Mesmos bytes.",
-"en": "Experimental: libdeflate 1.27 inflates the DirectStorage zlib streams instead of zlib-rs. Same bytes."
+"pt": "libdeflate 1.27 descompacta os fluxos zlib do DirectStorage (padrão); zlib volta ao zlib-rs. Mesmos bytes.",
+"en": "libdeflate 1.27 inflates the DirectStorage zlib streams (default); zlib goes back to zlib-rs. Same bytes."
 },
 "def": {
-"pt": "zlib-rs",
-"en": "zlib-rs"
+"pt": "libdeflate",
+"en": "libdeflate"
 },
 "ui": "select",
 "apply": {
@@ -27406,7 +27572,8 @@
 "section": "experimental",
 "rule": {
 "values": [
-"libdeflate"
+"libdeflate",
+"zlib"
 ]
 },
 "store": "env",

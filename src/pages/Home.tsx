@@ -18,6 +18,8 @@ import { MemoryLine } from "../components/MemoryLine";
 import { XessHomeLine } from "../components/XessRow";
 import { CaptureCard, CrashCard, NoticeCard } from "../components/CrashCard";
 import { ShaderPrepCard } from "../components/ShaderPrepCard";
+import { ShaderAsk, shaderAskOff } from "../components/ShaderAsk";
+import type { AutoPrepStatus } from "../api/types";
 import { CommunityBox } from "../components/Coffee";
 import { kitFilesChanged } from "../lib/kitEvents";
 
@@ -67,10 +69,20 @@ export function Home() {
   const fails = (kit?.checks ?? []).filter((c) => c.level === "fail");
   // o kit pede ATUALIZAR.bat (registro de build nativa que nao bate com o larp.exe, pasta movida)
   const needUpd = (kit?.checks ?? []).filter((c) => c.level !== "ok" && /ATUALIZAR\.bat|run update\b/i.test(c.text));
-  const onPlay = (noMods = false) => {
+  const goPlay = (noMods: boolean) => {
     setAskNoMods(noMods);
     if (fails.length > 0 || needUpd.length > 0) setAsk(true);
     else void play({ kind: "normal" }, noMods || undefined);
+  };
+  // shaders desta versao ainda nao preparados: pergunta antes (Preparar agora / Jogar assim mesmo);
+  // preparados, ou "Nao perguntar de novo", segue direto
+  const [prepAsk, setPrepAsk] = useState<{ st: AutoPrepStatus; noMods: boolean } | null>(null);
+  const onPlay = async (noMods = false) => {
+    if (!shaderAskOff()) {
+      const st = await api.autoprepStatus().catch(() => null);
+      if (st?.pending) { setPrepAsk({ st, noMods }); return; }
+    }
+    goPlay(noMods);
   };
   const runKitUpdate = async () => {
     setUpdBusy(true);
@@ -145,7 +157,7 @@ export function Home() {
             // primeira leitura do backend ainda nao chegou: nem JOGAR nem EM JOGO, so o estado neutro
             <div className="btn-wide prog indet" role="status"><span className="btn-wide-fill" aria-hidden /><span className="btn-wide-t">{t.home.loading}</span></div>
           ) : (
-            <button type="button" className="btn-wide" disabled={disabled} onClick={() => onPlay()}>
+            <button type="button" className="btn-wide" disabled={disabled} onClick={() => void onPlay()}>
               <span className="btn-wide-t">{t.home.play}</span>
             </button>
           )}
@@ -189,11 +201,15 @@ export function Home() {
         ))}
         {/* o jogo fechou com erro: cartao calmo (nada em saida limpa) */}
         <NoticeCard />
-        <CrashCard blocked={running || opening || disabled} onNoMods={() => onPlay(true)} />
+        <CrashCard blocked={running || opening || disabled} onNoMods={() => void onPlay(true)} />
         {/* programas de captura abertos no Jogar: so aviso, o jogo abre igual */}
         <CaptureCard />
         {/* versao nova do jogo: prepara os shaders em segundo plano (Jogar interrompe e ela recomeca depois) */}
         <ShaderPrepCard blocked={running || opening || disabled} />
+        {prepAsk && (
+          <ShaderAsk first={prepAsk.st} onClose={() => setPrepAsk(null)}
+            onPlay={() => { const nm = prepAsk.noMods; setPrepAsk(null); goPlay(nm); }} />
+        )}
         {/* PC Setup: "N para olhar" leva a pagina (nada quando esta tudo certo) */}
         {!running && <PcSetupLine />}
         {/* Runtimes: uma linha so quando falta um runtime obrigatorio (leva ao PC Setup) */}

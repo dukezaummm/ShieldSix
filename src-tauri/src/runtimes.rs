@@ -482,18 +482,29 @@ fn download(d: &Def, dest: &Path) -> Result<u64, String> {
 fn read_signature(file: &Path) -> Result<(String, String), String> {
     use std::os::windows::process::CommandExt;
     let ps = system32().join(r"WindowsPowerShell\v1.0\powershell.exe");
-    let script = "$s = Get-AuthenticodeSignature -LiteralPath $env:SHIELDSIX_RT_FILE; \
-        [Console]::Out.WriteLine([string]$s.Status); \
-        [Console]::Out.WriteLine([string]$s.SignerCertificate.Subject)";
+    // Use the Windows PowerShell module bundled with this executable, even
+    // when the launcher inherited another PowerShell version's module path.
+    let script = r#"
+        $ErrorActionPreference = "Stop"
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1')
+        $signature = Get-AuthenticodeSignature -LiteralPath $env:SHIELDSIX_RT_FILE
+        [Console]::Out.WriteLine([string]$signature.Status)
+        [Console]::Out.WriteLine([string]$signature.SignerCertificate.Subject)
+    "#;
     let out = std::process::Command::new(ps)
         .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script])
+        .env_remove("PSModulePath")
         .env("SHIELDSIX_RT_FILE", file)
         .creation_flags(crate::larp::CREATE_NO_WINDOW)
         .output()
         .map_err(|e| format!("PowerShell nao abriu: {e}"))?;
-    let mut text = String::new();
-    let _ = (&out.stdout[..]).read_to_string(&mut text);
-    Ok(parse_signature_output(&text))
+    if !out.status.success() {
+        return Err("PowerShell nao conseguiu ler a assinatura".into());
+    }
+    let text = std::str::from_utf8(&out.stdout)
+        .map_err(|_| "PowerShell retornou a assinatura em formato invalido".to_string())?;
+    Ok(parse_signature_output(text))
 }
 
 fn install_one(d: &'static Def, held: bool) -> Outcome {
@@ -656,6 +667,28 @@ pub const PKGS: &[Pkg] = &[
             mm("dlss\\nvngx_dlssg.dll", "", "8d59d49b36410dd6b62fef2503a5871d347415bd85d943fa0848563a95dd50c7", NV, "310.9.16.0"),
         ],
         compatibility: "larp.exe loads them from bin\\dlss (LARP_DLSS_PATH); DLSS runs on GeForce RTX only, DLSS frame generation of its own on RTX 40/50",
+    },
+    Pkg {
+        id: "dlss-int8",
+        title: "DLSS INT8 Accelerator 0.4.3-bugfix2",
+        publisher: "sdli1995",
+        required: false,
+        source: PkgSource::Archive {
+            url: "https://github.com/sdli1995/dlssg_for_sm86/releases/download/0.4.3-bugfix2/dlssg-release-0.4.3-bugfix2-x64.zip",
+            pin: Some("032735c063d372d52961ca4583d449fa2f800be74d5d6373da3ee9b574bc0860"),
+        },
+        members: &[
+            mm("dlss-int8\\dlssg_sm86.dll", "version.dll", "898190fe1521027cd6b3a2a881a2558a993be7dbf9c94ec90c6128e36f634a56", None, "0.4.3-bugfix2"),
+            mm("dlss-int8\\dlssg_sm86\\backend\\sm86_backend.dll", "dlssg_sm86/backend/sm86_backend.dll", "2e73ff16db16cf75bd9aecfdbe918520c112db4595572602bab0be311e472fdb", None, "0.4.3-bugfix2"),
+            mm("dlss-int8\\dlssg_sm86\\kernels\\fg_kernels.dll", "dlssg_sm86/kernels/fg_kernels.dll", "1b98a185873edefbfac0fbc2874b1da85289b84c963d340f87c7cc5e7eaff7b3", None, "0.4.3-bugfix2"),
+            mm("dlss-int8\\dlssg_sm86\\runtime\\nvngx_dlssg.dll", "dlssg_sm86/runtime/nvngx_dlssg.dll", "cadee1aa6db3907babdc3285da2aebc4553d92b89c38ba3eae8abd8bba1bea72", None, "0.4.3-bugfix2"),
+            mm("dlss-int8\\dlssg_sm86\\sr\\nvngx_dlss.dll", "dlssg_sm86/sr/nvngx_dlss.dll", "858ccff96360c3098db9264cd6f13d04a027e09b6ce7ad5bbc297570e824b4f2", None, "0.4.3-bugfix2"),
+            mm("dlss-int8\\dlssg_sm86\\sr\\sr_kernels.dll", "dlssg_sm86/sr/sr_kernels.dll", "da77fb2ee39137145545511b68a179c85942b32615ddc615dcc4807a9c48801c", None, "0.4.3-bugfix2"),
+            mm("dlss-int8\\dlssg_sm86\\rr\\nvngx_dlssd.dll", "dlssg_sm86/rr/nvngx_dlssd.dll", "8be37e0da7a04852a84e45315f7d231ca59a3c3c71f6b4ea9680e883966b3cbf", None, "0.4.3-bugfix2"),
+            mm("dlss-int8\\dlssg_sm86\\rr\\rr_kernels.dll", "dlssg_sm86/rr/rr_kernels.dll", "66450c1e516c8341323adb95eb4b872b8165ee6bec0edc0c7919368c94d4cc7a", None, "0.4.3-bugfix2"),
+            mm("dlss-int8\\THIRD_PARTY_NOTICES.txt", "THIRD_PARTY_NOTICES.txt", "4963071aad4988b4b2323a35eb36ae0fbb23faba3d50be03cf0d85313f5206b9", None, "0.4.3-bugfix2"),
+        ],
+        compatibility: "Optional DLSS acceleration for GeForce RTX 20 and 30. The package is loaded only when the player enables INT8.",
     },
     Pkg {
         id: "fsr",
@@ -1237,6 +1270,37 @@ mod tests {
     }
 
     #[test]
+    fn the_unlocker_xemfg_needs_the_mfg_package_not_only_xess() {
+        // RTX 40/50 without the external MFG Unlocker: profiles 5 and 6 miss xemfg_unlocker and
+        // xess_runtime. Intel XeSS already in bin\xess and staged in the kit.
+        let d = std::env::temp_dir().join(format!("shieldsix-xemfg-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let put = |rel: &str| {
+            let p = d.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, b"x").unwrap();
+        };
+        put("bin/xess/libxess_fg.dll");
+        put("bin/xess/libxell.dll");
+        put("DUKE-LARP-XESS/XeSS/libxess_fg.dll");
+        put("DUKE-LARP-XESS/XeLL/libxell.dll");
+        let o = |id: &str, code: &'static str| outcome(id, true, code, None, false);
+        // the bug: Baixar asked only for xess, which was already there (ok, "already"); without the
+        // unlocker the kit never copies the pair to bin\mfg\RTXMFG-XeSS, and nothing changes
+        assert!(!intel_pair_missing(&d));
+        assert!(!reregister_kit(&[o("xess", "already")], intel_pair_missing(&d)));
+        // the fix: Baixar asks for mfg too; once MFGUnlocker.dll went in, the kit registers again
+        // (duke install copies the pair beside the unlocker) and xemfg_unlocker + xess_runtime hold
+        put("bin/mfg/MFGUnlocker.dll");
+        assert!(pkg("mfg").is_some_and(|p| p.members.iter().any(|m| m.dest == "mfg\\MFGUnlocker.dll")));
+        assert!(intel_pair_missing(&d));
+        assert!(reregister_kit(&[o("mfg", "done"), o("xess", "already")], intel_pair_missing(&d)));
+        // mfg already there from an earlier click, pair still missing: registers again as well
+        assert!(reregister_kit(&[o("mfg", "already"), o("xess", "already")], intel_pair_missing(&d)));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
     fn versions_parse_and_compare() {
         assert_eq!(parse_version("v14.51.36247.00"), Some(vec![14, 51, 36247, 0]));
         assert_eq!(parse_version("10.0.26100.1 (WinBuild.160101.0800)"), Some(vec![10, 0, 26100, 1]));
@@ -1577,6 +1641,17 @@ mod tests {
         assert!(!pkg_host("evil.com") && !pkg_host("github.com.evil.com") && pkg_host("objects.githubusercontent.com"));
         assert!(signer_ok("Valid", "CN=NVIDIA Corporation, OU=x, O=NVIDIA Corporation, C=US", "NVIDIA Corporation"));
         assert!(!signer_ok("HashMismatch", "CN=NVIDIA Corporation, O=NVIDIA Corporation", "NVIDIA Corporation"));
+    }
+
+    #[test]
+    fn dlss_int8_is_opt_in_and_keeps_its_proxy_private() {
+        let package = pkg("dlss-int8").unwrap();
+        assert!(!package.required);
+        assert!(matches!(package.source, PkgSource::Archive { pin: Some(_), .. }));
+        assert!(package.members.iter().all(|member| member.dest.starts_with("dlss-int8\\")));
+        assert!(package.members.iter().any(|member| {
+            member.in_archive == "version.dll" && member.dest == "dlss-int8\\dlssg_sm86.dll"
+        }));
     }
 
     #[test]

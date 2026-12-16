@@ -2280,7 +2280,11 @@ mod tests {
         // variables, 3 F10 picture rows) + 14 switches of the 0.4.7 improvements (13 new start variables
         // and the fast shader math) + 3 of the joined barriers and depth copies, gated by build as well
         // + LARP_DEFER_LISTS (0.4.8) + the F10 row antilag2 (AMD Anti-Lag 2, stage U)
-        assert_eq!(natives.len(), 124, "{natives:?}");
+        // 0.5.0 adds FSR_VERSION and DLSS_INT8 on stage U.
+        assert_eq!(natives.len(), 126, "{natives:?}");
+        for id in ["env:LARP_FSR_VERSION", "env:LARP_DLSS_INT8"] {
+            assert!(natives.contains(&id), "{id}");
+        }
         let mut ctx = fake("native", true);
         let d = tmp("native-dir");
         let p = d.to_string_lossy().into_owned();
@@ -2319,9 +2323,9 @@ mod tests {
     #[test]
     fn options_gated_by_build_need_that_build() {
         let gated: Vec<(&str, Vec<&str>)> = all().iter().filter(|o| !o.builds.is_empty()).map(|o| (o.id.as_str(), o.builds.iter().map(String::as_str).collect())).collect();
-        assert_eq!(gated.len(), 129, "{gated:?}"); // + 5 of lot B5, + 11 of lots B5T/B5R/J2, + 17 of the 0.4.7 improvements, + LARP_DEFER_LISTS (0.4.8), + antilag2 (stage U)
+        assert_eq!(gated.len(), 131, "{gated:?}"); // + 5 of lot B5, + 11 of lots B5T/B5R/J2, + 17 of the 0.4.7 improvements, + LARP_DEFER_LISTS (0.4.8), + antilag2 (stage U)
         // the final stage U: world and density rows, ray tracing off, preload_threads and the wheel
-        for id in ["settings:draw_scale", "settings:crowd_density", "settings:traffic_density", "settings:preload_threads", "controls:wheel_radial_panels", "env:LARP_RT"] {
+        for id in ["settings:draw_scale", "settings:crowd_density", "settings:traffic_density", "settings:preload_threads", "controls:wheel_radial_panels", "env:LARP_RT", "env:LARP_FSR_VERSION", "env:LARP_DLSS_INT8"] {
             assert_eq!(find(id).map(|o| o.builds.clone()), Some(vec!["U".to_string()]), "{id}");
         }
         // rc.4 rows the catalog of 1.3.0 did not have: field of view, vignette, film grain, memory switches
@@ -2339,9 +2343,9 @@ mod tests {
         for id in ["env:LARP_ALIAS_INIT", "env:LARP_PIPELINE_BANNER", "env:LARP_IN_WORLD_PIPELINE_WORKERS", "env:LARP_MIP_BIAS"] {
             assert_eq!(find(id).map(|o| o.builds.clone()), Some(vec!["U".to_string()]), "{id}");
         }
-        // 0.4.8: deferred lists, off without the line, 1 or auto, in the normal section (not the 0.4.7 improvements)
+        // 0.5.0: deferred lists, on without the line (as VODKA), 0, 1 or auto, in the normal section (not the 0.4.7 improvements)
         let defer = find("env:LARP_DEFER_LISTS").unwrap();
-        assert_eq!((defer.builds.clone(), defer.access.as_str(), defer.rule.as_ref().unwrap().values.clone()), (vec!["U".to_string()], "write", vec!["1".to_string(), "auto".to_string()]));
+        assert_eq!((defer.builds.clone(), defer.access.as_str(), defer.rule.as_ref().unwrap().values.clone()), (vec!["U".to_string()], "write", vec!["0".to_string(), "1".to_string(), "auto".to_string()]));
         let ui: Value = serde_json::from_str(UI).unwrap();
         let row = ui["options"].as_array().unwrap().iter().find(|o| o["id"] == "env:LARP_DEFER_LISTS").unwrap().clone();
         assert_eq!((row["section"].as_str(), row["store"].as_str()), (Some("main"), Some("env")));

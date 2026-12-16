@@ -236,6 +236,8 @@ pub const PROFILE_TECH: &[(&str, &str, Option<&str>, &[&str])] = &[
     ("5-xess-fg", "dlss", Some("xess"), &["dlss_sr", "xess_fg"]),
     ("8-dlss-xefg-nativo", "dlss", Some("xess"), &["dlss_sr", "xess_fg"]),
     ("10-dlss-fg-nativo", "dlss", Some("dlss"), &["dlss_sr", "dlss_fg"]),
+    // FSR faz a imagem e o XeSS-FG nativo gera os quadros (com XeLL): o 8 sem a parte da NVIDIA
+    ("11-fsr-xefg-nativo", "fsr", Some("xess"), &["xess_fg"]),
     ("2-dlss-fg", "dlss", Some("dlss"), &["dlss_sr", "dlss_fg"]),
     ("1-sem-fg", "dlss", None, &["dlss_sr"]),
     ("4-fsr-fg", "fsr", Some("fsr"), &[]),
@@ -355,7 +357,8 @@ pub fn recommend(f: &HwFacts, rebar: Option<bool>) -> HwRec {
             "amd" => "amd",
             _ => "intel",
         });
-        &["4-fsr-fg", "0-fsr-sem-fg"]
+        // the kit's own pick stays first (4-fsr-fg); FSR with the native XeSS-FG next, where the card runs it
+        &["4-fsr-fg", "11-fsr-xefg-nativo", "0-fsr-sem-fg"]
     };
     let fg_room = !f.integrated && vram >= FG_MIN_VRAM_MB;
     if !fg_room && !nothing {
@@ -707,11 +710,11 @@ mod tests {
         // Series X between 11 and 15 GB only with Resizable BAR seen on and 32 GB
         assert_eq!(recommend(&HwFacts { ram_gb: 32.0, ..f.clone() }, Some(true)).console, "series-x");
         assert_eq!(recommend(&HwFacts { ram_gb: 32.0, ..f.clone() }, None).console, "series-s");
-        // RX 6600 8 GB: FSR only, no NVIDIA heap
+        // RX 6600 8 GB: FSR (the kit's pick first, then FSR with the native XeSS-FG), no NVIDIA heap
         let f = gpu("amd", "AMD Radeon RX 6600", 8, false);
         let r = recommend(&f, None);
         sound(&f, &r);
-        assert_eq!(r.profiles, ["4-fsr-fg", "0-fsr-sem-fg"]);
+        assert_eq!(r.profiles, ["4-fsr-fg", "11-fsr-xefg-nativo", "0-fsr-sem-fg"]);
         assert_eq!((r.upscaler, r.frame_gen, r.quality, r.stream_budget, r.heap_mb), (Some("fsr"), Some("fsr"), Some("balanced"), "default", None));
         assert!(!r.why.contains(&"amd_stream"));
         // AMD with 12 GB or more: stream budget 3000 (the engine's advice for menus that close on those

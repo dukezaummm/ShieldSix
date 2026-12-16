@@ -82,6 +82,9 @@ export function mockOptionsStatus(): OptionsStatus {
     values, env_active: Object.entries(env).map(([k, v]) => `${k}=${v}`), notes,
     tuned: Object.fromEntries(Object.entries(tunedRows).filter(([id, v]) => ini[id] === v)),
     backups_dir: "C:\\Users\\voce\\AppData\\Local\\ShieldSix\\larp-opcoes\\backups",
+    // a marca da placa como o resto do mock (?mock=amd / igpu); ?mock=opts-u: a build do ShieldSix 0.4.x (etapa U)
+    gpu_vendor: flag("amd") ? "amd" : flag("igpu") ? "intel" : "nvidia",
+    ...(flag("opts-u") ? { builds: ["U"] } : {}),
   };
 }
 

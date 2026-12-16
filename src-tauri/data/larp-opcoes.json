@@ -9127,6 +9127,90 @@
    "build": "1.3.0 oficial"
   },
   {
+   "id": "env:LARP_DLSS_INT8",
+   "group": "Upscaling e geração de quadros",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_DLSS_INT8",
+   "env": "LARP_DLSS_INT8",
+   "cli": null,
+   "type": "enum",
+   "values": [
+    "auto-int8",
+    "auto-perf"
+   ],
+   "default": "desligado",
+   "description": "Aceleração opcional para RTX 20 e 30. Requer o pacote DLSS INT8.",
+   "read_at": "crates/larp-gpu/src/dlss_int8.rs",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "NVIDIA RTX 20 e 30",
+   "impact": {
+    "quality": "modo desempenho pode reduzir a qualidade",
+    "performance": "varia conforme a placa e a resolução",
+    "latency": "depende da taxa de quadros"
+   },
+   "risk": "opcional; desligado por padrão",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "segmented",
+   "owner": "free",
+   "current": "desligado",
+   "build": "etapa U",
+   "builds": [
+    "U"
+   ],
+   "native_only": true,
+   "native_reason": "requer a build do ShieldSix"
+  },
+  {
+   "id": "env:LARP_FSR_VERSION",
+   "group": "Upscaling e geração de quadros",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_FSR_VERSION",
+   "env": "LARP_FSR_VERSION",
+   "cli": null,
+   "type": "enum",
+   "values": [
+    "4",
+    "3.1"
+   ],
+   "default": "auto (o runtime escolhe)",
+   "description": "Qual upscaler do FidelityFX o FSR usa: o mais novo oferecido com essa versao (4 = FSR 4, 3.1 = FSR 3.1) no lugar da escolha do runtime. Uma versao que o runtime nao oferece e anotada no log e o runtime escolhe; um upscaler fixado que recusa o contexto e refeito sem a fixacao.",
+   "read_at": "crates/larp-gpu/src/fsr.rs:370-395 (lane-U, fsr_version_override)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "AMD; build nativa etapa U (FSR 4 so em RDNA4)",
+   "impact": {
+    "quality": "FSR 4 mais nitido onde roda; 3.1 como antes",
+    "performance": "FSR 4 custa um pouco mais que o 3.1",
+    "latency": "nenhum"
+   },
+   "risk": "baixo: versao nao oferecida volta para a escolha automatica",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "segmented",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U 0.4.9 (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
+  },
+  {
    "id": "env:LARP_DLSS_JITTER",
    "group": "Diagnóstico/Desenvolvedor",
    "source": "env",
@@ -16136,12 +16220,13 @@
    "cli": null,
    "type": "enum",
    "values": [
+    "0",
     "1",
     "auto"
    ],
-   "default": "desligado",
-   "description": "Listas de comandos adiadas: gravadas pelo titulo e traduzidas por threads proprias (1 = sempre, auto = a camada decide se as threads proprias traduzem). Desligado por padrao.",
-   "read_at": "crates/larp-gpu/src/list/thin.rs:87-110 e list/thin/adapt.rs (lane-U 3e7b51c6; 1 | auto; outro valor = desligado)",
+   "default": "ligado",
+   "description": "Listas de comandos adiadas: gravadas pelo titulo e traduzidas por threads proprias (0 = desliga, 1 = sempre, auto = a camada decide se as threads proprias traduzem). Ligado por padrao.",
+   "read_at": "crates/larp-gpu/src/list/thin.rs:92-102 e list/thin/adapt.rs (lane-U 0.5.0; 0 | off desliga; auto; sem valor ou outro = ligado)",
    "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
    "apply": "proxima abertura",
    "gpu": "qualquer; build nativa etapa U",
@@ -16935,8 +17020,8 @@
     "pure",
     "lib"
    ],
-   "default": "pure",
-   "description": "Decodificador Opus: pure (opus-pure, = rc.4) ou lib (libopus 1.5.2) (V14-01).",
+   "default": "lib",
+   "description": "Decodificador Opus: lib (libopus 1.5.2, padrao) ou pure (opus-pure) (V14-01).",
    "read_at": "crates/larp-hle/src/modules/apu.rs:604 (mega da9942c; etapa Z: DUKE-LARP-XESS/Fonte/etapa-Z-v1.3.1/BUILD-NATIVA.json switches)",
    "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
    "apply": "proxima abertura",
@@ -17712,10 +17797,11 @@
    "cli": null,
    "type": "enum",
    "values": [
-    "libdeflate"
+    "libdeflate",
+    "zlib"
    ],
-   "default": "zlib-rs",
-   "description": "Descompressao zlib do DirectStorage por libdeflate 1.27; mesmos bytes (V11-11).",
+   "default": "libdeflate",
+   "description": "Descompressao zlib do DirectStorage por libdeflate 1.27 (padrao); zlib volta ao zlib-rs; mesmos bytes (V11-11).",
    "read_at": "crates/larp-hle/src/modules/dstorage.rs:1448 (mega da9942c; etapa Z: DUKE-LARP-XESS/Fonte/etapa-Z-v1.3.1/BUILD-NATIVA.json switches)",
    "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
    "apply": "proxima abertura",

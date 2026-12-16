@@ -539,10 +539,10 @@ fn log_all(larp: &Larp, started: DateTime<Utc>) -> Option<String> {
     Some(String::from_utf8_lossy(&buf).into_owned())
 }
 
-/// The exit code as the screen reads it: NTSTATUS-like codes in hex (`0xc0000005`), others in decimal.
+/// The exit code as the screen reads it: HRESULT/NTSTATUS codes in hex (`0x887a0005`), others in decimal.
 pub fn exit_text(code: i32) -> String {
     let u = code as u32;
-    if u >= 0xC000_0000 || u == 0x8000_0003 {
+    if u >= 0x8000_0000 {
         format!("{u:#010x}")
     } else {
         code.to_string()
@@ -924,6 +924,8 @@ D3D12 device lost (0x887a0005)\n  title said: bye\n";
         assert_eq!(judge(Some(&r), Some(0), false), Some("crash"));
         assert_eq!(judge(None, Some(0), true), Some("headless"));
         assert_eq!(exit_text(-1_073_741_819), "0xc0000005");
+        assert_eq!(exit_text(0x887A_0005_u32 as i32), "0x887a0005");
+        assert_eq!(exit_text(0x887A_0006_u32 as i32), "0x887a0006");
         assert_eq!(exit_text(1), "1");
     }
 
@@ -961,6 +963,14 @@ D3D12 device lost (0x887a0005)\n  title said: bye\n";
         let b2 = write_in(&dir, &clean, started, Some(3), false, None, None, None).unwrap();
         assert_eq!((b2.kind.as_str(), b2.code, b2.exit_code), ("exit", None, Some(3)));
         assert_ne!(b.id, b2.id);
+        for (code, text) in [
+            (0x887A_0005_u32 as i32, "0x887a0005"),
+            (0x887A_0006_u32 as i32, "0x887a0006"),
+        ] {
+            let brief = write_in(&dir, &clean, started, Some(code), false, None, None, None).unwrap();
+            assert_eq!(brief.code.as_deref(), Some(text));
+            assert_eq!(brief.exit_code, Some(code));
+        }
     }
 
     #[test]

@@ -4,7 +4,7 @@ import { api, STREAM_BUDGETS, type KitStatus, type StreamBudget } from "../api";
 import { tpl, useI18n } from "../i18n";
 import { outcomeOf, resultToast } from "../lib/result";
 import { useStore } from "../state/store";
-import { streamRec } from "../lib/recommend";
+import { amdTight, streamAbove3000, streamRec } from "../lib/recommend";
 import { recText } from "../lib/recText";
 import { Modal } from "./Modal";
 import { RecBadge } from "./RecBadge";
@@ -63,6 +63,8 @@ export function StreamBudgetPane({ kit, locked }: { kit: KitStatus | null; locke
     : sb.effective_source === "auto" ? tpl(s.nowAuto, { mb: sb.effective_mb ?? "?" })
     : tpl(s.nowTitle, { own, console: consoleName });
   const gb = sb?.vram_mb ? Math.round(sb.vram_mb / 1024) : null;
+  // Radeon de ate 12 GB aberta como Series X com mais de 3000 MB: a memoria de video enche (relato de campo)
+  const amdX = !!sb && !firstRun && sb.console === "series-x" && amdTight(kit, info) && streamAbove3000(kit);
   // dica curta na mesma linha do estado (inteira no title)
   const hint = !sb || firstRun ? null
     : [rec.v && gb ? tpl(s.recHint, { gb, v: label(rec.v) }) : null, sb.chosen_by_kit ? s.chosen : null].filter(Boolean).join(" ") || null;
@@ -89,6 +91,12 @@ export function StreamBudgetPane({ kit, locked }: { kit: KitStatus | null; locke
                 onChange={(v) => { if (!disabled && v !== sb?.current) setAsk(v); }}
               />
             </div>
+            {amdX && (
+              <p className="warn small tset-w">
+                <TriangleAlert size={12} aria-hidden /> {tpl(s.amdX, { gb: gb ?? 12 })}{" "}
+                <button type="button" className="btn sub sm" disabled={disabled} onClick={() => setAsk("3000")}>{s.amdXUse}</button>
+              </p>
+            )}
             {state && (
               <p className={`tset-s ${sb?.effective_source === "asked" && !firstRun ? "tw-on" : "muted"}`} role="status" title={[state, hint].filter(Boolean).join(" ")}>
                 {sb?.effective_source === "asked" && !firstRun && <Check size={12} aria-hidden />}{state}{hint && <span className="tset-x"> {hint}</span>}

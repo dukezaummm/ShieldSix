@@ -625,7 +625,7 @@ const handlers: Handlers = {
     const i = info();
     const vram = amd ? 16368 : i.vram_mb ?? 0;
     const rtx = !amd && /RTX/i.test(i.gpu);
-    const profiles = amd ? ["4-fsr-fg", "0-fsr-sem-fg"] : rtx ? ["7-intel-nativo", "5-xess-fg", "8-dlss-xefg-nativo", ...(r40 ? ["2-dlss-fg"] : []), "1-sem-fg", "4-fsr-fg", "0-fsr-sem-fg"] : ["4-fsr-fg", "0-fsr-sem-fg"];
+    const profiles = amd ? ["4-fsr-fg", "11-fsr-xefg-nativo", "0-fsr-sem-fg"] : rtx ? ["7-intel-nativo", "5-xess-fg", "8-dlss-xefg-nativo", ...(r40 ? ["2-dlss-fg"] : []), "1-sem-fg", "4-fsr-fg", "0-fsr-sem-fg"] : ["4-fsr-fg", "0-fsr-sem-fg"];
     return {
       profiles, upscaler: amd ? "fsr" as const : rtx ? "xess" as const : "fsr" as const, frame_gen: amd ? "fsr" as const : rtx ? "xess" as const : "fsr" as const,
       quality: vram >= 10240 ? "quality" as const : vram >= 6144 ? "balanced" as const : "performance" as const,
@@ -1177,6 +1177,7 @@ const handlers: Handlers = {
       row("agility", "Direct3D 12 Agility SDK 1.620.2", "Microsoft", true), row("dlss", "NVIDIA DLSS 310.9.16", "NVIDIA", true),
       row("fsr", "AMD FidelityFX 2.4.0", "AMD", true), row("xess", "Intel XeSS 3.0.2 (XeSS-SR, XeSS-FG, XeLL)", "Intel", true),
       row("streamline", "NVIDIA Streamline 2.14.16", "NVIDIA", false), row("mfg", "Universal MFG-Unlocker 1.7.3", "dashdogy/MFG-Unlocker (third party)", false),
+      row("dlss-int8", "DLSS INT8 Accelerator 0.4.3-bugfix2", "sdli1995", false),
       row("sdl", "SDL3 3.4.22", "libsdl-org", false),
     ];
   },

@@ -114,13 +114,18 @@ if ($SkipBuild) {
   $env:LARP_BUILD = $buildId
   $env:LARP_COMMIT = $commit.Substring(0, 12)
   Write-Host "cargo build --release -p larp --locked (LARP_BUILD=$buildId, LARP_COMMIT=$($env:LARP_COMMIT))..."
+  $previousIcon = $env:SHIELDSIX_WINDOW_ICON
+  $env:SHIELDSIX_WINDOW_ICON = Join-Path $PSScriptRoot '..\src-tauri\icons\icon.ico'
   Push-Location $Src
   try {
     $ErrorActionPreference = 'Continue'
     & cargo build --release -p larp --locked
     $code = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
-  } finally { Pop-Location }
+  } finally {
+    Pop-Location
+    $env:SHIELDSIX_WINDOW_ICON = $previousIcon
+  }
   if ($code -ne 0) { throw "cargo build failed ($code)." }
   $exeSrc = Join-Path $Target 'release\larp.exe'
   foreach ($c in @((Join-Path $Target 'release\shader-replace'), (Join-Path $Target 'shader-replace'))) {

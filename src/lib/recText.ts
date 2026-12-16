@@ -10,6 +10,8 @@ export type RecTxt = {
     profRtx: string; profRtxOffer: string; profOther: string; profIgpu: string; profKit: string;
     consoleS: string; consoleX: string;
     streamDefault: string; stream3000: string; stream2500: string; stream2000: string; streamUnknown: string;
+    /** Radeon de ate 12 GB aberta como Series X: 3000 MB. */
+    streamAmdX: string;
     heap1024: string; heap2048: string;
   };
   x: {
@@ -52,6 +54,7 @@ const PT: RecTxt = {
     stream2500: "8 GB: o número do README oficial para placas de 8 a 12 GB.",
     stream2000: "abaixo de 8 GB: a menor escolha (um terço da memória da placa).",
     streamUnknown: "memória da placa não lida: fica o padrão do jogo.",
+    streamAmdX: "Radeon de até 12 GB aberta como Series X: o jogo reserva 6236 MB para texturas, a memória de vídeo enche, os menus e o mapa fecham sozinhos e os quadros despencam. Com 3000 MB isso não acontece.",
     heap1024: "abaixo de 11 GB o README oficial pede 1024 MB.",
     heap2048: "o padrão do README oficial (2048 MB).",
   },
@@ -142,6 +145,7 @@ const EN: RecTxt = {
     stream2500: "8 GB: the official README figure for 8 to 12 GB cards.",
     stream2000: "under 8 GB: the lowest choice (a third of the card's memory).",
     streamUnknown: "card memory not read: the game's own stays.",
+    streamAmdX: "Radeon with up to 12 GB started as Series X: the game reserves 6236 MB for textures, video memory fills up, menus and the map close by themselves and the frame rate collapses. With 3000 MB this does not happen.",
     heap1024: "under 11 GB the official README asks for 1024 MB.",
     heap2048: "the official README default (2048 MB).",
   },

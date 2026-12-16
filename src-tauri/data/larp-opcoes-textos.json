@@ -2042,6 +2042,22 @@
    "default_pt": "do título",
    "default_en": "from the title"
   },
+  "env:LARP_DLSS_INT8": {
+   "label_pt": "Aceleração DLSS INT8",
+   "label_en": "DLSS INT8 acceleration",
+   "desc_pt": "Opção para GeForce RTX 20 e 30. Baixe o pacote DLSS INT8 em Atualizações antes de ligar. O modo Desempenho pode reduzir a qualidade da imagem.",
+   "desc_en": "For GeForce RTX 20 and 30. Download the DLSS INT8 package in Updates before turning it on. Performance mode can reduce image quality.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_FSR_VERSION": {
+   "label_pt": "Versão do FSR",
+   "label_en": "FSR version",
+   "desc_pt": "Qual FSR a placa usa quando o upscaler é o FSR. Automático: o driver escolhe o melhor que a placa roda. FSR 4: imagem mais nítida onde o driver oferece (Radeon RX 9000 e drivers recentes); onde não há, volta para o automático. FSR 3.1: o de antes, para quem notar falhas na imagem com o FSR 4.",
+   "desc_en": "Which FSR the card uses when the upscaler is FSR. Automatic: the driver picks the best one the card runs. FSR 4: sharper picture where the driver offers it (Radeon RX 9000 and recent drivers); where it is missing, it falls back to automatic. FSR 3.1: the earlier one, for anyone who sees picture glitches with FSR 4.",
+   "default_pt": "automático (o driver escolhe)",
+   "default_en": "automatic (the driver picks)"
+  },
   "env:LARP_DLSS_JITTER": {
    "label_pt": "Inverter jitter do DLSS",
    "label_en": "Invert DLSS jitter",
@@ -3663,10 +3679,10 @@
   "env:LARP_OPUS": {
    "label_pt": "Decodificador Opus",
    "label_en": "Opus decoder",
-   "desc_pt": "Qual decodificador toca o áudio Opus: pure (opus-pure, igual ao rc.4) ou lib (libopus 1.5.2).",
-   "desc_en": "Which decoder plays Opus audio: pure (opus-pure, same as rc.4) or lib (libopus 1.5.2).",
-   "default_pt": "pure",
-   "default_en": "pure"
+   "desc_pt": "Qual decodificador toca o áudio Opus: lib (libopus 1.5.2, padrão) ou pure (opus-pure).",
+   "desc_en": "Which decoder plays Opus audio: lib (libopus 1.5.2, default) or pure (opus-pure).",
+   "default_pt": "lib",
+   "default_en": "lib"
   },
   "env:LARP_CAPTURE_SCENE": {
    "label_pt": "F7 sem interface",
@@ -3799,10 +3815,10 @@
   "env:LARP_INFLATE": {
    "label_pt": "Descompressão zlib",
    "label_en": "zlib decompression",
-   "desc_pt": "Experimental: libdeflate 1.27 descompacta os fluxos zlib do DirectStorage no lugar do zlib-rs. Mesmos bytes.",
-   "desc_en": "Experimental: libdeflate 1.27 inflates the DirectStorage zlib streams instead of zlib-rs. Same bytes.",
-   "default_pt": "zlib-rs",
-   "default_en": "zlib-rs"
+   "desc_pt": "libdeflate 1.27 descompacta os fluxos zlib do DirectStorage (padrão); zlib volta ao zlib-rs. Mesmos bytes.",
+   "desc_en": "libdeflate 1.27 inflates the DirectStorage zlib streams (default); zlib goes back to zlib-rs. Same bytes.",
+   "default_pt": "libdeflate",
+   "default_en": "libdeflate"
   },
   "env:LARP_TEXHEAP_SIZED": {
    "label_pt": "Heaps de textura por tamanho",
@@ -4451,13 +4467,18 @@
    "label_en": "Split the drawing work across cores",
    "desc_pt": "Ajuda quando o processador é o limite (cidade cheia, carro rápido). Se algo piscar ou travar, desligue.",
    "desc_en": "Helps when the processor is the limit (busy city, fast car). If something flickers or freezes, turn it off.",
-   "default_pt": "desligado",
-   "default_en": "off",
+   "default_pt": "ligado",
+   "default_en": "on",
    "risk_pt": "Se algo piscar ou travar, desligue.",
    "risk_en": "If something flickers or freezes, turn it off."
   }
  },
  "shared": {
+  "modo desempenho pode reduzir a qualidade": {"pt": "o modo Desempenho pode reduzir a qualidade", "en": "Performance mode may reduce quality"},
+  "varia conforme a placa e a resolução": {"pt": "varia conforme a placa e a resolução", "en": "varies with the card and resolution"},
+  "depende da taxa de quadros": {"pt": "depende da taxa de quadros", "en": "depends on the frame rate"},
+  "opcional; desligado por padrão": {"pt": "opcional, desligado por padrão", "en": "optional, off by default"},
+  "NVIDIA RTX 20 e 30": {"pt": "NVIDIA RTX 20 e 30", "en": "NVIDIA RTX 20 and 30"},
   "ao vivo": {
    "pt": "ao vivo",
    "en": "live"
@@ -5881,6 +5902,22 @@
   "ajuda quando o processador e o limite (cidade cheia, carro rapido)": {
    "pt": "ajuda quando o processador é o limite (cidade cheia, carro rápido)",
    "en": "helps when the processor is the limit (busy city, fast car)"
+  },
+  "AMD; build nativa etapa U (FSR 4 so em RDNA4)": {
+   "pt": "AMD; FSR 4 onde o driver oferece (Radeon RX 9000 e drivers recentes)",
+   "en": "AMD; FSR 4 where the driver offers it (Radeon RX 9000 and recent drivers)"
+  },
+  "FSR 4 mais nitido onde roda; 3.1 como antes": {
+   "pt": "FSR 4 mais nítido onde roda; 3.1 como antes",
+   "en": "FSR 4 sharper where it runs; 3.1 as before"
+  },
+  "FSR 4 custa um pouco mais que o 3.1": {
+   "pt": "FSR 4 custa um pouco mais que o 3.1",
+   "en": "FSR 4 costs a little more than 3.1"
+  },
+  "baixo: versao nao oferecida volta para a escolha automatica": {
+   "pt": "baixo: uma versão que a placa não tem volta para o automático",
+   "en": "low: a version the card lacks falls back to automatic"
   }
  }
 }

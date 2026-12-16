@@ -29,8 +29,7 @@ export function usePkgDownload(pkgs: { items: PkgItem[] | null; load: () => Prom
   const { track, refreshKit, refreshProfiles, info } = useStore();
   const [rt, setRt] = useState<Record<string, PkgRowState>>({});
   const [busy, setBusy] = useState(false);
-  const downloadMissing = async () => {
-    const todo = pkgMissing(pkgs.items).map((i) => i.id);
+  const downloadPackages = async (todo: string[]) => {
     if (!todo.length) return;
     setBusy(true);
     setRt(Object.fromEntries(todo.map((x) => [x, { phase: "wait" } as PkgRowState])));
@@ -60,7 +59,8 @@ export function usePkgDownload(pkgs: { items: PkgItem[] | null; load: () => Prom
     }
   };
   const failed = Object.values(rt).some((x) => x.phase === "fail");
-  return { rt, busy, failed, downloadMissing };
+  const downloadMissing = () => downloadPackages(pkgMissing(pkgs.items).map((i) => i.id));
+  return { rt, busy, failed, downloadMissing, downloadPackages };
 }
 
 /** O motivo de uma falha de download em texto de gente (nunca o erro cru do backend). */
@@ -111,7 +111,16 @@ export function PkgList({ pkgs }: { pkgs: { items: PkgItem[] | null; load: () =>
         {items.map((i) => {
           const b = badgeOf(i, dl.rt[i.id]);
           const sub = b.why ?? `${i.publisher}${i.required ? "" : ` · ${o.rtOptional}`}`;
-          return <ListRow key={i.id} name={i.title} sub={sub} badge={b.text} kind={b.kind} pct={b.pct} />;
+          return (
+            <ListRow key={i.id} name={i.title} sub={sub} badge={b.text} kind={b.kind} pct={b.pct}>
+              {i.id === "dlss-int8" && i.status === "missing" && (
+                <button type="button" className="btn sub sm" disabled={dl.busy || kitBusy || game.running}
+                  onClick={() => void dl.downloadPackages([i.id])}>
+                  <Download size={14} aria-hidden />{t.tech.pkgGet}
+                </button>
+              )}
+            </ListRow>
+          );
         })}
       </div>
       {missing.length > 0 && (
