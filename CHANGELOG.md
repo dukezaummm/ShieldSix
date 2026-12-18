@@ -3,6 +3,12 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem
 [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.6.1] - 2026-12-18
+
+### Jogo mais liso
+
+- O jogo fica mais liso: o processador dá prioridade ao jogo quando ele começa a esperar. Já vem ligado para todo mundo.
+
 ## [0.6.0] - 2026-12-18
 
 A primeira abertura depois de atualizar demora mais na tela de carregamento: os gráficos são preparados de novo uma vez, porque o motor é novo. O card "Preparar shaders" do Início faz isso sozinho.

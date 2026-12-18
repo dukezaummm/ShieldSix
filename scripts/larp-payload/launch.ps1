@@ -53,6 +53,9 @@ $env:LARP_FSR_PATH = Join-Path $bin 'fsr'
 $env:LARP_DS_TRIGGERS = '1'
 $env:LARP_PROMPTS = 'auto'
 $env:LARP_TRAINER = '1'
+# The threads that prepare the frame's drawing work go above normal only while the game waits for them
+# (stage V reads it, others ignore it). A line in user.env, read below, still wins.
+$env:LARP_THIN_PRIORITY = 'adaptive'
 
 # The profile's frame generation choice from the game menu's file (data\7952987A\menu_style.ini), passed
 # in so many words: the build reads only mfg_unlocker = 1 and fg_backend = streamline from it, so a 0

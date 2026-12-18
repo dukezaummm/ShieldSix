@@ -1711,6 +1711,20 @@ fn start_env(ctx: &Ctx) -> Vec<(String, String)> {
     // the automatic ones, each unless the player chose it
     let auto = auto_env(ctx, &env);
     env.extend(auto);
+    thin_priority_default(env, &ctx.build_tokens())
+}
+
+/// `LARP_THIN_PRIORITY=adaptive` with the start variables, on a stage V build (it reads the value:
+/// lane-V larp-gpu list/thin.rs `PriorityMode::parse`; RUNTIME_ONLY, so the warm cache stays), unless
+/// the player set it: the threads that prepare the frame's drawing work go above normal only while the
+/// game has to wait for them. A user.env line still wins (applied after this, [`with_user_env`]).
+/// Only when the start already goes through medir.ps1 -Extra (some start variable): a plain start
+/// stays bin\launch.ps1, which sets the same default before reading user.env.
+fn thin_priority_default(mut env: Vec<(String, String)>, tokens: &[String]) -> Vec<(String, String)> {
+    const NAME: &str = "LARP_THIN_PRIORITY";
+    if !env.is_empty() && tokens.iter().any(|t| t == "V") && !env.iter().any(|(k, _)| k == NAME) {
+        env.push((NAME.to_string(), "adaptive".to_string()));
+    }
     env
 }
 
@@ -2907,6 +2921,29 @@ mod tests {
         apply(&ctx, &[("env:LARP_HDR".into(), Op::Set("1".into()))]).unwrap();
         assert!(launch_env(&ctx).contains(&("LARP_STACKS_AT_KILL".to_string(), "1".to_string())));
         assert!(status(&ctx, false, false).env_active.contains(&"LARP_STACKS_AT_KILL=1".to_string()));
+    }
+
+    /// LARP_THIN_PRIORITY=adaptive by default on stage V: with the start variables when there are any,
+    /// never over the player's own value, and user.env still wins; a plain start gets it from
+    /// bin\launch.ps1, set before user.env is read.
+    #[test]
+    fn thin_priority_adaptive_by_default_and_the_players_value_wins() {
+        let set = |v: &[(&str, &str)]| v.iter().map(|(k, x)| (k.to_string(), x.to_string())).collect::<Vec<_>>();
+        let v = vec!["U".to_string(), "V".to_string()];
+        assert_eq!(thin_priority_default(set(&[("LARP_HDR", "1")]), &v), set(&[("LARP_HDR", "1"), ("LARP_THIN_PRIORITY", "adaptive")]));
+        assert!(thin_priority_default(Vec::new(), &v).is_empty(), "plain start: launch.ps1 sets it");
+        assert_eq!(thin_priority_default(set(&[("LARP_HDR", "1")]), &["U".to_string()]), set(&[("LARP_HDR", "1")]), "stage U");
+        assert_eq!(thin_priority_default(set(&[("LARP_THIN_PRIORITY", "demand")]), &v), set(&[("LARP_THIN_PRIORITY", "demand")]));
+        // user.env over the default (with_user_env runs after start_env)
+        let env = thin_priority_default(set(&[("LARP_HDR", "1")]), &v);
+        let out = user_env_over(env.clone(), user_env_lines("LARP_THIN_PRIORITY=legacy\n"));
+        assert!(out.contains(&("LARP_THIN_PRIORITY".to_string(), "legacy".to_string())) && out.iter().filter(|(k, _)| k == "LARP_THIN_PRIORITY").count() == 1);
+        let out = user_env_over(env, user_env_lines("LARP_THIN_PRIORITY=\n"));
+        assert!(!out.iter().any(|(k, _)| k == "LARP_THIN_PRIORITY"), "an empty user.env line takes it out");
+        // the plain start: launch.ps1 sets the same default before user.env and user.ps1
+        let ps = include_str!("../../scripts/larp-payload/launch.ps1");
+        let at = ps.find("$env:LARP_THIN_PRIORITY = 'adaptive'").expect("launch.ps1 default");
+        assert!(at < ps.find("$userEnv = Join-Path").unwrap() && at > ps.find("Get-ChildItem env:LARP_*").unwrap());
     }
 
     /// The gamma F10 of build Z saves as a label ("2.40"): read and kept as written, Undo puts it
