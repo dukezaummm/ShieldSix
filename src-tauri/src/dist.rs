@@ -569,6 +569,20 @@ pub fn sync(root: &Path, res_dir: &Path, running: bool) -> Result<SyncReport, St
                     }
                 }
             }
+            // the game's exe was bin\larp.exe up to 0.6.1: with the new name in, the old one goes
+            // (a root synced before the record listed it, or put there by hand, alike)
+            let new_exe = format!("bin\\{}", crate::larp::GAME_EXE);
+            if m.files.iter().any(|f| safe_rel(&f.path).is_some_and(|r| r.eq_ignore_ascii_case(&new_exe))) {
+                let rel = format!("bin\\{}", crate::larp::LEGACY_GAME_EXE);
+                let dest = root.join(&rel);
+                if dest.is_file() {
+                    let o = old.join(&rel);
+                    std::fs::create_dir_all(o.parent().unwrap_or(&old)).map_err(|e| e.to_string())?;
+                    rename_retry(&dest, &o).map_err(|e| format!("{rel}: {e}"))?;
+                    ops.push(Op::Removed { dest, old: o });
+                    report.removed += 1;
+                }
+            }
             let rec = Installed {
                 payload_sha256: zip_sha.clone(),
                 synced_at: chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string(),
@@ -928,6 +942,36 @@ mod tests {
     }
 
     #[test]
+    fn a_payload_with_shield_exe_takes_the_old_larp_exe_away() {
+        let t = Tmp::new("rename");
+        let root = t.0.join("root");
+        let r1 = t.0.join("res1");
+        make_payload(&r1, &v1(), "AA");
+        sync(&root, &r1, false).unwrap();
+        assert!(root.join("bin\\larp.exe").is_file() && larp::is_larp_dir(&root));
+        let r2 = t.0.join("res2");
+        let mut files = v1();
+        files[0] = ("bin\\shield.exe", b"MZ build two", false);
+        make_payload(&r2, &files, "BB");
+        let rep = sync(&root, &r2, false).unwrap();
+        assert!(rep.removed >= 1, "{rep:?}");
+        assert_eq!(std::fs::read(root.join("bin\\shield.exe")).unwrap(), b"MZ build two");
+        assert!(!root.join("bin\\larp.exe").exists(), "the old name is gone");
+        assert!(larp::is_larp_dir(&root));
+        assert_eq!(larp::Larp::new(&root).exe(), root.join("bin").join("shield.exe"));
+        let list = std::fs::read_to_string(root.join(UNINSTALL_LIST)).unwrap();
+        assert!(list.contains("bin\\shield.exe\r\n") && !list.contains("larp.exe"), "{list}");
+        // a larp.exe the record never listed (put there by hand, or by an older launcher) goes too
+        std::fs::write(root.join("bin\\larp.exe"), b"stray").unwrap();
+        let r3 = t.0.join("res3");
+        files[0] = ("bin\\shield.exe", b"MZ build three", false);
+        make_payload(&r3, &files, "CC");
+        sync(&root, &r3, false).unwrap();
+        assert!(!root.join("bin\\larp.exe").exists());
+        assert_eq!(std::fs::read(root.join("bin\\shield.exe")).unwrap(), b"MZ build three");
+    }
+
+    #[test]
     fn sync_installs_then_updates_atomically_and_keeps_user_data() {
         let t = Tmp::new("sync");
         let root = t.0.join("root");
@@ -1214,7 +1258,9 @@ mod tests {
         let (m, _) = load_payload(&dir).expect("shipped payload");
         assert!(m.build_line.starts_with(larp::DIST_LINE_PREFIX));
         assert!(!m.build_line.contains("LarpCity v"), "never named as an official LarpCity build: {}", m.build_line);
-        assert!(m.files.iter().any(|f| f.path.eq_ignore_ascii_case("bin\\larp.exe") && f.sha256.eq_ignore_ascii_case(&m.build.sha256)));
+        // bin\shield.exe from 0.6.2 on; a payload built before carries bin\larp.exe
+        assert!(m.files.iter().any(|f| larp::GAME_EXES.iter().any(|n| f.path.eq_ignore_ascii_case(&format!("bin\\{n}")))
+            && f.sha256.eq_ignore_ascii_case(&m.build.sha256)));
         assert!(m.files.iter().any(|f| f.path.eq_ignore_ascii_case("bin\\launch.ps1")));
         assert!(m.files.iter().any(|f| f.path.eq_ignore_ascii_case("source\\changes.diff")));
         assert!(m.files.iter().all(|f| !f.path.to_ascii_lowercase().ends_with(".dll")));

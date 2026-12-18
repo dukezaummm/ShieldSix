@@ -40,12 +40,13 @@ function Shell() {
   const banner = useBanner();
   return (
     <I18nProvider lang={lang}>
-      <div className={`app${game.running ? " game-on" : ""}`}>
+      <div className={`app${game.running ? " game-on" : ""}${tab === "home" ? " on-home" : ""}`}>
         <div className="backdrop" style={{ backgroundImage: `url("${banner.src}")`, backgroundPosition: banner.position }} />
         {onboardingOpen ? <Onboarding /> : (
           <>
             <TopBar />
-            <main className="content" id="main">
+            {/* o Inicio e uma tela fixa (sem rolagem); as outras paginas rolam */}
+            <main className={`content${tab === "home" ? " content-fixed" : ""}`} id="main">
               <Page key={tab} />
             </main>
             <Dock />

@@ -171,6 +171,16 @@ export function About() {
                 <Switch on={prefs[x.key]} label={x.title} onChange={(v) => void savePrefs({ [x.key]: v })} />
               </Row>
             ))}
+            {prefs && (
+              <Row title={t.about.pDxcache} desc={t.about.pDxcacheD}>
+                <Switch on={prefs.dxcache_tidy !== false} label={t.about.pDxcache} onChange={(v) => void savePrefs({ dxcache_tidy: v })} />
+              </Row>
+            )}
+            {prefs && (
+              <Row title={t.about.pPrio} desc={t.about.pPrioD}>
+                <Switch on={prefs.game_priority === true} label={t.about.pPrio} onChange={(v) => void savePrefs({ game_priority: v })} />
+              </Row>
+            )}
             {prefs && reports && (
               <Row title={t.about.pCrash} desc={t.about.pCrashD}>
                 <Switch on={prefs.crash_reports !== false} label={t.about.pCrash} onChange={(v) => void savePrefs({ crash_reports: v })} />

@@ -94,6 +94,10 @@ export type Prefs = {
   legacy_larp_dir?: string | null;
   /** manda o relatorio de crash ao time sozinho (padrao ligado; ausente = ligado) */
   crash_reports?: boolean;
+  /** sobe o processo do jogo para acima do normal quando ele abre (padrao desligado) */
+  game_priority?: boolean;
+  /** separa os arquivos grandes demais do cache de shaders do driver NVIDIA (padrao ligado; ausente = ligado) */
+  dxcache_tidy?: boolean;
   /** "Ray tracing" (rt.rs): auto segue o modo do upscaler, on, off. So o rt_set_mode grava. */
   rt_mode?: RtMode;
   /** programas de captura que o Jogar nao avisa mais (capture.rs). So o capture_quiet grava. */
@@ -349,6 +353,8 @@ export type SessionSummary = {
   settings_changes?: SettingChange[];
   /** valor que valeu na maior parte do tempo no mundo; null numa chave = mudou sem hora conhecida */
   settings_effective?: QualitySettings | null;
+  /** as variaveis de abertura que o jogo disse ter recebido (linha launch do log); ausente = log antigo */
+  start_vars?: string[] | null;
 };
 
 export type QualityKey = "resolution" | "upscaler" | "upscaler_mode" | "frame_generation" | "reflex" | "object_detail_distance" | "frame_rate" | "texture_detail";
@@ -374,6 +380,8 @@ export type AbSide = {
   warmup_out: boolean;
   resolution: string | null;
   build: string | null;
+  /** as variaveis de abertura que o jogo recebeu de verdade onde A e B diferem (NOME=valor; NOME= sem ela) */
+  vars?: string[];
 };
 export type AbRow = {
   metric: AbMetric; a: number | null; b: number | null;
@@ -391,7 +399,9 @@ export type AbWarn =
   | { kind: "resolution"; a: string; b: string }
   | { kind: "preset"; keys: QualityKey[] }
   | { kind: "changed_during"; side: AbWhich; keys: QualityKey[] }
-  | { kind: "build" };
+  | { kind: "build" }
+  | { kind: "vars"; keys: string[] }
+  | { kind: "vars_same"; keys: string[] };
 export type AbComparison = {
   a: AbSide; b: AbSide; rows: AbRow[]; verdict: AbVerdict;
   steadier: AbWhich | null; warnings: AbWarn[]; comparable: boolean;
@@ -732,6 +742,8 @@ export type AutoTuneStatus = {
   /** partidas validas desde a ultima mudanca (as regras pedem 2 parecidas) */
   counted: number;
   history: AutoTuneEntry[];
+  /** perfil de desempenho sugerido pela placa e pelas ultimas partidas (nunca aplicado sozinho) */
+  suggest?: { profile: string; why: { pt: string; en: string } } | null;
 };
 /** `auto_value`: sem escolha do jogador, o valor que o launcher passa sozinho na proxima abertura (null: nenhum). */
 export type OptVal = { current: string | null; modified: boolean; undo: boolean; undo_value: string | null; auto_value?: string | null };
@@ -969,6 +981,7 @@ export type Commands = {
   options_reset: { args: { ids: string[]; mode: "default" | "previous" }; ret: OptionsStatus };
   /** Varias opcoes de uma vez (predefinicao, limite de FPS): tudo ou nada, cada arquivo copiado e gravado uma vez. */
   options_apply: { args: { changes: OptChange[] }; ret: OptionsStatus };
+  options_set_frame_generation: { args: { tech: string; mult: string | null }; ret: OptionsStatus };
   /** Ajuste automatico (autotune.rs): ultima decisao, o que esta valendo, ligado ou nao. */
   autotune_status: { args: NoArgs; ret: AutoTuneStatus };
   /** Liga ou desliga o ajuste automatico (desligar devolve tudo ao que era). Jogo fechado. */
@@ -1011,6 +1024,10 @@ export type Commands = {
   /** Texto do relatorio de erro (para Copiar). */
   crash_report_text: { args: { id: string }; ret: string };
   crash_report_open: { args: { id: string }; ret: null };
+  /** No inicio do launcher: a ultima sessao que nao terminou bem vira cartao (le uma vez). */
+  crash_unfinished: { args: NoArgs; ret: CrashBrief | null };
+  /** "Reparar" do cartao de erro: linhas do que foi feito. */
+  crash_repair: { args: NoArgs; ret: string[] };
   /** Relatorios ao time: ha webhook, o ajuste e quantos crashes esperam na fila. */
   report_info: { args: NoArgs; ret: ReportInfo };
   /** Envia o feedback. Erros sao codigos: feedback:off, feedback:rate:<s>, feedback:offline, feedback:refused, feedback:empty, feedback:image. */

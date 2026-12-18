@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
 
-export type DropItem = { id: string; label: string; meta?: string; badge?: ReactNode };
+export type DropItem = { id: string; label: string; meta?: string; badge?: ReactNode; /** item visivel e sem clique (ex.: nao roda nesta placa) */ dis?: boolean };
 
 /** Lista suspensa no visual do launcher (o <select> nativo do Windows abre branco). Teclado: setas, Home, End, Enter, Esc. */
 export function Dropdown({ items, value, onChange, label }: { items: DropItem[]; value: string | null; onChange: (id: string) => void; label: string }) {
@@ -25,7 +25,7 @@ export function Dropdown({ items, value, onChange, label }: { items: DropItem[];
   }, [open, hi]);
 
   const show = () => { setHi(Math.max(0, items.findIndex((i) => i.id === value))); setOpen(true); };
-  const pick = (id: string) => { onChange(id); setOpen(false); btn.current?.focus(); };
+  const pick = (id: string) => { if (items.find((i) => i.id === id)?.dis) return; onChange(id); setOpen(false); btn.current?.focus(); };
 
   const onKey = (e: KeyboardEvent) => {
     if (!open) {
@@ -59,8 +59,8 @@ export function Dropdown({ items, value, onChange, label }: { items: DropItem[];
         <ul className="dd-list" role="listbox" id={`${uid}-list`} aria-label={label} ref={list}>
           {items.map((it, i) => (
             <li
-              key={it.id} id={`${uid}-${i}`} data-i={i} role="option" aria-selected={it.id === value}
-              className={`dd-item${i === hi ? " hi" : ""}${it.id === value ? " on" : ""}`}
+              key={it.id} id={`${uid}-${i}`} data-i={i} role="option" aria-selected={it.id === value} aria-disabled={it.dis || undefined}
+              className={`dd-item${i === hi ? " hi" : ""}${it.id === value ? " on" : ""}${it.dis ? " dis" : ""}`}
               onMouseEnter={() => setHi(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(it.id)}
             >
               <span className="dd-check" aria-hidden>{it.id === value && <Check size={14} />}</span>

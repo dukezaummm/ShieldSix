@@ -261,9 +261,9 @@ pub fn processes() -> Vec<Proc> {
     out
 }
 
-/// PIDs of the processes whose image is `exe` (case-insensitive).
-pub fn pids_of(exe: &str) -> Vec<u32> {
-    processes().into_iter().filter(|p| p.exe.eq_ignore_ascii_case(exe)).map(|p| p.pid).collect()
+/// The game's processes, by either of its names (shield.exe, larp.exe of an older install).
+pub fn game_pids() -> Vec<u32> {
+    processes().into_iter().filter(|p| crate::larp::is_game_exe(&p.exe)).map(|p| p.pid).collect()
 }
 
 /// The processes `root` started, at any depth (by parent pid, in one snapshot). A pid Windows gave
@@ -287,11 +287,20 @@ pub fn descendants(root: u32, all: &[Proc]) -> Vec<Proc> {
 
 /// Puts a process below normal priority (the PC's other work goes first). Whether it took.
 pub fn set_below_normal(pid: u32) -> bool {
-    use windows::Win32::System::Threading::{OpenProcess, SetPriorityClass, BELOW_NORMAL_PRIORITY_CLASS, PROCESS_SET_INFORMATION};
+    set_priority(pid, windows::Win32::System::Threading::BELOW_NORMAL_PRIORITY_CLASS)
+}
+
+/// Raises the process to the above normal class (the game, when the player asked for it).
+pub fn set_above_normal(pid: u32) -> bool {
+    set_priority(pid, windows::Win32::System::Threading::ABOVE_NORMAL_PRIORITY_CLASS)
+}
+
+fn set_priority(pid: u32, class: windows::Win32::System::Threading::PROCESS_CREATION_FLAGS) -> bool {
+    use windows::Win32::System::Threading::{OpenProcess, SetPriorityClass, PROCESS_SET_INFORMATION};
     // SAFETY: a set-information handle, closed below.
     let Ok(h) = (unsafe { OpenProcess(PROCESS_SET_INFORMATION, false, pid) }) else { return false };
     // SAFETY: a live handle.
-    let ok = unsafe { SetPriorityClass(h, BELOW_NORMAL_PRIORITY_CLASS) }.is_ok();
+    let ok = unsafe { SetPriorityClass(h, class) }.is_ok();
     // SAFETY: the handle from above.
     unsafe {
         let _ = CloseHandle(h);

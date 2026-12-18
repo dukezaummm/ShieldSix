@@ -57,6 +57,9 @@ $env:LARP_TRAINER = '1'
 # The profile's frame generation choice from the game menu's file (data\7952987A\menu_style.ini), passed
 # in so many words: the build reads only mfg_unlocker = 1 and fg_backend = streamline from it, so a 0
 # or ngx there would leave an MFG Unlocker or Streamline found in bin\ to be taken up by itself.
+# LARP_MFG_UNLOCKER is only ever '0' here (off), never a path: every engine of the payload reads 0 as
+# off, and with it off no DLSS INT8 frame generation is put in its place. Mods: the engine looks in
+# bin\mods and in the folder's own mods\ itself, so no LARP_MODS_DIR is passed.
 $menuFile = Join-Path $env:LARP_DATA_DIR '7952987A\menu_style.ini'
 if (Test-Path -LiteralPath $menuFile -PathType Leaf) {
     $menu = @{}
@@ -123,7 +126,9 @@ if (Test-Path -LiteralPath $buildFile) { Write-Host (Get-Content -LiteralPath $b
 Write-Host "game: $title, as an Xbox Series $(if ($SeriesS) { 'S' } else { 'X' })"
 Write-Host "options.ini: $($opt['frame_rate']) frames a second, stream budget $($opt['stream_budget'])"
 Write-Host "log:  $log"
-$exe = Join-Path $bin 'larp.exe'
+$exe = Join-Path $bin 'shield.exe'
+# until 0.6.1 the game was bin\larp.exe: a folder not yet updated still runs
+if (-not (Test-Path -LiteralPath $exe) -and (Test-Path -LiteralPath (Join-Path $bin 'larp.exe'))) { $exe = Join-Path $bin 'larp.exe' }
 if (-not [Management.Automation.WildcardPattern]::ContainsWildcardCharacters($here)) {
     $p = Start-Process -FilePath $exe -ArgumentList $args_ -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err"
     $null = $p.Handle

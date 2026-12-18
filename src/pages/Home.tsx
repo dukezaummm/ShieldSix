@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import { Check, Cpu, TriangleAlert, Wrench } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { openOptionsAt } from "../lib/optsNav";
+import { Check, ChevronRight, CircleAlert, Cpu, Loader2, TriangleAlert, Wrench } from "lucide-react";
 import { api } from "../api";
 import { hideWarn, isHidden, machineOf, warnCode, warnFix } from "../lib/kitWarn";
 import { Modal } from "../components/Modal";
-import { Row } from "../components/Panel";
 import { Switch } from "../components/Switch";
 import { resultToast } from "../lib/result";
 import { RebuildBanner } from "../components/Rebuild";
@@ -127,28 +127,60 @@ export function Home() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [kit?.warnings, machine, hidden]);
 
-  // ---------- linha de estado (uma so) ----------
-  let status: { text: string; tone?: "warn"; go?: () => void };
-  if (running) status = { text: game.started_at ? tpl(t.home.openedAt, { t: f.datetime(game.started_at) }) : t.home.runningMsg };
-  else if (opening) status = { text: splash?.kind === "test" ? t.splash.test : t.splash.hint };
-  else if (blocker) status = { text: blocker, tone: "warn", go: () => setTab("about") };
-  else if (rebuilding) status = { text: t.home.rebuildingBlocked, tone: "warn" };
-  else if (kitBusy) status = { text: t.home.kitBusyBlocked, tone: "warn" };
-  else if (noKit) status = { text: t.home.kitMissingPlay, tone: "warn", go: () => setTab("kit") };
-  else if (kit && kit.fail > 0) status = { text: tpl(t.home.kitFailLine, { n: kit.fail, fail: t.common.fail }), tone: "warn", go: () => setTab("kit") };
-  else status = { text: " " };
+  // ---------- cartao de status do canto (um so, o de maior prioridade); a reconstrucao tem a faixa propria ----------
+  type St = { tone: "cyan" | "ok" | "warn"; icon: ReactNode; title: string; line: string; go?: () => void };
+  let status: St | null = null;
+  if (opening) status = { tone: "cyan", icon: <Loader2 size={15} className="spinning" aria-hidden />, title: t.splash.opening, line: splash?.kind === "test" ? t.splash.test : t.splash.hint };
+  else if (running) status = { tone: "ok", icon: <span className="live-dot" aria-hidden />, title: t.home.stRunning, line: game.started_at ? tpl(t.home.openedAt, { t: f.datetime(game.started_at) }) : t.home.runningMsg };
+  else if (blocker) status = { tone: "warn", icon: <CircleAlert size={15} aria-hidden />, title: t.home.stLarp, line: blocker, go: () => setTab("about") };
+  else if (kitBusy && !rebuilding) status = { tone: "cyan", icon: <Loader2 size={15} className="spinning" aria-hidden />, title: t.home.stBusy, line: t.home.kitBusyBlocked };
+  else if (noKit) status = { tone: "warn", icon: <TriangleAlert size={15} aria-hidden />, title: t.home.stNoKit, line: t.home.kitMissingPlay, go: () => setTab("kit") };
+  else if (kit && kit.fail > 0) status = { tone: "warn", icon: <TriangleAlert size={15} aria-hidden />, title: t.home.stKitFail, line: tpl(t.home.kitFailLine, { n: kit.fail, fail: t.common.fail }).replace(/\s*·\s*\S+$/, ""), go: () => setTab("kit") };
+
+  // ---------- canto: a comunidade sai primeiro quando o canto nao cabe na altura ----------
+  const playRef = useRef<HTMLDivElement>(null);
+  const cornerRef = useRef<HTMLElement>(null);
+  const [roomy, setRoomy] = useState(true);
+  const commH = useRef(0);
+  useLayoutEffect(() => {
+    const play = playRef.current, corner = cornerRef.current;
+    if (!play || !corner) return;
+    const fit = () => {
+      // soma das alturas (o popover dos avisos e fixo e nao conta); a comunidade entra pela altura medida
+      const comm = corner.querySelector<HTMLElement>(":scope > .community");
+      if (comm) commH.current = comm.offsetHeight;
+      const kids = Array.from(corner.children).filter((el): el is HTMLElement => el instanceof HTMLElement && !el.hidden && !el.classList.contains("community"));
+      const need = kids.reduce((a, el) => a + el.offsetHeight + 10, 0) + commH.current;
+      setRoomy(need <= play.clientHeight);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(play);
+    for (const el of Array.from(corner.children)) ro.observe(el);
+    const mo = new MutationObserver(() => { for (const el of Array.from(corner.children)) ro.observe(el); fit(); });
+    mo.observe(corner, { childList: true, subtree: true });
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, []);
 
   return (
-    <div className="play">
-      <div className="play-top"><RebuildBanner /></div>
-
+    <div className="play" ref={playRef}>
       <div className="play-mid">
         <div className="play-scrim" aria-hidden />
         <div className="play-in"><ShieldMark /></div>
         <h2 className="play-title play-in" aria-live="polite">{title}</h2>
-        <p className="play-sub play-in">{summary || " "}</p>
+        {/* resumo (perfil e placa): leva direto a aba Upscaling e quadros das Opcoes */}
+        {summary ? (
+          <button type="button" className="play-sub play-in link" onClick={() => openOptionsAt(setTab, "upscale")}>{summary}</button>
+        ) : <p className="play-sub play-in">{" "}</p>}
 
         <div className="play-in play-btn">
+          {/* minimizar ao jogar: o mesmo ajuste do Sobre, compacto ao lado do JOGAR */}
+          {prefs && !running && (
+            <span className="play-min">
+              <Switch on={prefs.close_on_play} label={t.about.pClose} onChange={(v) => void savePrefs({ close_on_play: v })} />
+              <span className="play-min-t" aria-hidden>{t.about.pClose}</span>
+            </span>
+          )}
           {running ? (
             <div className="btn-wide prog full" role="status"><span className="btn-wide-fill" aria-hidden /><span className="btn-wide-t"><span className="live-dot" aria-hidden />{t.home.inGame}</span></div>
           ) : opening ? (
@@ -163,28 +195,37 @@ export function Home() {
           )}
         </div>
 
-        {status.go ? (
-          <button type="button" className={`play-status play-in link${status.tone ? ` ${status.tone}` : ""}`} onClick={status.go}>{status.text}</button>
-        ) : (
-          <p className={`play-status play-in${status.tone ? ` ${status.tone}` : ""}`} role="status">{status.text}</p>
-        )}
-        {/* minimizar ao jogar: o mesmo ajuste do Sobre, a mao embaixo do Jogar */}
-        {prefs && !running && (
-          <div className="play-in play-min">
-            <Row title={t.about.pClose} desc={t.about.pCloseD}>
-              <Switch on={prefs.close_on_play} label={t.about.pClose} onChange={(v) => void savePrefs({ close_on_play: v })} />
-            </Row>
-            <CommunityBox onHome />
+      </div>
+
+      {/* canto superior direito, de cima para baixo: o status do momento (abrindo, jogo aberto, kit), os cartoes
+          de andamento (reconstrucao, erro, preparo de shaders, captura), a pilula de avisos e a comunidade, que
+          some primeiro quando o canto nao cabe. A tela nao rola. */}
+      <aside className="play-corner" aria-label={t.home.cornerLabel} ref={cornerRef}>
+        {status && (
+          <div className={`play-st ${status.tone}`} role="status" aria-live="polite">
+            <span className="play-st-ic">{status.icon}</span>
+            <span className="play-st-b">
+              <b>{status.title}</b>
+              <span>{status.line}</span>
+            </span>
+            {status.go && <button type="button" className="btn sub sm" onClick={status.go}>{t.home.stSee}</button>}
           </div>
         )}
-        {opti && (
-          <button type="button" className={`play-status play-in link${opti.tone === "warn" ? " warn" : ""}`} onClick={() => setTab("tech")}>{opti.text}</button>
-        )}
-        {/* avisos do kit sobre o perfil em uso (HAGS, driver): ambar, levam a Tecnologias */}
-        {/* o aviso de "fps de base abaixo de 40" nao entra no Inicio: o dono pediu (rodar a 40 nativo e dificil); segue so em Tecnologias */}
-        {/* cada aviso: "Entendi, não mostrar de novo" (por máquina e assunto; volta se a placa mudar) e, quando o launcher corrige, a aba da correção */}
+        <RebuildBanner />
+        {/* o jogo fechou com erro: cartao calmo (nada em saida limpa) */}
+        <NoticeCard />
+        <CrashCard blocked={running || opening || disabled} onNoMods={() => void onPlay(true)} onPlay={() => void onPlay(false)} />
+        {/* versao nova do jogo: prepara os shaders em segundo plano (Jogar interrompe e ela recomeca depois) */}
+        <ShaderPrepCard blocked={running || opening || disabled} />
+        {/* programas de captura abertos no Jogar: so aviso, o jogo abre igual */}
+        <CaptureCard />
+        {/* avisos numa pilula so ("N avisos"), que abre a lista num popover: avisos do kit sobre o perfil em uso
+            (HAGS, driver), OptiScaler, PC Setup, runtimes, memoria e a sugestao do XeSS.
+            O aviso de "fps de base abaixo de 40" nao entra no Inicio: o dono pediu; segue so em Tecnologias.
+            Cada aviso do kit: "Entendi, não mostrar de novo" (por máquina e assunto) e, quando o launcher corrige, a aba. */}
+        <WarnPill label={t.home.warnsLabel} many={t.home.warnsN}>
         {!running && warns.map(({ w, code, fix }) => (
-          <div key={w} className="play-warn play-in" role="status">
+          <div key={w} className="play-warn" role="status">
             <TriangleAlert size={13} aria-hidden className="play-warn-ic" />
             <span className="play-warn-t">{kt(w)}</span>
             <span className="play-warn-acts">
@@ -199,26 +240,21 @@ export function Home() {
             </span>
           </div>
         ))}
-        {/* o jogo fechou com erro: cartao calmo (nada em saida limpa) */}
-        <NoticeCard />
-        <CrashCard blocked={running || opening || disabled} onNoMods={() => void onPlay(true)} />
-        {/* programas de captura abertos no Jogar: so aviso, o jogo abre igual */}
-        <CaptureCard />
-        {/* versao nova do jogo: prepara os shaders em segundo plano (Jogar interrompe e ela recomeca depois) */}
-        <ShaderPrepCard blocked={running || opening || disabled} />
-        {prepAsk && (
-          <ShaderAsk first={prepAsk.st} onClose={() => setPrepAsk(null)}
-            onPlay={() => { const nm = prepAsk.noMods; setPrepAsk(null); goPlay(nm); }} />
-        )}
-        {/* PC Setup: "N para olhar" leva a pagina (nada quando esta tudo certo) */}
-        {!running && <PcSetupLine />}
-        {/* Runtimes: uma linha so quando falta um runtime obrigatorio (leva ao PC Setup) */}
-        {!running && <RuntimesLine />}
-        {/* memoria agora (RAM livre, paginacao, VRAM): aviso ambar, nunca impede o Jogar */}
-        <MemoryLine />
-        {/* Intel XeSS 2x: sugestao de uma linha quando a placa roda e nao esta em uso (o mesmo modal de Tecnologias) */}
-        {!running && !opening && <XessHomeLine />}
-      </div>
+          {opti && (
+            <button type="button" className={`play-status link${opti.tone === "warn" ? " warn" : ""}`} onClick={() => setTab("tech")}>{opti.text}</button>
+          )}
+          {!running && <PcSetupLine />}
+          {!running && <RuntimesLine />}
+          {/* memoria agora (RAM livre, paginacao, VRAM): aviso ambar, nunca impede o Jogar */}
+          <MemoryLine />
+          {!running && !opening && <XessHomeLine />}
+        </WarnPill>
+        {prefs && !running && roomy && <CommunityBox onHome />}
+      </aside>
+      {prepAsk && (
+        <ShaderAsk first={prepAsk.st} onClose={() => setPrepAsk(null)}
+          onPlay={() => { const nm = prepAsk.noMods; setPrepAsk(null); goPlay(nm); }} />
+      )}
 
       {ask && (
         <Modal title={t.home.playAskTitle} tone="warn" confirmLabel={t.home.playAnyway} busy={updBusy || disabled}
@@ -241,6 +277,59 @@ export function Home() {
           )}
         </Modal>
       )}
+    </div>
+  );
+}
+
+/** Pilula "N avisos" do canto: a lista fica num popover (a unica rolagem do Inicio, dentro dele). Os filhos sao
+ *  as linhas de aviso; as que nao tem nada a dizer nao renderizam, entao a contagem e a dos filhos na tela. */
+function WarnPill({ label, many, children }: { label: string; many: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [n, setN] = useState(0);
+  const [first, setFirst] = useState("");
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const count = () => {
+      setN(el.children.length);
+      const f = el.children[0] as HTMLElement | undefined;
+      setFirst((f?.querySelector(".play-warn-t")?.textContent ?? f?.textContent ?? "").trim());
+    };
+    count();
+    const mo = new MutationObserver(count);
+    mo.observe(el, { childList: true, subtree: true, characterData: true });
+    return () => mo.disconnect();
+  }, []);
+  useEffect(() => { if (n === 0) setOpen(false); }, [n]);
+  useEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = btn.current?.getBoundingClientRect();
+      if (r) setPos({ top: r.bottom + 6, right: Math.max(8, window.innerWidth - r.right) });
+    };
+    place();
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); btn.current?.focus(); } };
+    window.addEventListener("resize", place);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => { window.removeEventListener("resize", place); document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  return (
+    <div className="play-pill-w" ref={box} hidden={n === 0}>
+      <button type="button" ref={btn} className="play-pill" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
+        <TriangleAlert size={14} aria-hidden className="play-pill-ic" />
+        <span className="play-pill-t">{n === 1 && first ? first : tpl(many, { n })}</span>
+        <ChevronRight size={14} aria-hidden className="play-pill-ch" />
+      </button>
+      <div className="play-pop" role="dialog" aria-label={label} hidden={!open}
+        style={pos ? { top: pos.top, right: pos.right } : undefined}>
+        <div className="play-pop-l" ref={list}>{children}</div>
+      </div>
     </div>
   );
 }

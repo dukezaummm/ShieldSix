@@ -122,6 +122,8 @@ export const api = {
   autotuneUndo: () => call("autotune_undo", none),
   optionsReset: (ids: string[], mode: "default" | "previous") => call("options_reset", { ids, mode }),
   optionsApply: (changes: OptChange[]) => call("options_apply", { changes }),
+  /** Geracao de quadros (tecnologia + multiplicador) num lote so, montado pelo backend (options.rs fg_changes). */
+  optionsSetFrameGeneration: (tech: string, mult: string | null) => call("options_set_frame_generation", { tech, mult }),
   componentsRestorePlan: (paths: string[]) => call("components_restore_plan", { paths }),
   componentsRestore: (paths: string[]) => call("components_restore", { paths }),
   componentsUndo: (id: string) => call("components_undo", { id }),
@@ -146,6 +148,8 @@ export const api = {
   savesImportLast: () => call("saves_import_last", none, true),
   crashReportText: (id: string) => call("crash_report_text", { id }),
   crashReportOpen: (id: string) => call("crash_report_open", { id }),
+  crashUnfinished: () => call("crash_unfinished", none, true),
+  crashRepair: () => call("crash_repair", none),
   kitInstall: (zip: string | null, setup: boolean) => call("kit_install", { zip, setup }),
   /** noMods: "Abrir uma vez sem mods" (cartao de erro), so nesta abertura */
   play: (mode: PlayMode, noMods?: boolean) => call("play", noMods ? { mode, noMods } : { mode }),

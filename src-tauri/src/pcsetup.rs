@@ -295,12 +295,14 @@ pub fn parse_pagefile(entries: &[String]) -> Pagefile {
     Pagefile::Custom(largest)
 }
 
-/// `larp.exe nv-profile` output: "larp.exe: profile \"X\", shader heap 2048 MiB (0x...)" or
-/// "... shader heap not set (the driver's 512 MiB)" / "larp.exe: in no profile, ...".
+/// `shield.exe nv-profile` output: "shield.exe: profile \"X\", shader heap 2048 MiB (0x...)" or
+/// "... shader heap not set (the driver's 512 MiB)" / "shield.exe: in no profile, ...". The row
+/// names the exe that answered: larp.exe in an install of 0.6.1 or before, read the same way.
 pub fn parse_heap(output: &str) -> Heap {
     for l in output.lines() {
         let l = l.trim();
-        if !l.to_ascii_lowercase().starts_with("larp.exe:") {
+        let low = l.to_ascii_lowercase();
+        if !larp::GAME_EXES.iter().any(|n| low.strip_prefix(n).is_some_and(|rest| rest.starts_with(':'))) {
             continue;
         }
         if l.contains("not set") {
@@ -425,7 +427,7 @@ fn row_gpu_pref(f: &Facts) -> Option<Row> {
     } else {
         Row::new("gpu_pref", Status::Warn, "not_set").fix("gpu_pref", false, false).change(Change {
             key: format!(r"HKCU\{GPU_PREFS_KEY}"),
-            name: f.larp_exe_short.clone().unwrap_or_else(|| "larp.exe".into()),
+            name: f.larp_exe_short.clone().unwrap_or_else(|| larp::GAME_EXE.into()),
             from: f.gpu_pref.clone(),
             to: Some(with_gpu_pref(f.gpu_pref.as_deref())),
         })
@@ -544,7 +546,7 @@ pub fn evaluate(f: &Facts) -> PcSetup {
     for r in rows.iter_mut() {
         let Some(rec) = f.records.iter().find(|x| x.fix == r.id) else { continue };
         let (key, name, now) = match r.id {
-            "gpu_pref" => (format!(r"HKCU\{GPU_PREFS_KEY}"), f.larp_exe_short.clone().unwrap_or_else(|| "larp.exe".into()), f.gpu_pref.clone()),
+            "gpu_pref" => (format!(r"HKCU\{GPU_PREFS_KEY}"), f.larp_exe_short.clone().unwrap_or_else(|| larp::GAME_EXE.into()), f.gpu_pref.clone()),
             "hags" => (format!(r"HKLM\{GRAPHICS_KEY}"), "HwSchMode".into(), f.hags.map(|v| v.to_string())),
             "pagefile" => (format!(r"HKLM\{MEMORY_KEY}"), "PagingFiles".into(), f.pagefile.as_ref().map(|v| v.join(" | "))),
             _ => continue,
@@ -820,12 +822,12 @@ fn read_heap(exe: &Path, dir: &Path) -> Heap {
     read_heap_why(exe, dir).0
 }
 
-/// [`read_heap`] with why it could not read ("spawn": larp.exe did not start, "timeout": no answer
+/// [`read_heap`] with why it could not read ("spawn": the game's exe did not start, "timeout": no answer
 /// in 10 s, "output": it answered something else, such as no NVIDIA driver API).
 fn read_heap_why(exe: &Path, dir: &Path) -> (Heap, Option<&'static str>) {
     use std::io::Read;
     use std::os::windows::process::CommandExt;
-    // a larp.exe of our own: while it answers, the Play button does not take it for the game
+    // a shield.exe of our own: while it answers, the Play button does not take it for the game
     let Ok(mut own) = crate::game::spawn_own(
         std::process::Command::new(exe)
             .arg("nv-profile")
@@ -916,6 +918,65 @@ pub fn heap_read(larp_pref: Option<&str>) -> HeapRead {
         }
     }
     heap_view(nvidia, vram, read, false)
+}
+
+/// Drops the last heap read (the profile was just written): the next check reads it again.
+pub fn forget_heap() {
+    if let Ok(mut g) = LAST_HEAP.lock() {
+        *g = None;
+    }
+}
+
+/// The line Jogar shows when the NVIDIA profile gives larp.exe a smaller driver heap than this card's
+/// recommendation ([`heap_for`]); None when it is at it or above, or not read. Pure.
+pub fn heap_warning(h: &Heap, vram_mb: u64) -> Option<String> {
+    let rec = heap_for(vram_mb);
+    let now = match h {
+        Heap::Set(mb) => *mb,
+        Heap::Default => DRIVER_DEFAULT_HEAP_MB,
+        Heap::NotRead | Heap::Unknown => return None,
+    };
+    (now < rec).then(|| format!("Perfil NVIDIA do jogo: heap do driver em {now} MB, o recomendado para esta placa é {rec} MB. Dá para mudar em PC Setup."))
+}
+
+/// The NVIDIA profile checked before Jogar (the idea of Kelvaroq 0.3.1 NvProfile.cs:11, which checks
+/// its profile before each start; rewritten on our read-only `nv-profile`): the last read of this run
+/// of the launcher and the warning of [`heap_warning`]. With `read_now` and no read yet, one now (a few
+/// hundred ms, up to 10 s): the launcher's start reads it in the background ([`warm_heap`]) and the
+/// crash card's Reparar on the click, so Jogar itself never waits for it (none yet: no line). Nothing
+/// is written; NVIDIA only; the caller makes sure the game is closed.
+pub fn heap_before_play(larp: &larp::Larp, read_now: bool) -> Option<String> {
+    let hw = sys::hardware();
+    if hw.gpu_vendor_id != Some(sys::VENDOR_NVIDIA) {
+        return None;
+    }
+    let known = LAST_HEAP.lock().ok().and_then(|g| g.clone());
+    let h = match known {
+        Some(h) => h,
+        None if !read_now => return None,
+        None => {
+            if !larp.exe().is_file() {
+                return None;
+            }
+            let (h, _) = match larp::probe_exe(larp) {
+                Some(copy) => read_heap_why(&copy, copy.parent().unwrap_or(&larp.bin())),
+                None => read_heap_why(&larp.exe(), &larp.bin()),
+            };
+            if let Ok(mut g) = LAST_HEAP.lock() {
+                *g = Some(h.clone());
+            }
+            h
+        }
+    };
+    heap_warning(&h, hw.vram_mb.unwrap_or(0))
+}
+
+/// The NVIDIA profile read once in the background at the launcher's start (game closed), so the
+/// check before Jogar has it without making the start wait.
+pub fn warm_heap(larp: &larp::Larp) {
+    if !crate::game::running() {
+        let _ = heap_before_play(larp, true);
+    }
 }
 
 /// The driver version and PCI device id of the card `sys::hardware` picked (most dedicated memory
@@ -1216,6 +1277,36 @@ pub fn undo_with(fix: &str, reg: &dyn Reg, records: &Records) -> FixResult {
         Wrote::Cancelled => FixResult::of(false, "cancelled", None, false),
         Wrote::Failed(e) => FixResult::of(false, "failed", Some(e), false),
     }
+}
+
+/// The game's exe was bin\larp.exe up to 0.6.1: Windows keeps the GPU preference by the exe's full
+/// path, so the one of bin\larp.exe is copied to bin\shield.exe when that has none (HKCU, no
+/// administrator), and the kept old value of the gpu_pref fix follows to the new path (Desfazer then
+/// takes back the copy too). Nothing when bin\larp.exe had no preference. True when it copied.
+pub fn carry_gpu_pref_with(bin: &Path, reg: &dyn Reg, records: &Records) -> bool {
+    let old = target_of("gpu_pref", Some(&bin.join(larp::LEGACY_GAME_EXE)));
+    let new = target_of("gpu_pref", Some(&bin.join(larp::GAME_EXE)));
+    let (Some(old), Some(new)) = (old, new) else { return false };
+    let mut copied = false;
+    let was = reg.read(&old);
+    if matches!(was, RegValue::Sz(_) | RegValue::ExpandSz(_)) && reg.read(&new) == RegValue::Absent {
+        copied = matches!(reg.write(&new, &was), Wrote::Ok);
+    }
+    if copied {
+        if let Ok(mut m) = records.load_checked() {
+            if let Some(r) = m.get_mut("gpu_pref").filter(|r| r.root == old.root && r.name.eq_ignore_ascii_case(&old.name)) {
+                r.name = new.name.clone();
+                let _ = records.save(&m);
+            }
+        }
+    }
+    copied
+}
+
+/// [`carry_gpu_pref_with`] on this PC, after the build went in.
+pub fn carry_gpu_pref(bin: &Path) -> bool {
+    let Ok(_g) = FIXING.try_lock() else { return false };
+    carry_gpu_pref_with(bin, &WinReg, &Records::default_file())
 }
 
 /// The fix on this PC (registry and records for real).
@@ -1533,6 +1624,9 @@ mod tests {
         assert_eq!(parse_heap("larp.exe: profile \"Larp (shader heap)\", shader heap 2048 MiB (0x80000000)\n"), Heap::Set(2048));
         assert_eq!(parse_heap("larp.exe: profile \"Other\", shader heap not set (the driver's 512 MiB)"), Heap::Default);
         assert_eq!(parse_heap("larp.exe: in no profile, shader heap not set (the driver's 512 MiB)"), Heap::Default);
+        assert_eq!(parse_heap("shield.exe: profile \"Larp (shader heap)\", shader heap 1024 MiB (0x40000000)\n"), Heap::Set(1024));
+        assert_eq!(parse_heap("SHIELD.EXE: in no profile, shader heap not set (the driver's 512 MiB)"), Heap::Default);
+        assert_eq!(parse_heap("other.exe: profile \"X\", shader heap 1024 MiB (0x40000000)"), Heap::Unknown);
         assert_eq!(parse_heap("Error: nvapi64.dll is not on this PC"), Heap::Unknown);
         assert_eq!(parse_heap(""), Heap::Unknown);
         let mut f = good();
@@ -1548,6 +1642,17 @@ mod tests {
         assert_eq!(row(&evaluate(&f), "heap").unwrap().fix, None);
         assert_eq!(heap_for(12282), 2048);
         assert_eq!(heap_for(10240), 1024);
+    }
+
+    #[test]
+    fn the_check_before_jogar_warns_only_under_the_recommendation() {
+        assert!(heap_warning(&Heap::Default, 8192).unwrap().contains("512 MB"));
+        assert!(heap_warning(&Heap::Set(1024), 12282).unwrap().contains("2048 MB"));
+        assert_eq!(heap_warning(&Heap::Set(1024), 8192), None);
+        assert_eq!(heap_warning(&Heap::Set(2048), 12282), None);
+        assert_eq!(heap_warning(&Heap::Unknown, 12282), None);
+        assert_eq!(heap_warning(&Heap::NotRead, 12282), None);
+        assert!(!heap_warning(&Heap::Default, 8192).unwrap().contains('\u{2014}'));
     }
 
     #[test]
@@ -1784,6 +1889,29 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         Records { path: d.join("pcsetup-desfazer.json") }
+    }
+
+    #[test]
+    fn gpu_pref_of_the_old_exe_goes_to_shield_exe() {
+        let bin = Path::new(r"D:\Games\ShieldSix\game\bin");
+        let old = bin.join("larp.exe").to_string_lossy().into_owned();
+        let new = bin.join("shield.exe").to_string_lossy().into_owned();
+        // the fix was made on larp.exe (nothing there before): the value and Desfazer follow
+        let reg = FakeReg::new(&[]);
+        let rec = records("carry");
+        apply_with("gpu_pref", target_of("gpu_pref", Some(&bin.join("larp.exe"))), &reg, &rec, 100);
+        assert!(carry_gpu_pref_with(bin, &reg, &rec));
+        assert_eq!(reg.get(&new), reg.get(&old));
+        assert_eq!(rec.load()["gpu_pref"].name, new);
+        assert_eq!(undo_with("gpu_pref", &reg, &rec).code, "done");
+        assert_eq!(reg.get(&new), RegValue::Absent);
+        // shield.exe already has its own: left alone; larp.exe had none: nothing
+        let reg = FakeReg::new(&[(old.as_str(), RegValue::Sz("GpuPreference=2;".into())), (new.as_str(), RegValue::Sz("GpuPreference=1;".into()))]);
+        assert!(!carry_gpu_pref_with(bin, &reg, &records("carry2")));
+        assert_eq!(reg.get(&new), RegValue::Sz("GpuPreference=1;".into()));
+        let reg = FakeReg::new(&[]);
+        assert!(!carry_gpu_pref_with(bin, &reg, &records("carry3")));
+        assert_eq!(reg.writes.get(), 0);
     }
 
     #[test]

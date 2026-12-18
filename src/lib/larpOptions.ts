@@ -50,6 +50,8 @@ export type OptDef = {
   nativeNote?: T2;
   /** Lida so por estas builds (rc4 = LARP v1.3.1-rc.4; D / E = nativa do kit nessa etapa ou acima): a tela so mostra com uma delas. */
   builds?: string[];
+  /** Builds que NAO leem a opcao, mesmo sobre uma de `builds` (etapa V: base nova do motor). */
+  notBuilds?: string[];
   /** Melhoria ligada por padrao no motor 0.4.7: a escolha "padrao" (sem a variavel) com rotulo proprio e
    *  cada valor da regra com o seu ("0" = Desligado, gravado como o motor le, nunca a linha tirada). */
   pick?: { def: T2; v: Record<string, T2> };
@@ -255,4 +257,10 @@ export function lowersTo(o: OptDef, from: string | null | undefined, to: string)
 export function rangeText(r: OptRule | undefined, lang: Lang): string {
   if (!r || r.min === undefined || r.max === undefined) return "";
   return lang === "pt" ? `${String(r.min).replace(".", ",")} a ${String(r.max).replace(".", ",")}` : `${r.min} to ${r.max}`;
+}
+
+/** A build instalada le a opcao: `builds` vazio ou uma delas, e nenhuma de `notBuilds` (options.rs Opt::fits). */
+export function fitsBuilds(o: OptDef, have: string[]): boolean {
+  if (o.notBuilds?.some((b) => have.includes(b))) return false;
+  return !o.builds?.length || o.builds.some((b) => have.includes(b));
 }

@@ -1953,24 +1953,24 @@
    "label_en": "DLSS files folder",
    "desc_pt": "Pasta dos modelos NGX (nvngx_dlss.dll, nvngx_dlssg.dll).",
    "desc_en": "Folder of the NGX models (nvngx_dlss.dll, nvngx_dlssg.dll).",
-   "default_pt": "dlss\\ ao lado do larp.exe (launch.ps1: bin\\dlss)",
-   "default_en": "dlss\\ next to larp.exe (launch.ps1: bin\\dlss)"
+   "default_pt": "dlss\\ ao lado do shield.exe (launch.ps1: bin\\dlss)",
+   "default_en": "dlss\\ next to shield.exe (launch.ps1: bin\\dlss)"
   },
   "env:LARP_FSR_PATH": {
    "label_pt": "Pasta dos arquivos FSR",
    "label_en": "FSR files folder",
    "desc_pt": "Pasta do amd_fidelityfx_loader_dx12.dll; sem ela o FSR fica indisponível.",
    "desc_en": "Folder of amd_fidelityfx_loader_dx12.dll; without it FSR is unavailable.",
-   "default_pt": "fsr\\ ao lado do larp.exe (launch.ps1: bin\\fsr)",
-   "default_en": "fsr\\ next to larp.exe (launch.ps1: bin\\fsr)"
+   "default_pt": "fsr\\ ao lado do shield.exe (launch.ps1: bin\\fsr)",
+   "default_en": "fsr\\ next to shield.exe (launch.ps1: bin\\fsr)"
   },
   "env:LARP_DITTOSR_PATH": {
    "label_pt": "Pasta do DittoSR",
    "label_en": "DittoSR folder",
    "desc_pt": "Pasta do DittoSR (amd_fidelityfx_dx12.dll e dittosr.ini).",
    "desc_en": "DittoSR folder (amd_fidelityfx_dx12.dll and dittosr.ini).",
-   "default_pt": "dittosr\\ ao lado do larp.exe",
-   "default_en": "dittosr\\ next to larp.exe"
+   "default_pt": "dittosr\\ ao lado do shield.exe",
+   "default_en": "dittosr\\ next to shield.exe"
   },
   "env:LARP_STREAMLINE_DIR": {
    "label_pt": "Pasta do Streamline",
@@ -2047,6 +2047,14 @@
    "label_en": "DLSS INT8 acceleration",
    "desc_pt": "Opção para GeForce RTX 20 e 30. Baixe o pacote DLSS INT8 em Atualizações antes de ligar. O modo Desempenho pode reduzir a qualidade da imagem.",
    "desc_en": "For GeForce RTX 20 and 30. Download the DLSS INT8 package in Updates before turning it on. Performance mode can reduce image quality.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_DLSS_INT8_FG": {
+   "label_pt": "Geração de quadros DLSS INT8",
+   "label_en": "DLSS INT8 frame generation",
+   "desc_pt": "Para GeForce RTX 20 e 30, junto com a aceleração DLSS INT8: o próprio pacote gera um quadro a cada quadro do jogo (2x). Baixe o pacote DLSS INT8 em Atualizações antes de ligar.",
+   "desc_en": "For GeForce RTX 20 and 30, together with DLSS INT8 acceleration: the package itself makes one frame for each frame of the game (2x). Download the DLSS INT8 package in Updates before turning it on.",
    "default_pt": "desligado",
    "default_en": "off"
   },
@@ -2569,8 +2577,8 @@
    "label_en": "SDL3.dll folder",
    "desc_pt": "Onde o backend SDL de controles procura o SDL3.dll.",
    "desc_en": "Where the SDL controller backend looks for SDL3.dll.",
-   "default_pt": "Pasta do larp.exe",
-   "default_en": "larp.exe folder"
+   "default_pt": "Pasta do shield.exe",
+   "default_en": "shield.exe folder"
   },
   "env:LARP_HAPTICS_LOG": {
    "label_pt": "Log de háptica",
@@ -3379,8 +3387,8 @@
    "label_en": "XeSS DLL folder",
    "desc_pt": "Pasta de libxess.dll (upscaler XeSS), libxess_fg.dll e libxell.dll (gerador XeSS); só DLL assinada pela Intel.",
    "desc_en": "Folder for libxess.dll (XeSS upscaler), libxess_fg.dll and libxell.dll (XeSS generator); Intel-signed DLLs only.",
-   "default_pt": "xess\\ ao lado do larp.exe (bin\\xess)",
-   "default_en": "xess\\ next to larp.exe (bin\\xess)"
+   "default_pt": "xess\\ ao lado do shield.exe (bin\\xess)",
+   "default_en": "xess\\ next to shield.exe (bin\\xess)"
   },
   "env:LARP_XESS_JITTER": {
    "label_pt": "Inverter jitter do XeSS-SR",
@@ -4471,6 +4479,54 @@
    "default_en": "on",
    "risk_pt": "Se algo piscar ou travar, desligue.",
    "risk_en": "If something flickers or freezes, turn it off."
+  },
+  "env:LARP_VRS": {
+   "label_pt": "Sombreamento variável do jogo (mais FPS, o próprio jogo escolhe onde)",
+   "label_en": "The game's variable shading (more FPS, the game itself picks where)",
+   "desc_pt": "O próprio jogo marca as partes da imagem onde o detalhe pesa menos e a placa faz menos trabalho nelas: mais FPS com pouca diferença visível. Só tem efeito com \"Variable-rate shading\" ligado em Experimental e numa placa com suporte (GeForce RTX, Radeon RX 6000 ou mais nova, Arc). Desligado: como antes. Vale a partir da próxima abertura.",
+   "desc_en": "The game itself marks the parts of the picture where detail matters less and the card does less work there: more FPS with little visible difference. Only works with \"Variable-rate shading\" on in Experimental and on a card that supports it (GeForce RTX, Radeon RX 6000 or newer, Arc). Off: as before. Takes effect at the next launch.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_ALIAS_SHARE_OVER": {
+   "label_pt": "Compartilhar memória de efeitos (menos VRAM)",
+   "label_en": "Share effects memory (less VRAM)",
+   "desc_pt": "Em placas NVIDIA de até 16 GB, as memórias temporárias dos efeitos passam a dividir o mesmo espaço mais cedo, e o jogo usa menos memória de vídeo. Vale com \"Dividir memória de vídeo quando falta\" no automático. Desligado: como antes. Vale a partir da próxima abertura.",
+   "desc_en": "On NVIDIA cards up to 16 GB, the effects' temporary memory starts sharing the same space sooner, and the game uses less video memory. Works with \"Share video memory when short\" on automatic. Off: as before. Takes effect at the next launch.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_IDLE_TRIM": {
+   "label_pt": "Devolver memória parada",
+   "label_en": "Give back idle memory",
+   "desc_pt": "Quando sobra memória de vídeo por alguns segundos e o jogo está rodando liso, devolve os blocos vazios que ficaram parados, sempre deixando uma reserva. Desligado: como antes. Vale a partir da próxima abertura.",
+   "desc_en": "When video memory has been left over for a few seconds and the game runs smoothly, gives back the empty blocks left idle, always keeping a reserve. Off: as before. Takes effect at the next launch.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_TEX_TOP_MIP_DROP": {
+   "label_pt": "Economia de textura em placas de até 8 GB",
+   "label_en": "Texture saving on cards up to 8 GB",
+   "desc_pt": "Em placas com até 8 GB de memória de vídeo, as texturas grandes deixam de carregar o nível mais detalhado: sobra memória para o resto do jogo, com um pouco menos de nitidez de muito perto. Em placas maiores não muda nada. Desligado: como antes. Vale a partir da próxima abertura.",
+   "desc_en": "On cards with up to 8 GB of video memory, large textures no longer load their most detailed level: memory is left for the rest of the game, with a little less sharpness up close. On bigger cards nothing changes. Off: as before. Takes effect at the next launch.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_DEPTH_TWIN_LAZY": {
+   "label_pt": "Criar memória de profundidade só quando usada",
+   "label_en": "Make depth memory only when used",
+   "desc_pt": "As cópias extras das imagens de profundidade só são criadas quando o jogo realmente as usa, e não todas de uma vez: menos memória de vídeo sem mudar a imagem. Desligado: como antes. Vale a partir da próxima abertura.",
+   "desc_en": "The extra copies of the depth images are made only when the game really uses them, not all at once: less video memory without changing the picture. Off: as before. Takes effect at the next launch.",
+   "default_pt": "desligado",
+   "default_en": "off"
+  },
+  "env:LARP_SHARPENER": {
+   "label_pt": "Filtro de nitidez",
+   "label_en": "Sharpening filter",
+   "desc_pt": "RCAS segura halo e ruído; NIS é o padrão.",
+   "desc_en": "RCAS holds back halos and noise; NIS is the default.",
+   "default_pt": "NIS",
+   "default_en": "NIS"
   }
  },
  "shared": {
@@ -5918,6 +5974,42 @@
   "baixo: versao nao oferecida volta para a escolha automatica": {
    "pt": "baixo: uma versão que a placa não tem volta para o automático",
    "en": "low: a version the card lacks falls back to automatic"
+  },
+  "partes da imagem com menos detalhe, escolhidas pelo jogo": {
+   "pt": "partes da imagem com menos detalhe, escolhidas pelo jogo",
+   "en": "parts of the picture with less detail, picked by the game"
+  },
+  "ligado: mais FPS em placa com suporte": {
+   "pt": "ligado: mais FPS em placa com suporte",
+   "en": "on: more FPS on a card that supports it"
+  },
+  "ligado: menos memória de vídeo": {
+   "pt": "ligado: menos memória de vídeo",
+   "en": "on: less video memory"
+  },
+  "ligado: menos memória de vídeo parada": {
+   "pt": "ligado: menos memória de vídeo parada",
+   "en": "on: less idle video memory"
+  },
+  "menos detalhe de perto nas texturas grandes": {
+   "pt": "menos detalhe de perto nas texturas grandes",
+   "en": "less detail up close on large textures"
+  },
+  "placas de até 8 GB": {
+   "pt": "placas de até 8 GB",
+   "en": "cards up to 8 GB"
+  },
+  "qualquer (sob DLSS ou XeSS)": {
+   "pt": "qualquer, com DLSS ou XeSS",
+   "en": "any, with DLSS or XeSS"
+  },
+  "rcas segura halo e ruido; cas so realca": {
+   "pt": "RCAS segura halo e ruído; CAS só realça",
+   "en": "RCAS holds back halos and noise; CAS only sharpens"
+  },
+  "baixo; sem a variavel fica o NIS de antes": {
+   "pt": "baixo: no padrão fica o NIS de antes",
+   "en": "low: the default keeps the NIS from before"
   }
  }
 }

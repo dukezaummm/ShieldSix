@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { Check, Clock, Sparkles, Undo2 } from "lucide-react";
+import { Check, Clock, Gauge, Lightbulb, Sparkles, Undo2 } from "lucide-react";
 import { api, on, type AutoTuneStatus, type Lang } from "../api";
 import { tpl, useI18n } from "../i18n";
+import { perfKeyOf, type PerfKey } from "../lib/qualityPlan";
 import { useStore } from "../state/store";
 import { Switch } from "./Switch";
 
@@ -26,6 +27,8 @@ const TXT = {
     turnedOff: "Ajuste automático desligado. Tudo voltou ao que era antes.",
     running: "Feche o jogo para mudar o ajuste automático.",
     local: "Tudo fica neste PC: nada é enviado.",
+    sugTitle: "Perfil sugerido",
+    sugBtn: "Ver o perfil {v}",
   },
   en: {
     title: "Automatic adjustment",
@@ -43,6 +46,8 @@ const TXT = {
     turnedOff: "Automatic adjustment off. Everything is back as it was.",
     running: "Close the game to change the automatic adjustment.",
     local: "Everything stays on this PC: nothing is sent.",
+    sugTitle: "Suggested profile",
+    sugBtn: "See the {v} profile",
   },
 };
 
@@ -52,7 +57,11 @@ function when(at: string, lang: Lang): string {
   return d.toLocaleString(lang === "pt" ? "pt-BR" : "en-US", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 
-export function AutoTunePane({ running }: { running: boolean }) {
+/** `onProfile`: abre a confirmacao do perfil sugerido (Opcoes); nada e gravado sem o jogador aceitar.
+ *  `profileNow`: o perfil que ja vale (a sugestao some quando e ele). */
+export function AutoTunePane({ running, onProfile, profileNow = null, perfNames }: {
+  running: boolean; onProfile?: (k: PerfKey) => void; profileNow?: string | null; perfNames?: Record<PerfKey, string>;
+}) {
   const { lang } = useI18n();
   const x = TXT[lang === "pt" ? "pt" : "en"];
   const { toast, track } = useStore();
@@ -77,6 +86,8 @@ export function AutoTunePane({ running }: { running: boolean }) {
   if (!st) return null;
   const msg = st.last ? (lang === "pt" ? st.last.msg.pt : st.last.msg.en) : null;
   const locked = running || busy;
+  const sugKey = perfKeyOf(st.suggest?.profile);
+  const sug = sugKey && sugKey !== profileNow && onProfile && perfNames ? sugKey : null;
   return (
     <section className="pane opts-pane at-card" aria-label={x.title}>
       <div className="at-head">
@@ -88,6 +99,15 @@ export function AutoTunePane({ running }: { running: boolean }) {
         </span>
       </div>
       <p className="at-lead">{x.lead}</p>
+      {sug && st.suggest && (
+        <div className="at-last at-sug">
+          <span className="at-k"><Lightbulb size={13} aria-hidden />{x.sugTitle}</span>
+          <p>{lang === "pt" ? st.suggest.why.pt : st.suggest.why.en}</p>
+          <button type="button" className="btn sub sm" disabled={locked} title={running ? x.running : undefined} onClick={() => onProfile?.(sug)}>
+            <Gauge size={13} aria-hidden />{tpl(x.sugBtn, { v: perfNames![sug] })}
+          </button>
+        </div>
+      )}
       {st.last && msg ? (
         <div className="at-last">
           <span className="at-k">{x.last} <i>{when(st.last.at, lang)}</i></span>

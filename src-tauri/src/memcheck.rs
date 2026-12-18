@@ -138,7 +138,7 @@ pub fn log_lines(m: &MemCheck) -> Vec<String> {
         .collect()
 }
 
-fn ram_mb() -> (u64, u64) {
+pub(crate) fn ram_mb() -> (u64, u64) {
     use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
     let mut m = MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
     // SAFETY: dwLength is set as the call requires.

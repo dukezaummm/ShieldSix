@@ -55,8 +55,9 @@ export type ImportLast = { at: string; source_short: string; items: number; undo
 /** O jogo fechou com erro: o relatorio fica em sessions\crash-reports\<id>.txt. */
 export type CrashBrief = {
   id: string;
-  /** crash (registro no crashes.log), exit (codigo de saida diferente de 0), headless (vivo sem janela) */
-  kind: "crash" | "exit" | "headless";
+  /** crash (registro no crashes.log), exit (codigo de saida diferente de 0), headless (vivo sem janela),
+   *  unfinished (o launcher nao viu o ultimo jogo fechar: o PC desligou ou travou com o jogo aberto) */
+  kind: "crash" | "exit" | "headless" | "unfinished";
   /** codigo da excecao (0xc0000005) */
   code: string | null;
   /** modulo+offset (larp.exe+0x23cf683) */

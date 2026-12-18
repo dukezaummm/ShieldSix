@@ -4,6 +4,7 @@
 // ?mock=opts-native: build nativa do kit (XeSS) instalada; ?mock=opts-tweakoff: tweak desempenho desligado
 // (upscaler_mode = quality, livre para escolher); ?mock=opts-upscaleroff: upscaler do titulo (off).
 import { OPT_BY_ID, OPTS, canWrite, checkValue, upscalerModes } from "../lib/larpOptions";
+import { FG_TECHS, fgPlan, type FgTech } from "../lib/qualityPlan";
 import type { OptChange, OptionsStatus, OptTxt } from "./types";
 
 const ini: Record<string, string> = {
@@ -178,4 +179,24 @@ export function mockOptionsReset(ids: string[], mode: "default" | "previous"): O
     } else put(id, null);
   }
   return mockOptionsStatus();
+}
+
+/** Geracao de quadros (options_set_frame_generation): o mesmo lote do backend (fgPlan = options.rs fg_changes);
+ *  voltar do XeSS para DLSS devolve as duas linhas do menu que o XeSS gravou (como options.rs fg_menu_back). */
+const menuBeforeXess: Record<string, string | null> = {};
+export function mockOptionsFrameGen(tech: string, mult: string | null): OptionsStatus {
+  if (!FG_TECHS.includes(tech as FgTech)) throw `Geração de quadros desconhecida: ${tech}.`;
+  const plan = fgPlan(tech as FgTech, mult, cur);
+  const st = mockOptionsApply(Object.entries(plan).map(([id, v]) => (v === null ? { id, op: "default" as const } : { id, op: "set" as const, value: v })));
+  const gen = plan["settings:frame_generator"];
+  if (gen === "xess") {
+    for (const [k, v] of [["menu:mfg_unlocker", "0"], ["menu:fg_backend", "ngx"]] as const) {
+      if (ini[k] !== v) { menuBeforeXess[k] = ini[k] ?? null; ini[k] = v; }
+    }
+  } else if (gen === "dlss") {
+    for (const [k, v] of [["menu:mfg_unlocker", "0"], ["menu:fg_backend", "ngx"]] as const) {
+      if (k in menuBeforeXess && ini[k] === v) { const p = menuBeforeXess[k]; if (p === null) delete ini[k]; else ini[k] = p; delete menuBeforeXess[k]; }
+    }
+  }
+  return gen ? mockOptionsStatus() : st;
 }

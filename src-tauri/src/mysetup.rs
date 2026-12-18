@@ -273,7 +273,8 @@ pub struct HwRec {
     pub world_density: Option<&'static str>,
     /// Picture rows that cost nothing (or give frames back), each only where it applies: settings.ini
     /// `upscaler_sharpening` with an upscaler, `global_illumination_quality` (never low nor ultra),
-    /// `rt_local_shadows` (low, never above) and `mirror_quality` (medium under [`MIRROR_MEDIUM_UNDER_MB`]).
+    /// `rt_local_shadows` (low, never above), `mirror_quality` (medium under [`MIRROR_MEDIUM_UNDER_MB`]) and
+    /// `texture_detail` (2 levels down under [`TEX_TWO_DOWN_UNDER_MB`], 1 under [`TEX_ONE_DOWN_UNDER_MB`]).
     /// The screen proposes a row only when the file holds a value these rules leave out.
     pub picture: Vec<PicRec>,
     /// Why, as codes for the wording: rtx, nvidia, amd, intel, igpu, fg_vram, series_x, series_x_rebar,
@@ -298,6 +299,14 @@ pub const SHARPENING_REC: &str = "0.3";
 /// full and take memory a 6 to 8 GB card misses elsewhere).
 pub const MIRROR_MEDIUM_UNDER_MB: u64 = 10 * 1024;
 
+/// Card memory under which textures are proposed 2 levels down (the engine's 6 GB tier ends at 7000 MB).
+pub const TEX_TWO_DOWN_UNDER_MB: u64 = 7000;
+/// Card memory under which textures are proposed 1 level down (the engine's 8 GB tier ends at 9000 MB).
+pub const TEX_ONE_DOWN_UNDER_MB: u64 = 9000;
+/// An AMD card from this much memory gets the engine's advice on menus that close by themselves
+/// (lane-V recommend.rs: the Gb12 tier starts at 9000 MB).
+pub const AMD_MENUS_FROM_MB: u64 = 9000;
+
 /// The picture rows for this PC (see [`HwRec::picture`]). Pure.
 fn picture_rows(has_upscaler: bool, vram: u64, integrated: bool) -> Vec<PicRec> {
     let mut out = Vec::new();
@@ -311,6 +320,15 @@ fn picture_rows(has_upscaler: bool, vram: u64, integrated: bool) -> Vec<PicRec> 
     out.push(PicRec { id: "settings:global_illumination_quality", value: gi, keep: vec![None, Some("medium"), Some("high")] });
     // ray-traced shadows of local lights: the game's own or low (the higher steps cost frames indoors)
     out.push(PicRec { id: "settings:rt_local_shadows", value: "low", keep: vec![None, Some("low")] });
+    // texture detail: the engine's own lever for card memory (lane-V settings/recommend.rs, tiers by
+    // memory): 2 levels down under 7000 MB, 1 level down under 9000 MB; a lower step the player chose stays
+    if !integrated && vram > 0 && vram < TEX_ONE_DOWN_UNDER_MB {
+        if vram < TEX_TWO_DOWN_UNDER_MB {
+            out.push(PicRec { id: "settings:texture_detail", value: "2 levels down", keep: vec![Some("2 levels down")] });
+        } else {
+            out.push(PicRec { id: "settings:texture_detail", value: "1 level down", keep: vec![Some("1 level down"), Some("2 levels down")] });
+        }
+    }
     if integrated || (vram > 0 && vram < MIRROR_MEDIUM_UNDER_MB) {
         // the game's own step is not known to cost more than medium: only high and ultra set by hand are lowered
         out.push(PicRec { id: "settings:mirror_quality", value: "medium", keep: vec![None, Some("low"), Some("medium")] });
@@ -391,20 +409,16 @@ pub fn recommend(f: &HwFacts, rebar: Option<bool>) -> HwRec {
         why.push(if vram >= 15000 { "series_s_ram" } else { "series_s_vram" });
         "series-s"
     };
-    // AMD with 12 GB or more: 3000, the engine's own advice for the pause menu, map and phone that
-    // close by themselves on those Radeons (lane-U larp-hle settings/recommend.rs Advice::AmdMenus)
-    let stream_budget = if f.vendor == "amd" && !f.integrated && vram >= 11000 {
+    // stream_budget: the engine's own (lane-V settings/recommend.rs) on every card. Under 9 GiB it takes
+    // a third of the smaller of the card and the process budget by itself; from there up it cuts
+    // nothing, and any number written here would only lower the texture and geometry categories (a
+    // blurred picture on a card that has room). An AMD card of 9000 MB or more keeps the default too:
+    // 3000 is only the remedy when the pause menu, map or phone close by themselves on those Radeons
+    // (the engine's Advice::AmdMenus), said in the wording and never written by itself.
+    if f.vendor == "amd" && !f.integrated && vram >= AMD_MENUS_FROM_MB {
         why.push("amd_stream");
-        "3000"
-    } else if vram == 0 || vram >= 11000 {
-        "default"
-    } else if vram >= 10240 {
-        "3000"
-    } else {
-        // under 10 GiB the build sizes the pool by the card (2800 MB on 8 GB, 2300 MB on 6 GB), measured
-        // better than a written 2500, and 2000 or less starves the title's pool (its own stop)
-        "default"
-    };
+    }
+    let stream_budget = "default";
     let heap_mb = (f.vendor == "nvidia").then(|| if vram > 0 && vram < 11000 { 1024 } else { 2048 });
     // only a processor read and found under the game's own target (0 = not read: no claim)
     let world_density = (!nothing && f.threads > 0 && f.threads < WORLD_MIN_THREADS).then(|| {
@@ -670,6 +684,11 @@ mod tests {
             let rt = pic(r, "settings:rt_local_shadows").unwrap();
             assert!(rt.keep.iter().all(|k| matches!(k, None | Some("low"))));
         }
+        // texture detail: 2 levels down on 6 GB, 1 level down on 8 GB, untouched from 9000 MB up
+        assert_eq!(pic(&small, "settings:texture_detail").map(|p| p.value), Some("2 levels down"));
+        assert_eq!(pic(&mid, "settings:texture_detail").map(|p| p.value), Some("1 level down"));
+        assert!(pic(&mid, "settings:texture_detail").unwrap().keep.contains(&Some("2 levels down")), "a lower step chosen stays");
+        assert!(pic(&big, "settings:texture_detail").is_none());
         // no card or a processor the build does not run on: nothing
         assert!(recommend(&HwFacts::default(), None).picture.is_empty());
     }
@@ -717,16 +736,18 @@ mod tests {
         assert_eq!(r.profiles, ["4-fsr-fg", "11-fsr-xefg-nativo", "0-fsr-sem-fg"]);
         assert_eq!((r.upscaler, r.frame_gen, r.quality, r.stream_budget, r.heap_mb), (Some("fsr"), Some("fsr"), Some("balanced"), "default", None));
         assert!(!r.why.contains(&"amd_stream"));
-        // AMD with 12 GB or more: stream budget 3000 (the engine's advice for menus that close on those
-        // Radeons); the same memory on NVIDIA keeps the build's own
-        for (name, gb) in [("AMD Radeon RX 6700 XT", 12), ("AMD Radeon RX 7800 XT", 16), ("AMD Radeon RX 7900 XTX", 24)] {
+        // AMD from 9000 MB: the default stays (3000 only as the remedy the wording tells); the same
+        // memory on NVIDIA or Intel keeps the default with no warning; nothing ever writes a number
+        for (name, gb) in [("AMD Radeon RX 6700 XT", 12), ("AMD Radeon RX 7800 XT", 16), ("AMD Radeon RX 7900 XTX", 24), ("AMD Radeon RX 6700", 10)] {
             let r = recommend(&gpu("amd", name, gb, false), None);
-            assert_eq!(r.stream_budget, "3000", "{name}");
+            assert_eq!(r.stream_budget, "default", "{name}");
             assert!(r.why.contains(&"amd_stream"), "{name}");
         }
-        assert_eq!(recommend(&gpu("amd", "AMD Radeon RX 7600 XT", 10, false), None).stream_budget, "3000", "10 GiB rule unchanged");
-        assert_eq!(recommend(&gpu("nvidia", "NVIDIA GeForce RTX 4070", 12, false), None).stream_budget, "default");
-        assert_eq!(recommend(&gpu("intel", "Intel(R) Arc(TM) B580 Graphics", 12, false), None).stream_budget, "default");
+        for (v, name, gb) in [("nvidia", "NVIDIA GeForce RTX 4070", 12), ("nvidia", "NVIDIA GeForce RTX 3080", 10), ("intel", "Intel(R) Arc(TM) B580 Graphics", 12), ("nvidia", "NVIDIA GeForce RTX 3060", 6), ("nvidia", "NVIDIA GeForce RTX 4060", 8)] {
+            let r = recommend(&gpu(v, name, gb, false), None);
+            assert_eq!(r.stream_budget, "default", "{name}");
+            assert!(!r.why.contains(&"amd_stream"), "{name}");
+        }
         // Arc A750 8 GB: Intel native first (XeSS-SR + XeSS-FG + XeLL), FSR behind it
         let f = gpu("intel", "Intel(R) Arc(TM) A750 Graphics", 8, false);
         let r = recommend(&f, None);

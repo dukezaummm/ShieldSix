@@ -8026,7 +8026,7 @@
    "id": "cli:run:--stream-budget",
    "group": "Desempenho e memória",
    "source": "cli",
-   "file": "larp.exe run <exe> ...",
+   "file": "shield.exe run <exe> ...",
    "key": "--stream-budget",
    "env": null,
    "cli": "--stream-budget",
@@ -8060,7 +8060,7 @@
    "id": "cli:run:--card-budget",
    "group": "Desempenho e memória",
    "source": "cli",
-   "file": "larp.exe run <exe> ...",
+   "file": "shield.exe run <exe> ...",
    "key": "--card-budget",
    "env": null,
    "cli": "--card-budget",
@@ -8094,7 +8094,7 @@
    "id": "cli:run:--console",
    "group": "Desempenho e memória",
    "source": "cli",
-   "file": "larp.exe run <exe> ...",
+   "file": "shield.exe run <exe> ...",
    "key": "--console",
    "env": null,
    "cli": "--console",
@@ -8131,7 +8131,7 @@
    "id": "cli:run:--lang",
    "group": "Idioma e HUD",
    "source": "cli",
-   "file": "larp.exe run <exe> ...",
+   "file": "shield.exe run <exe> ...",
    "key": "--lang",
    "env": null,
    "cli": "--lang",
@@ -8165,7 +8165,7 @@
    "id": "cli:run:--unimplemented",
    "group": "Diagnóstico/Desenvolvedor",
    "source": "cli",
-   "file": "larp.exe run <exe> ...",
+   "file": "shield.exe run <exe> ...",
    "key": "--unimplemented",
    "env": null,
    "cli": "--unimplemented",
@@ -8202,7 +8202,7 @@
    "id": "cli:run:--strict",
    "group": "Diagnóstico/Desenvolvedor",
    "source": "cli",
-   "file": "larp.exe run <exe> ...",
+   "file": "shield.exe run <exe> ...",
    "key": "--strict",
    "env": null,
    "cli": "--strict",
@@ -8239,7 +8239,7 @@
    "id": "cli:run:--execute",
    "group": "Diagnóstico/Desenvolvedor",
    "source": "cli",
-   "file": "larp.exe run <exe> ...",
+   "file": "shield.exe run <exe> ...",
    "key": "--execute",
    "env": null,
    "cli": "--execute",
@@ -8276,7 +8276,7 @@
    "id": "cli:run:-- <args do jogo>",
    "group": "Diagnóstico/Desenvolvedor",
    "source": "cli",
-   "file": "larp.exe run <exe> ...",
+   "file": "shield.exe run <exe> ...",
    "key": "-- <args do jogo>",
    "env": null,
    "cli": "-- <args do jogo>",
@@ -8310,7 +8310,7 @@
    "id": "cli:nv-profile",
    "group": "Desempenho e memória",
    "source": "nv-profile",
-   "file": "larp.exe nv-profile [--mb 1024|2048] [--remove] [--exe X] (Administrador)",
+   "file": "shield.exe nv-profile [--mb 1024|2048] [--remove] [--exe X] (Administrador)",
    "key": "nv-profile --mb",
    "env": null,
    "cli": "nv-profile --mb",
@@ -8336,7 +8336,7 @@
    "f10": "F10 > heap de shader",
    "controlled_by": {
     "duke": "HEAP-NVIDIA-1024.bat / HEAP-NVIDIA-2048.bat",
-    "shieldsix": "Tech.tsx: linha heap (Seg 1024/2048, eleva via larp.exe nv-profile)"
+    "shieldsix": "Tech.tsx: linha heap (Seg 1024/2048, eleva via shield.exe nv-profile)"
    },
    "conflicts": null,
    "ui": "segmented",
@@ -8348,7 +8348,7 @@
    "id": "cli:config",
    "group": "Diagnóstico/Desenvolvedor",
    "source": "cli",
-   "file": "larp.exe config",
+   "file": "shield.exe config",
    "key": "config",
    "env": null,
    "cli": "config",
@@ -8382,7 +8382,7 @@
    "id": "cli:zip-logs",
    "group": "Diagnóstico/Desenvolvedor",
    "source": "cli",
-   "file": "larp.exe zip-logs",
+   "file": "shield.exe zip-logs",
    "key": "zip-logs",
    "env": null,
    "cli": "zip-logs",
@@ -8416,7 +8416,7 @@
    "id": "cli:inspect",
    "group": "Diagnóstico/Desenvolvedor",
    "source": "cli",
-   "file": "larp.exe inspect / census / lib-exports / shader-info / translate",
+   "file": "shield.exe inspect / census / lib-exports / shader-info / translate",
    "key": "inspect / census / lib-exports / shader-info / translate",
    "env": null,
    "cli": "inspect / census / lib-exports / shader-info / translate",
@@ -8762,7 +8762,7 @@
    "cli": null,
    "type": "path",
    "values": "pasta",
-   "default": "dlss\\ ao lado do larp.exe (launch.ps1: bin\\dlss)",
+   "default": "dlss\\ ao lado do shield.exe (launch.ps1: bin\\dlss)",
    "description": "Pasta dos modelos NGX (nvngx_dlss.dll, nvngx_dlssg.dll).",
    "read_at": "crates/larp-gpu/src/slfg.rs:214",
    "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
@@ -8796,7 +8796,7 @@
    "cli": null,
    "type": "path",
    "values": "pasta",
-   "default": "fsr\\ ao lado do larp.exe (launch.ps1: bin\\fsr)",
+   "default": "fsr\\ ao lado do shield.exe (launch.ps1: bin\\fsr)",
    "description": "Pasta do amd_fidelityfx_loader_dx12.dll; sem ela FSR fica indisponivel.",
    "read_at": "crates/larp-gpu/src/ffx.rs:371",
    "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
@@ -8830,7 +8830,7 @@
    "cli": null,
    "type": "path",
    "values": "pasta",
-   "default": "dittosr\\ ao lado do larp.exe",
+   "default": "dittosr\\ ao lado do shield.exe",
    "description": "Pasta do DittoSR (amd_fidelityfx_dx12.dll e dittosr.ini).",
    "read_at": "crates/larp-gpu/src/ffx.rs:382",
    "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
@@ -9159,6 +9159,48 @@
    },
    "conflicts": null,
    "ui": "segmented",
+   "owner": "free",
+   "current": "desligado",
+   "build": "etapa U",
+   "builds": [
+    "U"
+   ],
+   "native_only": true,
+   "native_reason": "requer a build do ShieldSix"
+  },
+  {
+   "id": "env:LARP_DLSS_INT8_FG",
+   "group": "Upscaling e geração de quadros",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_DLSS_INT8_FG",
+   "env": "LARP_DLSS_INT8_FG",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Com a aceleração DLSS INT8 ligada, a geração de quadros do próprio pacote INT8 (2x) na RTX 20 e 30. Requer o pacote DLSS INT8.",
+   "read_at": "crates/larp-gpu/src/dlss_int8.rs:27",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "NVIDIA RTX 20 e 30",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "varia conforme a placa e a resolução",
+    "latency": "depende da taxa de quadros"
+   },
+   "risk": "opcional; desligado por padrão",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
    "owner": "free",
    "current": "desligado",
    "build": "etapa U",
@@ -12066,7 +12108,7 @@
    "cli": null,
    "type": "path",
    "values": "pasta com SDL3.dll",
-   "default": "pasta do larp.exe",
+   "default": "pasta do shield.exe",
    "description": "Onde o backend SDL de controles procura o SDL3.dll.",
    "read_at": "crates/larp-hle/src/modules/gameinput/sdl.rs:147",
    "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
@@ -15535,7 +15577,7 @@
    "cli": null,
    "type": "path",
    "values": "pasta",
-   "default": "xess\\ ao lado do larp.exe (bin\\xess)",
+   "default": "xess\\ ao lado do shield.exe (bin\\xess)",
    "description": "Pasta de libxess.dll (upscaler xess), libxess_fg.dll e libxell.dll (gerador xess); so DLL assinada pela Intel.",
    "read_at": "DUKE-LARP-XESS/Fonte/etapa-C-xefg-xell/changes.diff (crates/larp-gpu/src/xess.rs)",
    "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
@@ -15783,6 +15825,7 @@
     "D",
     "E"
    ],
+   "notBuilds": ["V"],
    "native_only": true,
    "native_reason": "não existe no LARP oficial: só na build nativa do kit DUKE-LARP-XESS (etapa D ou E)"
   },
@@ -15947,6 +15990,7 @@
    "builds": [
     "E"
    ],
+   "notBuilds": ["V"],
    "native_only": true,
    "native_reason": "não existe no LARP oficial nem na etapa D: só na build nativa do kit DUKE-LARP-XESS etapa E (sobre v1.3.1-rc.4)"
   },
@@ -17869,6 +17913,7 @@
    "builds": [
     "Z"
    ],
+   "notBuilds": ["V"],
    "experimental": true,
    "native_only": true,
    "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa Z e nas etapas feitas sobre ela"
@@ -17915,6 +17960,7 @@
    "builds": [
     "Z"
    ],
+   "notBuilds": ["V"],
    "experimental": true,
    "native_only": true,
    "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa Z e nas etapas feitas sobre ela"
@@ -17958,6 +18004,7 @@
    "builds": [
     "Z"
    ],
+   "notBuilds": ["V"],
    "experimental": true,
    "native_only": true,
    "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa Z e nas etapas feitas sobre ela"
@@ -18015,6 +18062,7 @@
    "builds": [
     "Z"
    ],
+   "notBuilds": ["V"],
    "experimental": true,
    "native_only": true,
    "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa Z e nas etapas feitas sobre ela"
@@ -18058,6 +18106,7 @@
    "builds": [
     "Z"
    ],
+   "notBuilds": ["V"],
    "experimental": true,
    "native_only": true,
    "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa Z e nas etapas feitas sobre ela"
@@ -18397,6 +18446,7 @@
    "builds": [
     "Z"
    ],
+   "notBuilds": ["V"],
    "experimental": true,
    "native_only": true,
    "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa Z e nas etapas feitas sobre ela"
@@ -19471,6 +19521,7 @@
    "builds": [
     "U"
    ],
+   "notBuilds": ["V"],
    "experimental": true,
    "native_only": true,
    "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
@@ -19821,6 +19872,214 @@
    "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela"
   },
   {
+   "id": "env:LARP_ALIAS_SHARE_OVER",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_ALIAS_SHARE_OVER",
+   "env": "LARP_ALIAS_SHARE_OVER",
+   "cli": null,
+   "type": "int %",
+   "values": [
+    "15"
+   ],
+   "default": "desligado (25)",
+   "description": "Linha do compartilhamento por necessidade do alias pool em % do orcamento (1..100, padrao 25); so age onde o share-by-need pode ocorrer (NVIDIA discreta no Windows, abaixo de 16 GiB, LARP_ALIAS_SHARE sem valor). A tela grava 15.",
+   "read_at": "crates/larp-gpu/src/cardmem.rs share_over (lane-U 0.5.1, lote l056-memshare)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "NVIDIA",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "ligado: menos memória de vídeo",
+    "latency": "nenhum"
+   },
+   "risk": "opcional; desligado por padrão",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "segmented",
+   "owner": "free",
+   "current": "desligado",
+   "build": "etapa U 0.5.1 (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U (motor 0.5.1) e nas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_IDLE_TRIM",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_IDLE_TRIM",
+   "env": "LARP_IDLE_TRIM",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Devolve o heap de placa vazio e parado de cada tipo abaixo do target (no maximo 3), com folga acima de max(orcamento/16, 256 MB) por 10 s e quadros calmos.",
+   "read_at": "crates/larp-gpu/src/heaps.rs trim_idle_slack (lane-U 0.5.1, lote l056-memshare)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "ligado: menos memória de vídeo parada",
+    "latency": "nenhum"
+   },
+   "risk": "opcional; desligado por padrão",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "desligado",
+   "build": "etapa U 0.5.1 (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U (motor 0.5.1) e nas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_TEX_TOP_MIP_DROP",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_TEX_TOP_MIP_DROP",
+   "env": "LARP_TEX_TOP_MIP_DROP",
+   "cli": null,
+   "type": "enum",
+   "values": [
+    "auto"
+   ],
+   "default": "desligado",
+   "description": "Texturas BC 2D do streaming de mips com lado >= 2048 e mais de 1 nivel nascem sem o mip 0; auto = so com orcamento <= 8 GiB e texturas >= 4 MB. Aceita tambem um numero em MB. A tela grava auto.",
+   "read_at": "crates/larp-gpu/src/mips.rs (lane-U 0.5.1, lote l056-memtex)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "placas de até 8 GB",
+   "impact": {
+    "quality": "menos detalhe de perto nas texturas grandes",
+    "performance": "ligado: menos memória de vídeo",
+    "latency": "nenhum"
+   },
+   "risk": "opcional; desligado por padrão",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "segmented",
+   "owner": "free",
+   "current": "desligado",
+   "build": "etapa U 0.5.1 (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U (motor 0.5.1) e nas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_DEPTH_TWIN_LAZY",
+   "group": "Desempenho e memória",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_DEPTH_TWIN_LAZY",
+   "env": "LARP_DEPTH_TWIN_LAZY",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Gemeos de cor (R32/R16, R8 e buffer) das texturas de profundidade com UAV criados no primeiro uso de UAV em vez de junto da copia do host.",
+   "read_at": "crates/larp-gpu/src/resource.rs hosted_uav (lane-U 0.5.1, lote l056-memtex)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer",
+   "impact": {
+    "quality": "nenhum",
+    "performance": "ligado: menos memória de vídeo",
+    "latency": "nenhum"
+   },
+   "risk": "opcional; desligado por padrão",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "desligado",
+   "build": "etapa U 0.5.1 (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U (motor 0.5.1) e nas feitas sobre ela"
+  },
+  {
+   "id": "env:LARP_SHARPENER",
+   "group": "Upscaling e geração de quadros",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_SHARPENER",
+   "env": "LARP_SHARPENER",
+   "cli": null,
+   "type": "enum",
+   "values": [
+    "rcas",
+    "cas"
+   ],
+   "default": "nis (NVIDIA Image Scaling, como antes)",
+   "description": "Filtro que da a nitidez de LARP_SHARPENING sob DLSS e XeSS: nis (padrao, sem a variavel), rcas (AMD FidelityFX RCAS, com limite de ruido) ou cas (AMD FidelityFX CAS). Sob FSR roda o RCAS do proprio FSR; nada com o upscaler do titulo. O F10 grava o mesmo em upscaler_sharpener.",
+   "read_at": "crates/larp-gpu/src/sharpen.rs; crates/larp-game/src/settings.rs upscaler_sharpener (lane-U 0.5.1, lote l057-rcas)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer (sob DLSS ou XeSS)",
+   "impact": {
+    "quality": "rcas segura halo e ruido; cas so realca",
+    "performance": "custo pequeno",
+    "latency": "nenhum"
+   },
+   "risk": "baixo; sem a variavel fica o NIS de antes",
+   "developer": false,
+   "f10": "F10 > Imagem (Picture)",
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "segmented",
+   "owner": "free",
+   "current": "nao definido",
+   "build": "etapa U 0.5.1 (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U (motor 0.5.1) e nas feitas sobre ela"
+  },
+  {
    "source": "settings.ini",
    "file": "data\\<id>\\settings.ini (id 7952987A); secao [picture] ou [untested]; F10 grava aqui",
    "cli": null,
@@ -19948,6 +20207,48 @@
    "native_only": true,
    "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U e nas etapas feitas sobre ela",
    "experimental": true
+  },
+  {
+   "id": "env:LARP_VRS",
+   "group": "Gráficos",
+   "source": "env",
+   "file": "variavel de ambiente (launch.ps1 / play_args)",
+   "key": "LARP_VRS",
+   "env": "LARP_VRS",
+   "cli": null,
+   "type": "bool",
+   "values": [
+    "0",
+    "1"
+   ],
+   "default": "desligado",
+   "description": "Aplica a taxa de sombreamento que o proprio titulo pede por draw (VRS, slot 124/126 da lista); HUD e front end em 1x1 com o layout de HUD; draws com mascara de quad em 1x1. O titulo so manda taxas grossas com settings:vrs_enabled = on. Precisa de placa com VRS.",
+   "read_at": "crates/larp-gpu/src/vrs.rs (lane-U 0.5.1, lote l056-vrs)",
+   "precedence": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrao",
+   "apply": "proxima abertura",
+   "gpu": "qualquer",
+   "impact": {
+    "quality": "partes da imagem com menos detalhe, escolhidas pelo jogo",
+    "performance": "ligado: mais FPS em placa com suporte",
+    "latency": "nenhum"
+   },
+   "risk": "opcional; desligado por padrão",
+   "developer": false,
+   "f10": null,
+   "controlled_by": {
+    "duke": null,
+    "shieldsix": null
+   },
+   "conflicts": null,
+   "ui": "toggle",
+   "owner": "free",
+   "current": "desligado",
+   "build": "etapa U 0.5.1 (build nativa DUKE, sobre LarpCity v1.3.1)",
+   "builds": [
+    "U"
+   ],
+   "native_only": true,
+   "native_reason": "nao existe no LARP oficial nem nas etapas anteriores: so na build nativa do kit DUKE-LARP-XESS etapa U (motor 0.5.1) e nas feitas sobre ela"
   }
  ],
  "internal_not_options": [

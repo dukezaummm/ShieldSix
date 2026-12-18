@@ -347,7 +347,7 @@ const BUILTIN_LOADER_MARK: &[u8] = b"LARP_NO_MODS";
 type ExeKey = (PathBuf, u64, Option<std::time::SystemTime>);
 static BUILTIN: std::sync::Mutex<Option<(ExeKey, bool)>> = std::sync::Mutex::new(None);
 
-/// Some(true) when bin\larp.exe has its own mods loader; None when it cannot be read.
+/// Some(true) when the game's exe (bin\shield.exe) has its own mods loader; None when it cannot be read.
 /// Read again whenever the exe changes (an update or a rollback replaces it).
 pub fn builtin_loader(larp: &Larp) -> Option<bool> {
     let exe = larp.exe();
@@ -486,8 +486,8 @@ fn kit_paths(larp: &Larp) -> BTreeSet<String> {
 pub fn owner_of(larp: &Larp, rel: &Path, own_id: &str) -> Option<String> {
     let k = key_of(rel);
     let parts: Vec<&str> = k.split('/').collect();
-    const CORE: [&str; 9] =
-        ["bin/larp.exe", "bin/launch.ps1", "bin/configure.ps1", "options.ini", "controls.ini", "game-dir.txt", "build.txt", "series-s.cmd", "series-x.cmd"];
+    const CORE: [&str; 10] =
+        ["bin/shield.exe", "bin/larp.exe", "bin/launch.ps1", "bin/configure.ps1", "options.ini", "controls.ini", "game-dir.txt", "build.txt", "series-s.cmd", "series-x.cmd"];
     if CORE.contains(&k.as_str()) {
         return Some("arquivo do jogo".into());
     }
@@ -1114,9 +1114,9 @@ pub fn install_in(larp: &Larp, id: &str) -> Result<ModResult, String> {
     let builtin = builtin_loader(larp);
     if m.files.iter().any(PkgFile::is_loader) {
         log.push(match builtin {
-            Some(true) => "larp.exe tem o próprio carregador de mods: bin/xinput1_4.dll não é instalado.".to_string(),
-            Some(false) => "larp.exe não tem carregador de mods próprio: o carregador opcional vai junto.".to_string(),
-            None => "Não consegui ler o larp.exe: o carregador opcional não é instalado.".to_string(),
+            Some(true) => "O jogo tem o próprio carregador de mods: bin/xinput1_4.dll não é instalado.".to_string(),
+            Some(false) => "O jogo não tem carregador de mods próprio: o carregador opcional vai junto.".to_string(),
+            None => "Não consegui ler o exe do jogo: o carregador opcional não é instalado.".to_string(),
         });
     }
     if let Some(n) = &untested {

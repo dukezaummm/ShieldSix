@@ -246,6 +246,12 @@ PICK.update({
     # 0.5.0: ligado sem a variavel (como a VODKA); 0 desliga, 1 sempre, auto a camada decide.
     'env:LARP_DEFER_LISTS': {'def': _ON,
                              'v': {'0': _OFF, '1': {'pt': 'Sempre', 'en': 'Always'}, 'auto': {'pt': 'Automático', 'en': 'Automatic'}}},
+    # 0.5.1 (lane-U l056-memshare, cardmem.rs share_over): sem a variavel, a linha de 25%; ligado grava 15
+    'env:LARP_ALIAS_SHARE_OVER': {'def': _OFF, 'v': {'15': {'pt': 'Ligado', 'en': 'On'}}},
+    # 0.5.1 (lane-U l056-memtex, mips.rs): sem a variavel, desligado; ligado grava auto (so placa de ate 8 GiB)
+    'env:LARP_TEX_TOP_MIP_DROP': {'def': _OFF, 'v': {'auto': {'pt': 'Ligado', 'en': 'On'}}},
+    # 0.5.1 (lane-U l057-rcas, sharpen.rs): sem a variavel, o NIS de antes; rcas ou cas trocam o filtro sob DLSS e XeSS
+    'env:LARP_SHARPENER': {'def': {'pt': 'NIS (padrão)', 'en': 'NIS (default)'}, 'v': {'rcas': {'pt': 'RCAS', 'en': 'RCAS'}, 'cas': {'pt': 'CAS', 'en': 'CAS'}}},
 })
 INFO = {
     'settings:frame_rate': ('Sem efeito neste pacote: bin\\launch.ps1 sempre define LARP_FRAME_RATE a partir de options.ini, que vence esta linha e a do F10. Use "Taxa de quadros" (options.ini).',
@@ -364,6 +370,11 @@ for x in cat['options']:
             # uma opcao de etapa nativa e so da build nativa; uma do rc.4 roda no rc.4 oficial
             raise SystemExit('builds e native_only nao batem em %s' % i)
         o['builds'] = list(x['builds'])
+    if x.get('notBuilds'):
+        # builds que NAO leem, mesmo de pe sobre uma de `builds` (a etapa V, base nova do motor)
+        if not all(BUILD_TOKEN.match(b) for b in x['notBuilds']):
+            raise SystemExit('build desconhecida em notBuilds de %s: %r' % (i, x['notBuilds']))
+        o['notBuilds'] = list(x['notBuilds'])
     if t.get('native_pt'):
         o['nativeNote'] = {'pt': t['native_pt'], 'en': t['native_en']}
     o['section'] = 'dev' if x['developer'] else ('experimental' if x.get('experimental') else 'main')

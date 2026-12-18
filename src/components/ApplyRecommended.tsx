@@ -158,7 +158,9 @@ export function ApplyRecommended() {
       });
     }
     const sb = kit.stream_budget;
-    if (sb && hw.stream_budget !== sb.current && !firstRun) {
+    // AMD de 9000 MB ou mais com ate 3000 posto: e o remedio dos menus que fecham sozinhos, do jogador (mysetup.rs amd_stream)
+    const amdRemedy = !!sb && hw.why.includes("amd_stream") && sb.current !== "default" && Number(sb.current) > 0 && Number(sb.current) <= 3000;
+    if (sb && hw.stream_budget !== sb.current && !firstRun && !amdRemedy) {
       const v: StreamBudget = hw.stream_budget;
       const cur = sb.current === "default" ? (sb.effective_mb ?? sb.title_own_mb ?? Infinity) : Number(sb.current);
       out.push({

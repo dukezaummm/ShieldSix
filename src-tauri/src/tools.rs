@@ -124,11 +124,11 @@ fn zip_logs_raw(l: &Larp, emit: &dyn Fn(String)) -> (ZipLogs, Option<PathBuf>) {
         c.env_remove(k);
     }
     c.env("LARP_CACHE_DIR", l.root.join("cache")).env("LARP_DATA_DIR", l.root.join("data"));
-    // a larp.exe of our own, not the game (game::spawn_own)
+    // a shield.exe of our own, not the game (game::spawn_own)
     let out = match crate::game::output_own(&mut c, std::time::Duration::from_secs(120)) {
         Ok(o) => o,
         Err(e) => {
-            let msg = format!("Nao deu para rodar o larp.exe: {e}");
+            let msg = format!("Nao deu para rodar o {}: {e}", l.exe_name());
             emit(msg.clone());
             return (ZipLogs { ok: false, zip: None, kb: None, files: 0, output: msg }, None);
         }

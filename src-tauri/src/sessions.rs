@@ -276,7 +276,7 @@ pub fn import_in(root: &Path, larp: &Larp) -> Result<u32, String> {
         if let Ok(rd) = std::fs::read_dir(src_dir) {
             for e in rd.flatten() {
                 let n = e.file_name().to_string_lossy().to_string();
-                if n == UNLOCKER_STATUS || (n.starts_with("RTXMFG-larp-") && n.ends_with(".log") && !n.contains(".previous")) {
+                if n == UNLOCKER_STATUS || larp::is_unlocker_log(&n) {
                     let _ = std::fs::copy(e.path(), dir.join(&n));
                 }
             }

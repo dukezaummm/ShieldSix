@@ -153,7 +153,8 @@ pub fn scrub(text: &str, home: Option<&str>, user: Option<&str>) -> String {
 pub struct CrashBrief {
     /// The report's file name without .txt (yyyymmdd-hhmmss).
     pub id: String,
-    /// "crash" (crash record), "exit" (non-zero exit code only), "headless" (alive without a window).
+    /// "crash" (crash record), "exit" (non-zero exit code only), "headless" (alive without a window),
+    /// "unfinished" (the launcher never saw the last game close: [`unfinished_at_start`]).
     pub kind: String,
     /// Exception code from the crash record (`0xc0000005`) or the exit code as hex for NTSTATUS values.
     pub code: Option<String>,
@@ -579,6 +580,8 @@ pub struct ReportInput<'a> {
     pub outside: &'a [Outsider],
     /// Windows' memory at its limit at the end ([`commit_full`]), in percent.
     pub commit_full: Option<u32>,
+    /// Windows' own events around the end (video drivers, WHEA, LiveKernelEvent): winevents.rs.
+    pub win_events: Option<&'a str>,
     pub home: Option<&'a str>,
     pub user: Option<&'a str>,
 }
@@ -594,6 +597,7 @@ pub fn render(i: &ReportInput) -> String {
     let _ = writeln!(o, "ShieldSix: relatorio do jogo que fechou com erro");
     let what = match (i.kind, i.record) {
         ("headless", _) => "o jogo continuou rodando sem janela".to_string(),
+        ("unfinished", _) => "a ultima sessao nao terminou bem: o ShieldSix nao viu o jogo fechar (o PC desligou ou travou, ou o launcher foi fechado a forca); fim = ultima vez que o jogo foi visto aberto".to_string(),
         (_, Some(r)) => sc(&r.head),
         (_, None) => match i.exit_code {
             Some(c) => format!("o jogo saiu com o codigo {}", exit_text(c)),
@@ -617,6 +621,10 @@ pub fn render(i: &ReportInput) -> String {
     if let Some(t) = outside_summary(i.outside) {
         let _ = writeln!(o, "\n--- programas de fora dentro do jogo");
         let _ = writeln!(o, "{}", sc(&t));
+    }
+    if let Some(w) = i.win_events.map(str::trim_end).filter(|w| !w.is_empty()) {
+        let _ = writeln!(o, "\n--- eventos do Windows (placa de video, hardware)");
+        let _ = writeln!(o, "{}", sc(w));
     }
     if let Some(r) = i.record {
         let _ = writeln!(o, "\n--- crashes.log (processo {}, unix {})", r.pid, r.unix);
@@ -694,10 +702,36 @@ pub fn early_reason(larp: &Larp, started: DateTime<Utc>) -> (Option<String>, Opt
 /// Writes the report into `dir` when the run ended badly; the brief for the screen.
 #[allow(clippy::too_many_arguments)]
 pub fn write_in(dir: &Path, larp: &Larp, started: DateTime<Utc>, exit_code: Option<i32>, headless: bool, profile: Option<&str>, home: Option<&str>, user: Option<&str>) -> Option<CrashBrief> {
+    write_with(dir, larp, started, exit_code, headless, profile, home, user, None, &|_| None)
+}
+
+/// [`write_in`] with the kind given (`unfinished`: no judging, the end is `ended`) and Windows'
+/// events read around the end by `events` (only once the run is judged bad).
+#[allow(clippy::too_many_arguments)]
+fn write_with(
+    dir: &Path,
+    larp: &Larp,
+    started: DateTime<Utc>,
+    exit_code: Option<i32>,
+    headless: bool,
+    profile: Option<&str>,
+    home: Option<&str>,
+    user: Option<&str>,
+    unfinished: Option<DateTime<Utc>>,
+    events: &dyn Fn(DateTime<Utc>) -> Option<String>,
+) -> Option<CrashBrief> {
     // a record a few seconds before the start may be of this run's own process (clocks round down)
     let record = latest_since(larp, started.timestamp() - 2);
-    let kind = judge(record.as_ref(), exit_code, headless)?;
+    let kind = match unfinished {
+        Some(_) => "unfinished",
+        None => judge(record.as_ref(), exit_code, headless)?,
+    };
     let now = Local::now();
+    let ended = unfinished.map(|e| e.with_timezone(&Local)).unwrap_or(now);
+    if let Ok(mut g) = LAST_BAD_RUN.lock() {
+        *g = Some((started, ended.with_timezone(&Utc)));
+    }
+    let win = events(ended.with_timezone(&Utc));
     let tail = log_tail(larp, started);
     let rec = record.as_ref().map(|r| r.text.as_str());
     let shipped = shipped_mod_files(larp);
@@ -709,13 +743,14 @@ pub fn write_in(dir: &Path, larp: &Larp, started: DateTime<Utc>, exit_code: Opti
     let text = render(&ReportInput {
         kind,
         started: started.with_timezone(&Local),
-        ended: now,
+        ended,
         exit_code,
         profile,
         record: record.as_ref(),
         log_tail: tail.as_deref(),
         outside: &outside,
         commit_full: commit,
+        win_events: win.as_deref(),
         home,
         user,
     });
@@ -729,7 +764,7 @@ pub fn write_in(dir: &Path, larp: &Larp, started: DateTime<Utc>, exit_code: Opti
         code,
         location: record.as_ref().and_then(|r| r.location.clone()),
         exit_code,
-        at: now.format("%Y-%m-%dT%H:%M:%S").to_string(),
+        at: ended.format("%Y-%m-%dT%H:%M:%S").to_string(),
         // panic text or a host failure, short, without the program's own prefix
         head: record.as_ref().filter(|r| r.kind != "exception").map(|r| scrub(r.head.trim_start_matches("larp: "), home, user).chars().take(140).collect()),
         hint: hint_with(rec, tail.as_deref(), &outside),
@@ -744,7 +779,87 @@ pub fn after_run(larp: &Larp, started: DateTime<Utc>, exit_code: Option<i32>, he
     let home = std::env::var("USERPROFILE").ok();
     let user = std::env::var("USERNAME").ok();
     let profile = crate::kit::recorded_profile(larp);
-    write_in(&reports_dir(), larp, started, exit_code, headless, profile.as_deref(), home.as_deref(), user.as_deref())
+    write_with(&reports_dir(), larp, started, exit_code, headless, profile.as_deref(), home.as_deref(), user.as_deref(), None, &|m| Some(crate::winevents::read_around(m)))
+}
+
+/// The last run that ended badly (start, end), for "Reparar" on the card.
+static LAST_BAD_RUN: std::sync::Mutex<Option<(DateTime<Utc>, DateTime<Utc>)>> = std::sync::Mutex::new(None);
+
+pub fn last_bad_run() -> Option<(DateTime<Utc>, DateTime<Utc>)> {
+    LAST_BAD_RUN.lock().ok().and_then(|g| *g)
+}
+
+// ------------------------------------------------------------------ the session that did not end
+
+/// Written when Jogar starts the game, touched about once a minute while the launcher watches it,
+/// removed when the launcher sees it close. Still there at the next start of the launcher (and no
+/// game open): the PC went down, or the launcher was killed, with the game open. The idea is
+/// Kelvaroq 0.3.1's (launcher/UnfinishedSession.cs:24-44, GPL-3.0-or-later), rewritten: there the
+/// engine writes the mark; here the launcher does, and the report is made at the next start.
+const RUNNING_MARK: &str = "sessao-aberta.txt";
+
+pub fn mark_path() -> PathBuf {
+    crate::sessions::root().join(RUNNING_MARK)
+}
+
+/// The mark's line: the start in unix seconds and the game's folder (for the report's log).
+pub fn mark_text(started: DateTime<Utc>, root: &Path) -> String {
+    format!("{} {}\n", started.timestamp(), root.display())
+}
+
+/// The start and the game's folder in a mark (None when it does not read as one).
+pub fn parse_mark(text: &str) -> Option<(DateTime<Utc>, PathBuf)> {
+    let line = text.lines().next()?.trim();
+    let (unix, root) = line.split_once(' ')?;
+    let started = DateTime::<Utc>::from_timestamp(unix.parse().ok()?, 0)?;
+    let root = root.trim();
+    (!root.is_empty()).then(|| (started, PathBuf::from(root)))
+}
+
+pub fn mark_running(started: DateTime<Utc>, root: &Path) {
+    let _ = crate::prefs::write_atomic(&mark_path(), mark_text(started, root).as_bytes());
+}
+
+/// Brings the mark's time up to now (the report takes it as the last moment the game was seen).
+pub fn touch_mark() {
+    let p = mark_path();
+    if let Ok(t) = std::fs::read(&p) {
+        let _ = crate::prefs::write_atomic(&p, &t);
+    }
+}
+
+pub fn clear_mark() {
+    let _ = std::fs::remove_file(mark_path());
+}
+
+/// At the launcher's start: a mark left by a session it never saw end becomes a report (kind
+/// "unfinished", with Windows' events around the mark's last touch). The mark goes either way.
+/// Nothing while a game is open (it may be that session, started before this launcher). The report
+/// and the game folder the mark names (the session's own, which the report's send must use too).
+pub fn unfinished_at_start() -> Option<(CrashBrief, Larp)> {
+    let home = std::env::var("USERPROFILE").ok();
+    let user = std::env::var("USERNAME").ok();
+    unfinished_in(&mark_path(), crate::game::running(), &|larp, started, seen| {
+        let profile = crate::kit::recorded_profile(larp);
+        write_with(&reports_dir(), larp, started, None, false, profile.as_deref(), home.as_deref(), user.as_deref(), Some(seen), &|m| Some(crate::winevents::read_around(m)))
+    })
+}
+
+/// [`unfinished_at_start`] on the mark at `mark`, with whether a game is open now and the report's
+/// writer (`larp`, when the session started, the mark's last touch) passed in. A game open: the mark
+/// stays and nothing is written. Else the mark goes, and a mark that names no folder still there
+/// makes no report.
+fn unfinished_in(mark: &Path, running: bool, write: &dyn Fn(&Larp, DateTime<Utc>, DateTime<Utc>) -> Option<CrashBrief>) -> Option<(CrashBrief, Larp)> {
+    let text = std::fs::read_to_string(mark).ok()?;
+    if running {
+        return None;
+    }
+    let seen: DateTime<Utc> = std::fs::metadata(mark).and_then(|m| m.modified()).ok()?.into();
+    let _ = std::fs::remove_file(mark);
+    let (started, root) = parse_mark(&text)?;
+    let larp = root.is_dir().then(|| Larp::new(root))?;
+    let brief = write(&larp, started, seen)?;
+    Some((brief, larp))
 }
 
 fn report_path(id: &str) -> Result<PathBuf, String> {
@@ -971,6 +1086,78 @@ D3D12 device lost (0x887a0005)\n  title said: bye\n";
             assert_eq!(brief.code.as_deref(), Some(text));
             assert_eq!(brief.exit_code, Some(code));
         }
+    }
+
+    #[test]
+    fn unfinished_session_report_carries_windows_events() {
+        let t = Tmp::new("unfinished");
+        let started = Utc::now() - chrono::Duration::seconds(600);
+        let seen = started + chrono::Duration::seconds(300);
+        let log: String = (1..=5).map(|i| format!("linha {i}\n")).collect();
+        let l = fake(&t.0.join("larp"), None, &log);
+        let dir = t.0.join("reports");
+        let asked = std::sync::Mutex::new(None);
+        let b = write_with(&dir, &l, started, None, false, None, None, None, Some(seen), &|m| {
+            *asked.lock().unwrap() = Some(m);
+            Some("resumo: nvlddmkm 153\neventos: 1\n".into())
+        })
+        .unwrap();
+        assert_eq!(b.kind, "unfinished");
+        assert_eq!(*asked.lock().unwrap(), Some(seen), "the events around the last time the game was seen");
+        let text = std::fs::read_to_string(dir.join(format!("{}.txt", b.id))).unwrap();
+        assert!(text.contains("a ultima sessao nao terminou bem"));
+        assert!(text.contains("--- eventos do Windows (placa de video, hardware)\nresumo: nvlddmkm 153"));
+        assert!(text.contains("linha 5"));
+        assert!(!text.contains('\u{2014}'));
+        // a clean end is never judged when it is not an unfinished session, and no events are read
+        let clean = fake(&t.0.join("clean"), None, &log);
+        let read = std::sync::atomic::AtomicBool::new(false);
+        let none = write_with(&dir, &clean, started, Some(0), false, None, None, None, None, &|_| {
+            read.store(true, std::sync::atomic::Ordering::SeqCst);
+            None
+        });
+        assert_eq!(none, None);
+        assert!(!read.load(std::sync::atomic::Ordering::SeqCst));
+    }
+
+    #[test]
+    fn the_running_mark_reads_back() {
+        let started = DateTime::<Utc>::from_timestamp(1_796_851_200, 0).unwrap();
+        let text = mark_text(started, Path::new(r"D:\Jogos\Larp"));
+        assert_eq!(parse_mark(&text), Some((started, PathBuf::from(r"D:\Jogos\Larp"))));
+        assert_eq!(parse_mark(""), None);
+        assert_eq!(parse_mark("x D:\\a"), None);
+        assert_eq!(parse_mark("1796851200 "), None);
+    }
+
+    #[test]
+    fn unfinished_mark_kept_with_the_game_open_and_its_folder_given_back() {
+        let t = Tmp::new("unfinished");
+        let game = t.0.join("Larp");
+        std::fs::create_dir_all(&game).unwrap();
+        let mark = t.0.join("sessao-aberta.txt");
+        let started = DateTime::<Utc>::from_timestamp(1_796_851_200, 0).unwrap();
+        let brief = |id: &str| CrashBrief { id: id.into(), kind: "unfinished".into(), code: None, location: None, exit_code: None, at: String::new(), head: None, hint: None, outside: Vec::new(), commit_full: None, no_mods: false };
+        let wrote = std::cell::Cell::new(0);
+        let write = |l: &Larp, s: DateTime<Utc>, _seen: DateTime<Utc>| {
+            wrote.set(wrote.get() + 1);
+            assert_eq!((l.root.as_path(), s), (game.as_path(), started));
+            Some(brief("r1"))
+        };
+        // no mark: nothing
+        assert!(unfinished_in(&mark, false, &write).is_none());
+        std::fs::write(&mark, mark_text(started, &game)).unwrap();
+        // a game open (maybe that very session): the mark stays, no report
+        assert!(unfinished_in(&mark, true, &write).is_none());
+        assert!(mark.is_file() && wrote.get() == 0);
+        // closed: the report, with the mark's own folder for the send; the mark goes
+        let (b, l) = unfinished_in(&mark, false, &write).unwrap();
+        assert_eq!((b.id.as_str(), l.root.as_path()), ("r1", game.as_path()));
+        assert!(!mark.exists() && wrote.get() == 1);
+        // a mark whose folder is gone: the mark goes, no report
+        std::fs::write(&mark, mark_text(started, &t.0.join("sumiu"))).unwrap();
+        assert!(unfinished_in(&mark, false, &write).is_none());
+        assert!(!mark.exists() && wrote.get() == 1);
     }
 
     #[test]

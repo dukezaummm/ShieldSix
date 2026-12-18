@@ -488,6 +488,9 @@ pub async fn components_update(app: tauri::AppHandle, package: String, release: 
             use tauri::Emitter;
             let _ = app.emit("kit-output", serde_json::json!({ "action": "components", "line": line }));
         };
+        // a repair puts the profile's files back; the player's frame generation stays
+        let keep_ctx = crate::options::Ctx::real(l.clone());
+        let keep = crate::options::fg_keep(&keep_ctx);
         let run = || -> Result<String, String> {
             match flow.as_str() {
                 "native" => components::done(crate::kit::native_install_apply(&l, &profile, &emit, &emit)),
@@ -504,6 +507,9 @@ pub async fn components_update(app: tauri::AppHandle, package: String, release: 
         let action = if flow == "native" { Action::Native } else { Action::Profile };
         let id = chrono::Local::now().format("%Y%m%d-%H%M%S").to_string();
         let rep = update_in(&l.root, &items, &components::RealGate, &id, action, &run);
+        if flow != "sdl3" {
+            let _ = crate::options::fg_put_back(&keep_ctx, &keep);
+        }
         crate::kit::invalidate_status();
         if rep.undo_id.is_some() {
             crate::vault::sync_soon();

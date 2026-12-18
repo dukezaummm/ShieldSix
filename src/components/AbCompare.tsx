@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeftRight, CircleCheck, FlaskConical, Gauge, TriangleAlert, Trophy, X } from "lucide-react";
 import { api, type AbComparison, type AbPlan, type AbRow, type AbWarn, type AbWhich, type SessionSummary } from "../api";
 import { tpl, useI18n, type Dict } from "../i18n";
+import { OPT_BY_ID, tx } from "../lib/larpOptions";
 import { modeChip } from "../lib/sessionCompare";
 import { sessionDisplayName } from "../lib/sessionName";
 import { useStore } from "../state/store";
@@ -138,7 +139,25 @@ function TestCard({ ta, plan, nameOf, busy, canStart, onStart, onEnd, onSee }: {
   );
 }
 
-function warnText(w: AbWarn, ta: T, names: Record<AbWhich, string>, planned: boolean, f: ReturnType<typeof useI18n>["f"]): string {
+/** As variaveis de abertura de cada lado em texto de gente: o nome da opcao no catalogo e o valor que A e B
+ *  receberam de verdade (lido do log de cada partida). As que o catalogo nao tem viram so uma contagem. */
+export function varsText(cmp: Pick<AbComparison, "a" | "b">, keys: string[], ta: T, lang: "pt" | "en"): string {
+  const val = (side: string[] | undefined, k: string) => {
+    const v = (side ?? []).find((x) => x.startsWith(`${k}=`))?.slice(k.length + 1) ?? "";
+    const o = OPT_BY_ID.get(`env:${k}`);
+    if (!v) return ta.varsDef;
+    const picked = o?.pick?.v[v];
+    if (picked) return tx(picked, lang);
+    return v === "1" ? ta.varsOn : v === "0" ? ta.varsOff : v;
+  };
+  const known = keys.filter((k) => OPT_BY_ID.has(`env:${k}`));
+  const parts = known.map((k) => `${tx(OPT_BY_ID.get(`env:${k}`)!.label, lang)} (A: ${val(cmp.a.vars, k)}, B: ${val(cmp.b.vars, k)})`);
+  const other = keys.length - known.length;
+  if (other > 0) parts.push(tpl(ta.varsOther, { n: other }));
+  return parts.join("; ");
+}
+
+function warnText(w: AbWarn, ta: T, names: Record<AbWhich, string>, planned: boolean, f: ReturnType<typeof useI18n>["f"], cmp: AbComparison, lang: "pt" | "en"): string {
   const side = (s: AbWhich) => `${s.toUpperCase()} (${names[s]})`;
   const keys = (k: string[]) => k.map((x) => ta.q[x as keyof T["q"]] ?? x).join(", ");
   switch (w.kind) {
@@ -150,11 +169,13 @@ function warnText(w: AbWarn, ta: T, names: Record<AbWhich, string>, planned: boo
     case "preset": return tpl(planned ? ta.w.presetPlanned : ta.w.preset, { k: keys(w.keys) });
     case "changed_during": return tpl(ta.w.changed_during, { s: side(w.side), k: keys(w.keys) });
     case "build": return ta.w.build;
+    case "vars": return tpl(planned ? ta.w.varsPlanned : ta.w.vars, { k: varsText(cmp, w.keys, ta, lang) });
+    case "vars_same": return tpl(ta.w.vars_same, { k: varsText(cmp, w.keys, ta, lang) });
   }
 }
 
 export function AbResult({ cmp, names, planned }: { cmp: AbComparison; names: Record<AbWhich, string>; planned: boolean }) {
-  const { t, f } = useI18n();
+  const { t, f, lang } = useI18n();
   const ta = t.ab;
   const v = cmp.verdict;
   const who = (s: AbWhich) => s.toUpperCase();
@@ -169,8 +190,9 @@ export function AbResult({ cmp, names, planned }: { cmp: AbComparison; names: Re
     : tpl(ta.steadierLow, { s: who(cmp.steadier) });
   const tone = v.kind === "faster" ? SERIES[v.who === "a" ? 0 : 1] : "var(--muted)";
   // o aviso do ajuste testado fica neutro: ele e o motivo do teste, nao um problema
-  const hard = cmp.warnings.filter((w) => !(planned && w.kind === "preset"));
-  const soft = cmp.warnings.filter((w) => planned && w.kind === "preset");
+  const mine = (w: AbWarn) => planned && (w.kind === "preset" || w.kind === "vars");
+  const hard = cmp.warnings.filter((w) => !mine(w));
+  const soft = cmp.warnings.filter(mine);
   return (
     <div className="verdict ab-result">
       <div className="vd-card ab-vd" style={{ ["--vd" as string]: tone }}>
@@ -188,10 +210,10 @@ export function AbResult({ cmp, names, planned }: { cmp: AbComparison; names: Re
       </div>
       {hard.length > 0 && (
         <ul className="ab-warns">
-          {hard.map((w, i) => <li key={i} className="vd-note"><TriangleAlert size={14} aria-hidden />{warnText(w, ta, names, planned, f)}</li>)}
+          {hard.map((w, i) => <li key={i} className="vd-note"><TriangleAlert size={14} aria-hidden />{warnText(w, ta, names, planned, f, cmp, lang)}</li>)}
         </ul>
       )}
-      {soft.map((w, i) => <p key={i} className="ab-planned"><FlaskConical size={14} aria-hidden />{warnText(w, ta, names, planned, f)}</p>)}
+      {soft.map((w, i) => <p key={i} className="ab-planned"><FlaskConical size={14} aria-hidden />{warnText(w, ta, names, planned, f, cmp, lang)}</p>)}
       <div className="vd-table-wrap">
         <table className="vd-table ab-table">
           <thead>

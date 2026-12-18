@@ -63,11 +63,21 @@ pub struct Prefs {
     /// by `driver_quiet`: the settings screen's copy never writes it back.
     #[serde(default)]
     pub driver_quiet: Vec<String>,
+    /// Raise the game's process to above normal once it runs (game.rs watch). Off by default: the
+    /// game starts at the class Windows gives it, as before (SHADDER v10 offers the same switch,
+    /// shadder-launcher/Program.cs:2993, on by default there).
+    #[serde(default)]
+    pub game_priority: bool,
+    /// Set aside the NVIDIA driver's shader cache files the game wrote once past this PC's cap, with
+    /// the game closed (drivercache.rs). On by default (Kelvaroq 0.3.1 ships its cap on, for its own
+    /// engine's files only, as here); off: the folder untouched.
+    #[serde(default = "yes")]
+    pub dxcache_tidy: bool,
 }
 
 impl Default for Prefs {
     fn default() -> Self {
-        Prefs { lang: pt(), close_on_play: false, live_monitor: true, larp_dir: None, check_updates: true, vault_dir: None, onboarded: false, mods_catalog_url: None, save_backup: true, legacy_larp_dir: None, crash_reports: true, rt_mode: auto(), capture_quiet: Vec::new(), driver_quiet: Vec::new() }
+        Prefs { lang: pt(), close_on_play: false, live_monitor: true, larp_dir: None, check_updates: true, vault_dir: None, onboarded: false, mods_catalog_url: None, save_backup: true, legacy_larp_dir: None, crash_reports: true, rt_mode: auto(), capture_quiet: Vec::new(), driver_quiet: Vec::new(), game_priority: false, dxcache_tidy: true }
     }
 }
 

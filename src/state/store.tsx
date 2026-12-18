@@ -393,6 +393,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (i) { setInfo(i); if (i.game_running) setGame({ ...idleGame, running: true }); }
       // as sessoes ficam na pasta de dados do launcher: le sempre (sem pasta do jogo a lista so vem vazia)
       void refreshSessions();
+      // a ultima sessao nao terminou bem (o PC desligou ou travou com o jogo aberto): o cartao do erro
+      if (i && !i.game_running) {
+        void api.crashUnfinished().then((c) => { if (c) setCrash((old) => old ?? c); }).catch(() => { /* segundo plano */ });
+      }
       if (i?.kit_found) {
         void refreshKit();
         void refreshProfiles();

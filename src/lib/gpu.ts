@@ -22,6 +22,9 @@ export function gpuClass(info: AppInfo | null, kit: KitStatus | null): GpuClass 
   return "other";
 }
 
+// GeForce RTX 20 e 30 (o alvo do atalho INT8): fica em qualityPlan.ts, junto do plano, e o teste em node o le de la.
+export { isRtx2030 } from "./qualityPlan";
+
 /** Placa NVIDIA (DLSS, Reflex e o heap do driver so existem nela). Sem dado nenhum, nao afirma. */
 export function isNvidia(info: AppInfo | null, kit: KitStatus | null): boolean {
   const c = gpuClass(info, kit);

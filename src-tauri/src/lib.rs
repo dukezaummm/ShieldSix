@@ -10,6 +10,7 @@ mod compcat;
 mod components;
 mod crash;
 mod display;
+mod drivercache;
 mod dist;
 mod export;
 mod game;
@@ -43,6 +44,7 @@ mod ui_text;
 mod update;
 mod vault;
 mod wallpapers;
+mod winevents;
 
 use std::time::Duration;
 
@@ -540,6 +542,57 @@ async fn hw_recommend(app: AppHandle) -> Res<mysetup::HwRec> {
     .await
 }
 
+/// At the launcher's start: the last session never seen to close (the PC went down with the game
+/// open) as a crash card, with its report (crash.rs). Null when there is none; read once (the mark goes).
+#[tauri::command]
+async fn crash_unfinished(app: AppHandle) -> Res<Option<crash::CrashBrief>> {
+    blocking(move || {
+        // the report is sent with the game folder the session ran from (the mark's), as it was written
+        let found = crash::unfinished_at_start();
+        if let Some((b, l)) = &found {
+            report::spawn_on_crash(app.clone(), l.clone(), b.clone());
+        }
+        Ok(found.map(|(b, _)| b))
+    })
+    .await
+}
+
+/// "Reparar" on the crash card (the idea of Kelvaroq 0.3.1 launcher/ShellRepair.cs, rewritten):
+/// the ShieldSix build put back when something replaced larp.exe, the driver's shader cache the
+/// last game wrote set aside (made again on the next start), and the NVIDIA profile read again.
+/// Only on the player's click, game closed. Lines for the screen.
+#[tauri::command]
+async fn crash_repair(app: AppHandle) -> Res<Vec<String>> {
+    blocking(move || {
+        if game::running() {
+            return Err("Feche o jogo antes de reparar.".into());
+        }
+        let l = current_larp()?;
+        let mut out = Vec::new();
+        match kit::native_heal(&l, &emitter(&app, "native_install")) {
+            Some(r) if r.outcome != kit::Outcome::Fail => {
+                vault::sync_soon();
+                out.push("Arquivos do jogo do ShieldSix repostos.".to_string());
+            }
+            Some(_) => out.push("Não deu para repor os arquivos do jogo do ShieldSix: veja o Log.".to_string()),
+            None => {}
+        }
+        // the bad session is known only while this launcher runs (the crash it saw, or the unfinished one)
+        let bad = crash::last_bad_run();
+        let t = drivercache::repair(bad);
+        if bad.is_none() && drivercache::folder().is_some_and(|d| d.is_dir()) {
+            out.push("Cache de shaders do driver: nenhuma sessão ruim conhecida desde que o launcher abriu, nada separado.".to_string());
+        }
+        out.extend(t.lines());
+        pcsetup::forget_heap();
+        if let Some(w) = pcsetup::heap_before_play(&l, true) {
+            out.push(w);
+        }
+        Ok(out)
+    })
+    .await
+}
+
 /// The NVIDIA shader heap now (`larp.exe nv-profile` of the build, query only) and the
 /// recommendation for this card. Nothing is written; `set_heap` writes.
 #[tauri::command]
@@ -716,6 +769,8 @@ fn dist_ensure(app: &AppHandle) -> Res<dist::SyncReport> {
             return Err("Feche o jogo: a build do ShieldSix e posta com o jogo fechado.".to_string());
         }
         let r = dist::sync(&root, &pay, game::running())?;
+        // the GPU preference of bin\\larp.exe (up to 0.6.1) goes to bin\\shield.exe
+        let _ = pcsetup::carry_gpu_pref(&root.join("bin"));
         let l = Larp { root: root.clone() };
         let b = bundled_kit(app);
         // a kit that fails to go in no longer stops the start: the build is there, the preferences
@@ -1305,7 +1360,7 @@ async fn launcher_update_check(app: AppHandle) -> Res<launcher::LauncherUpdate> 
 async fn launcher_update_install(app: AppHandle) -> Res<()> {
     launcher::install(&app, || {
         if game::running() {
-            Some("Feche o jogo (larp.exe) antes de atualizar o launcher.".into())
+            Some("Feche o jogo (shield.exe) antes de atualizar o launcher.".into())
         } else if kit::busy() || kit::rebuilding() {
             Some("Uma ação do kit está rodando: espere terminar.".into())
         } else {
@@ -1368,6 +1423,18 @@ pub fn run() {
             dist_startup(app.handle().clone());
             // crash reports that waited for internet go now
             report::flush_in_background();
+            // the NVIDIA driver's shader cache: past the cap set aside, set aside 7 days ago deleted
+            std::thread::spawn(|| {
+                for l in drivercache::tidy().lines() {
+                    eprintln!("{l}");
+                }
+            });
+            // the NVIDIA profile read once now, in the background, for the check before Jogar
+            std::thread::spawn(|| {
+                if let Ok(l) = current_larp() {
+                    pcsetup::warm_heap(&l);
+                }
+            });
             Ok(())
         })
         // the X with the game open hides to the tray; without a game it closes as usual
@@ -1479,6 +1546,7 @@ pub fn run() {
             driver_quiet,
             options::options_reset,
             options::options_apply,
+            options::options_set_frame_generation,
             options::onboard_screen_apply,
             display_info,
             tools::zip_logs,
@@ -1494,6 +1562,8 @@ pub fn run() {
             saves_import::saves_import_last,
             crash::crash_report_text,
             crash::crash_report_open,
+            crash_unfinished,
+            crash_repair,
             report::report_info,
             report::feedback_send,
             memcheck::memory_check,

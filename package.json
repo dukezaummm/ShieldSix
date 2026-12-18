@@ -2,13 +2,14 @@
   "name": "shieldsix",
   "private": true,
   "license": "GPL-3.0-or-later",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "test:crash-codes": "node --experimental-strip-types --test scripts/test-crash-code-details.mjs",
     "test:block-pkgs": "node --experimental-strip-types --test scripts/test-block-pkgs.mjs",
+    "test:quality-plan": "node --experimental-strip-types --test scripts/test-quality-plan.mjs",
     "preview": "vite preview",
     "tauri": "tauri"
   },

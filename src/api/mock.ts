@@ -17,7 +17,7 @@ import { downloadText, localIso, sessionMarkdown, tzOffset } from "../lib/mdExpo
 import { mockModsCatalog, mockModsInstall, mockModsList, mockModsRemove, mockModsRollback, mockModsUpdate } from "./mockMods";
 import { mockPcFix, mockPcSetup, mockPcUndo } from "./mockPcSetup";
 import { mockCompPlan, mockCompRestore, mockCompUndo, mockCompUpdate, mockComponents } from "./mockComponents";
-import { mockOptionsApply, mockOptionsReset, mockOptionsSet, mockOptionsStatus, mockRtApply, mockTuned, mockTweakLines } from "./mockOptions";
+import { mockOptionsApply, mockOptionsFrameGen, mockOptionsReset, mockOptionsSet, mockOptionsStatus, mockRtApply, mockTuned, mockTweakLines } from "./mockOptions";
 import { mockWallAdd, mockWallData, mockWallList, mockWallRemove } from "./mockWallpapers";
 import { mockCrashBrief, mockCrashText, mockImportApply, mockImportLast, mockImportPlan, mockImportUndo, mockMemoryCheck, mockSavesRestore, mockSavesStatus } from "./mockSaves";
 import type { RuntimeItem, RuntimeOutcome, RuntimesStatus } from "./runtimes";
@@ -141,8 +141,12 @@ function mockAutoTune(): AutoTuneStatus {
     const off = { at: "2026-12-14T09:10:00", kind: "off" as const, knob: null, from: null, to: null, sessions: [], msg: { pt: "Ajuste automático desligado: tudo voltou ao que era antes.", en: "Automatic adjustment off: everything is back as it was." } };
     return { enabled: false, last: off, active: [], pending: false, counted: 0, history: [off, change] };
   }
+  // ?mock=suggest: a placa ficou no limite nas ultimas partidas: o perfil "Console equilibrado" e oferecido
+  const suggest = mockFlag("suggest")
+    ? { profile: "console", why: { pt: "Nas últimas partidas a placa ficou no limite e o jogo rodou abaixo de 60 quadros por segundo.", en: "In the last games the card was at its limit and the game ran under 60 frames per second." } }
+    : null;
   return {
-    enabled: true, last: change, pending: true, counted: 0, history: [change],
+    enabled: true, last: change, pending: true, counted: 0, history: [change], suggest,
     active: [{ knob: "stream", value: "3000", text: { pt: "Memória de vídeo para texturas: 3000 MB", en: "Video memory for textures: 3000 MB" } }],
   };
 }
@@ -209,10 +213,10 @@ if (mockFlag("tweakoff")) {
     tweaks: (state.kit.tweaks ?? []).map((t) => ({ ...t, on: false, values: { upscaler_mode: "quality", object_detail_distance: "1" }, previous: { upscaler_mode: "quality", object_detail_distance: "1" } })),
   };
 }
-/** stream_budget como o duke.ps1 calcula (Get-StreamBudgetInfo): o LARP so abaixa o do jogo (3977 MB como Series S, 6236 como Series X). */
+/** stream_budget como o duke.ps1 calcula (Get-StreamBudgetInfo): recomendado default em toda placa; um numero abaixo do pool do jogo (3977 MB Series S, 6236 Series X) escala texturas e geometria para baixo. */
 function mockStreamBudget(current: string, vram: number, chosen: boolean, previous: string | null, console: ConsoleChoice = "series-s"): KitStreamBudget {
   const own = console === "series-x" ? 6236 : 3977;
-  const rec = vram <= 0 || vram >= 11000 ? "default" : vram >= 10240 ? "3000" : vram >= 7500 ? "2500" : "2000";
+  const rec = "default";
   let eff = own, source: KitStreamBudget["effective_source"] = "title", noEffect = false;
   const n = Number(current);
   if (current !== "default" && n > 0) { if (n < own) { eff = n; source = "asked"; } else noEffect = true; }
@@ -630,15 +634,16 @@ const handlers: Handlers = {
       profiles, upscaler: amd ? "fsr" as const : rtx ? "xess" as const : "fsr" as const, frame_gen: amd ? "fsr" as const : rtx ? "xess" as const : "fsr" as const,
       quality: vram >= 10240 ? "quality" as const : vram >= 6144 ? "balanced" as const : "performance" as const,
       console: vram >= 15000 ? "series-x" as const : "series-s" as const,
-      stream_budget: (vram >= 11000 ? "default" : vram >= 10240 ? "3000" : vram >= 7500 ? "2500" : "2000") as StreamBudget,
+      stream_budget: "default" as StreamBudget,
       heap_mb: amd ? null : (vram < 11000 ? 1024 : 2048) as HeapMb, rebar: null, world_density: i.threads > 0 && i.threads < 8 ? "75%" : null,
       picture: [
         { id: "settings:upscaler_sharpening", value: "0.3", keep: ["0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1"] },
         { id: "settings:global_illumination_quality", value: vram > 0 && vram < 8192 ? "medium" : "high", keep: [null, "medium", "high"] },
         { id: "settings:rt_local_shadows", value: "low", keep: [null, "low"] },
+        ...(vram > 0 && vram < 9000 ? [vram < 7000 ? { id: "settings:texture_detail", value: "2 levels down", keep: ["2 levels down"] } : { id: "settings:texture_detail", value: "1 level down", keep: ["1 level down", "2 levels down"] }] : []),
         ...(vram > 0 && vram < 10240 ? [{ id: "settings:mirror_quality", value: "medium", keep: ["low", "medium"] }] : []),
       ],
-      why: [rtx ? "rtx" : amd ? "amd" : "nvidia"],
+      why: [rtx ? "rtx" : amd ? "amd" : "nvidia", ...(amd && vram >= 9000 ? ["amd_stream"] : [])],
     };
   },
   async components_restore_plan({ paths }) { await wait(200); return mockCompPlan(paths, state.running); },
@@ -692,6 +697,7 @@ const handlers: Handlers = {
   },
   async options_reset({ ids, mode }) { await wait(200); return mockOptionsReset(ids, mode); },
   async options_apply({ changes }) { await wait(250); return mockOptionsApply(changes); },
+  async options_set_frame_generation({ tech, mult }) { await wait(250); return mockOptionsFrameGen(tech, mult); },
   async app_info() { await wait(80); return info(); },
   async set_larp_dir({ path }) {
     await wait(200);
@@ -935,6 +941,20 @@ const handlers: Handlers = {
     return { files: true };
   },
   async report_info() { await wait(40); return { available: !mockFlag("noreports"), crash_reports: state.prefs.crash_reports !== false, queued: mockFlag("offline") ? 1 : 0 }; },
+  // ?mock=unfinished: a ultima sessao nao terminou bem (o PC desligou com o jogo aberto)
+  async crash_unfinished() {
+    await wait(200);
+    if (!mockFlag("unfinished")) return null;
+    const d = new Date(Date.now() - 3 * 3600_000);
+    const p = (n: number) => String(n).padStart(2, "0");
+    const id = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+    return { id, kind: "unfinished", code: null, location: null, exit_code: null, at: d.toISOString().slice(0, 19), head: null };
+  },
+  async crash_repair() {
+    await wait(900);
+    if (state.running) throw "Feche o jogo antes de reparar.";
+    return ["Cache de shaders do driver: 3f2a91c415ef4990.nvph (412 MB) separado; o driver faz um novo. Apagado em 7 dias."];
+  },
   async crash_report_open({ id }) { await wait(40); console.info(`[mock] abrir relatorio ${id}`); return null; },
   async shader_cache_clear() {
     if (state.running) throw "Feche o jogo antes de limpar o cache de shaders.";
@@ -952,7 +972,7 @@ const handlers: Handlers = {
     const fail = mockFlag("prepfail");
     const err = mockFlag("preperr");
     const last = err ? "O jogo fez as 12480 pipelines, mas fechou com erro (código 0xc0000005). Os shaders já estão prontos."
-      : fail ? "A preparação não terminou: o jogo fechou antes do fim (código 1)." : "Shaders preparados em 94 s (12480 pipelines).";
+      : fail ? "A preparação não terminou: o jogo fechou antes do fim (código 1)." : "Shaders prontos. Aperte Jogar. Preparados em 94 s (12480 pipelines).";
     await stream("shader_prepare", ["Preparando os shaders: a janela do jogo abre e fecha sozinha no fim.", last]);
     if (!fail && !err) { mockPrep.pending = false; mockPrep.expected = 94; }
     if (err) return { state: "unfinished" as const, secs: 94, made: 12_480, code: -1073741819, code_text: "0xc0000005", pipelines_done: true };

@@ -607,13 +607,20 @@ pub fn present(root: &Path) -> BTreeMap<String, String> {
     out
 }
 
+/// The game's exe by its lower-case key: bin/shield.exe, or bin/larp.exe of an older folder.
+fn is_exe_key(k: &str) -> bool {
+    k.strip_prefix("bin/").is_some_and(larp::is_game_exe)
+}
+
 /// The package a file belongs to (by its lower-case key and owner id).
 pub fn package_of(k: &str, owner_id: Option<&str>) -> &'static str {
     if owner_id == Some("optiscaler") || k.starts_with("bin/optiscaler/") {
         return "optiscaler";
     }
+    if is_exe_key(k) {
+        return "larp";
+    }
     match k {
-        "bin/larp.exe" => return "larp",
         "bin/sdl3.dll" => return "sdl3",
         "bin/msvcp140.dll" | "bin/vcruntime140.dll" | "bin/vcruntime140_1.dll" => return "vcrt",
         _ => {}
@@ -632,7 +639,7 @@ pub fn package_of(k: &str, owner_id: Option<&str>) -> &'static str {
 
 /// Package ids in screen order, with name and folder.
 pub const PACKAGES: &[(&str, &str, &str)] = &[
-    ("larp", "larp.exe", "bin"),
+    ("larp", "shield.exe", "bin"),
     ("d3d12", "D3D12 Agility SDK", "bin/D3D12"),
     ("vcrt", "Visual C++ Runtime", "bin"),
     ("dlss", "NVIDIA DLSS", "bin/dlss"),
@@ -656,7 +663,7 @@ fn restore_of(src: Option<Source>, k: &str) -> RestoreVia {
         Some(Source::Kit) => RestoreVia::KitProfile,
         Some(Source::Mod) => RestoreVia::Mod,
         Some(Source::ThirdParty) => RestoreVia::None,
-        None if k == "bin/larp.exe" => RestoreVia::OfficialRelease,
+        None if is_exe_key(k) => RestoreVia::OfficialRelease,
         None => RestoreVia::None,
     }
 }
@@ -685,7 +692,7 @@ pub fn classify(disk: Option<&OnDisk>, exp: Option<&Expect>) -> Option<CompState
 }
 
 /// The inventory of `root` from `refs` and a reader of each present file (path -> on disk; tests give fakes).
-/// `exe` is larp.exe's own line (from `build_id`), which replaces the table lookup for that file.
+/// `exe` is the game exe's own line (from `build_id`), which replaces the table lookup for that file.
 pub fn inventory(root: &Path, refs: &Refs, exe: Option<CompFile>, read: &dyn Fn(&Path) -> Option<OnDisk>) -> ComponentsStatus {
     let on_disk = present(root);
     let mut keys: Vec<String> = on_disk.keys().cloned().collect();
@@ -699,7 +706,7 @@ pub fn inventory(root: &Path, refs: &Refs, exe: Option<CompFile>, read: &dyn Fn(
         groups.entry("larp").or_default().push(f);
     }
     for k in keys {
-        if k == "bin/larp.exe" {
+        if is_exe_key(&k) {
             continue;
         }
         let shown = on_disk.get(&k).cloned().or_else(|| refs.spelled.get(&k).cloned()).unwrap_or_else(|| shown_of(&k));
@@ -801,8 +808,8 @@ pub fn exe_file(id: &build_id::BuildIdentity, disk: Option<&OnDisk>, manifests: 
         BuildKind::Missing => (CompState::Missing, Some(Source::Official), Origin::code("exe_missing"), official.clone()),
     };
     CompFile {
-        path: "bin/larp.exe".into(),
-        name: "larp.exe".into(),
+        path: format!("bin/{}", larp::GAME_EXE),
+        name: larp::GAME_EXE.into(),
         state,
         bytes: disk.map(|d| d.bytes),
         sha256: id.sha256.clone().or_else(|| disk.map(|d| d.sha256.to_uppercase())),
@@ -952,7 +959,10 @@ pub fn status(l: &Larp) -> ComponentsStatus {
     let id = build_id::identify(l);
     let manifests = larp::native_manifests_for(l);
     let exe_disk = read_disk(&l.exe());
-    let exe = exe_file(&id, exe_disk.as_ref(), &manifests, official_exe_sha(l, line.as_deref()).as_deref());
+    let mut exe = exe_file(&id, exe_disk.as_ref(), &manifests, official_exe_sha(l, line.as_deref()).as_deref());
+    // the name on disk: larp.exe in a folder of 0.6.1 or before
+    exe.name = l.exe_name();
+    exe.path = format!("bin/{}", exe.name);
     let mut st = inventory(&l.root, &refs, Some(exe), &read_disk);
     st.exe = Some(ExeInfo { kind: id.kind, version: id.version.clone(), stage: id.stage.clone(), features: id.features.clone(), short: id.short.clone() });
     st.build_line = line;
@@ -1523,8 +1533,21 @@ pub async fn components_restore(app: tauri::AppHandle, paths: Vec<String>) -> Re
         };
         let delegate = |a: Action, target: &str| -> Result<String, String> {
             match a {
-                Action::Profile => done(crate::kit::apply_profile_with(&l, target, false, &emit)),
-                Action::Native => done(crate::kit::native_install_apply(&l, target, &emit, &emit)),
+                // a repair puts the profile's files back; the player's frame generation stays
+                Action::Profile => {
+                    let ctx = crate::options::Ctx::real(l.clone());
+                    let keep = crate::options::fg_keep(&ctx);
+                    let r = done(crate::kit::apply_profile_with(&l, target, false, &emit));
+                    crate::options::fg_put_back(&ctx, &keep)?;
+                    r
+                }
+                Action::Native => {
+                    let ctx = crate::options::Ctx::real(l.clone());
+                    let keep = crate::options::fg_keep(&ctx);
+                    let r = done(crate::kit::native_install_apply(&l, target, &emit, &emit));
+                    crate::options::fg_put_back(&ctx, &keep)?;
+                    r
+                }
                 Action::Mod => crate::mods::install(&l, target).map(|r| r.result.output),
                 _ => Ok(String::new()),
             }
@@ -1818,6 +1841,7 @@ mod tests {
     #[test]
     fn package_of_paths() {
         assert_eq!(package_of("bin/larp.exe", None), "larp");
+        assert_eq!(package_of("bin/shield.exe", None), "larp");
         assert_eq!(package_of("bin/vcruntime140_1.dll", None), "vcrt");
         assert_eq!(package_of("bin/d3d12/d3d12core.dll", None), "d3d12");
         assert_eq!(package_of("bin/mfg/rtxmfg-xess/libxess_fg.dll", None), "xemfg");

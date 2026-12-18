@@ -287,8 +287,8 @@ pub fn around(picked: &Path, up: usize) -> Vec<PathBuf> {
 }
 
 /// The game's install for a folder the user picked: the install itself, a folder up to two levels
-/// inside it (bin, data\7952987A, logs...) or bin\larp.exe itself, or the folder right above it. The
-/// install is the folder with bin\larp.exe and bin\launch.ps1. None: no install there.
+/// inside it (bin, data\7952987A, logs...) or bin\shield.exe (bin\larp.exe up to 0.6.1) itself, or the folder right above it. The
+/// install is the folder with the game exe and bin\launch.ps1. None: no install there.
 pub fn resolve_larp_pick(raw: &str) -> Option<PathBuf> {
     let s = raw.trim().trim_matches('"');
     if s.is_empty() {

@@ -20,7 +20,8 @@ pub const STUTTER_MS: f64 = 100.0;
 /// Bumped whenever the summary changes meaning, so cached summaries are redone
 /// (sessions::load_in parses the kept play.log again, keeping label and build).
 /// 3: quality settings at the start, the menu's changes and the effective ones.
-pub const PARSER_VERSION: u32 = 3;
+/// 4: the 1% low counts each window's slower half (tail_frame_ms), not only its two slowest.
+pub const PARSER_VERSION: u32 = 4;
 
 // ------------------------------------------------------------------ types
 
@@ -186,6 +187,11 @@ pub struct SessionSummary {
     /// fall back to `duration_s` (the measured windows).
     #[serde(default)]
     pub played_s: Option<f64>,
+    /// The start variables the build says it got (its "launch" line), `NAME=value` in its order,
+    /// folders left out. What really reached the game, whatever a session or folder is called.
+    /// None: an older summary or a log without the line.
+    #[serde(default)]
+    pub start_vars: Option<Vec<String>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
@@ -353,6 +359,22 @@ fn options_set(line: &str) -> QualitySettings {
     q
 }
 
+/// The start variables of the build's "launch" line: "launch         {options}; {variables}", as in
+/// "launch         no --console (...) --execute 1 arguments for the title; LARP_CACHE_DIR=<path>
+/// LARP_DEFER_LISTS=1 ..." or "launch         no option; no LARP_* variable set" (the options never
+/// hold a ';'). `NAME=value` in the line's order, the folders (`<path>`) left out; empty when none
+/// was set. None for any other line.
+fn launch_vars(line: &str) -> Option<Vec<String>> {
+    let rest = line.strip_prefix("launch ")?;
+    let (_, vars) = rest.split_once("; ")?;
+    Some(
+        vars.split_whitespace()
+            .filter(|t| t.starts_with("LARP_") && t.contains('=') && !t.ends_with("=<path>"))
+            .map(str::to_string)
+            .collect(),
+    )
+}
+
 /// A menu change: "settings       menu: upscaler_mode balanced -> quality, at the title's frame
 /// reset, ...; written to ...". None for other lines, and for a change left for the next start.
 fn menu_change(line: &str) -> Option<(String, String, String)> {
@@ -429,29 +451,51 @@ fn kth_largest(mut v: Vec<f64>, k: usize) -> Option<f64> {
 /// windows (each gives its frame count n, its 99th percentile and its longest).
 /// N = the windows' frames summed.
 /// - 0.1%: the k-th largest of the windows' longest frames, k = ceil(N / 1000).
-/// - 1%: each window's own slowest ceil(n / 100) frames stand in for it (its
-///   longest once, the rest at its 99th percentile); the k-th largest of all
-///   of them, k = ceil(N / 100).
+/// - 1%: each window's slower half stands in for it (its longest once, the
+///   rest of its slowest ceil(n / 100) at its 99th percentile, the others down
+///   to half of its frames at its median); the k-th largest of all of them,
+///   k = ceil(N / 100).
 ///
 /// Every stand-in is a real frame of its window or a lower bound of one, so
 /// both are lower bounds of the true times (the lows read a little high), and
-/// one long frame weighs as one frame, not as a whole window.
+/// one long frame weighs as one frame, not as a whole window. A slow window
+/// weighs with all its slow frames: with only its two slowest standing in,
+/// k reached into the ordinary windows and the 1% low read almost the average.
 pub fn tail_frame_ms(samples: &[Sample]) -> (Option<f64>, Option<f64>) {
-    let wins: Vec<(u64, f64, f64)> = samples
+    let wins: Vec<(u64, f64, f64, Option<f64>)> = samples
         .iter()
-        .filter_map(|s| Some((s.present_frames.filter(|&n| n > 0)? as u64, s.present_p99_ms?, s.present_longest_ms?)))
+        .filter_map(|s| Some((s.present_frames.filter(|&n| n > 0)? as u64, s.present_p99_ms?, s.present_longest_ms?, s.present_median_ms)))
         .collect();
     let total: u64 = wins.iter().map(|w| w.0).sum();
     if total == 0 {
         return (None, None);
     }
-    let mut slowest = Vec::new();
-    for &(n, p99, longest) in &wins {
-        slowest.push(longest);
-        slowest.extend(std::iter::repeat_n(p99, n.div_ceil(100) as usize - 1));
+    // (frame time, how many frames it stands in for)
+    let mut slowest: Vec<(f64, u64)> = Vec::new();
+    for &(n, p99, longest, med) in &wins {
+        let tail = n.div_ceil(100);
+        slowest.push((longest, 1));
+        slowest.push((p99, tail - 1));
+        if let Some(m) = med.filter(|m| *m > 0.0) {
+            slowest.push((m.min(p99), (n / 2).saturating_sub(tail)));
+        }
     }
     let longest: Vec<f64> = wins.iter().map(|w| w.2).collect();
-    (kth_largest(slowest, total.div_ceil(100) as usize), kth_largest(longest, total.div_ceil(1000) as usize))
+    (kth_largest_weighted(slowest, total.div_ceil(100)), kth_largest(longest, total.div_ceil(1000) as usize))
+}
+
+/// The `k`-th largest of values each counted `n` times (1-based; `k` clamped to the count).
+fn kth_largest_weighted(mut v: Vec<(f64, u64)>, k: u64) -> Option<f64> {
+    v.retain(|w| w.1 > 0);
+    v.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let mut seen = 0;
+    for &(x, n) in &v {
+        seen += n;
+        if seen >= k.max(1) {
+            return Some(x);
+        }
+    }
+    v.last().map(|w| w.0)
 }
 
 // ------------------------------------------------------------------ the parser
@@ -509,6 +553,8 @@ pub struct LogParser {
     menu_changes: Vec<(String, String, String)>,
     /// What each frame reset took (stamped): upscaler and mode.
     resets: Vec<ResetTaken>,
+    /// The first "launch" line's start variables (None: no such line).
+    start_vars: Option<Vec<String>>,
 }
 
 /// A frame reset's stamped line: when, the upscaler and the mode it took.
@@ -550,6 +596,7 @@ impl LogParser {
             start_settings: None,
             menu_changes: Vec::new(),
             resets: Vec::new(),
+            start_vars: None,
         }
     }
 
@@ -578,6 +625,12 @@ impl LogParser {
                         self.build = Some(v.to_string());
                     }
                 }
+            }
+        }
+        if self.start_vars.is_none() {
+            if let Some(v) = launch_vars(line) {
+                self.start_vars = Some(v);
+                return;
             }
         }
         if line.contains("times between presents over ") {
@@ -953,6 +1006,7 @@ pub fn summarize(p: &LogParser, unlocker: Option<&UnlockerStatus>) -> Session {
         settings_changes,
         settings_effective,
         played_s: None,
+        start_vars: p.start_vars.clone(),
     };
     Session { summary, samples, stutter_times }
 }
@@ -1106,6 +1160,22 @@ mod tests {
     }
 
     #[test]
+    fn slow_windows_decide_the_one_percent_low() {
+        // 90 steady windows at 20 ms and 10 slow ones at 50 ms, 100 frames each (N = 10000, k = 100).
+        // The two slowest of each window alone were 100 stand-ins: k reached the steady windows'
+        // longest (23 ms, about the average). Each slow window's slower half is 50 frames at 50 ms.
+        let at = |med: f64, p99: f64, longest: f64| Sample { present_median_ms: Some(med), ..win(100, p99, longest) };
+        let mut w: Vec<Sample> = (0..90).map(|_| at(20.0, 22.0, 23.0)).collect();
+        w.extend((0..10).map(|_| at(50.0, 55.0, 56.0)));
+        assert_eq!(tail_frame_ms(&w).0, Some(50.0));
+        // with no median in the log: the old stand-ins only
+        let bare: Vec<Sample> = w.iter().map(|s| Sample { present_median_ms: None, ..s.clone() }).collect();
+        assert_eq!(tail_frame_ms(&bare).0, Some(23.0));
+        assert_eq!(kth_largest_weighted(vec![(1.0, 2), (3.0, 1), (2.0, 0)], 2), Some(1.0));
+        assert_eq!(kth_largest_weighted(vec![(1.0, 1)], 9), Some(1.0));
+    }
+
+    #[test]
     fn one_window_assembles() {
         let log = "\
 2026-12-09T09:15:06.540528Z  INFO larp_gpu::host: times between presents over 143 frames: shortest 3.8 ms, median 35.5, 95th percentile 40.5, 99th 44.8, longest 65.6; change from one to the next: median 2.3 ms, 95th percentile 12.5, largest 61.8
@@ -1135,6 +1205,24 @@ mod tests {
     }
 
     #[test]
+    fn launch_line_gives_the_start_variables_really_passed() {
+        let log = "ShieldSix game build v0.5.0-u050\n\
+launch         no --console (the settings menu's choice, else Series X) --execute 1 arguments for the title; LARP_CACHE_DIR=<path> LARP_DEFER_LISTS=1 LARP_FG_BACKEND=ngx LARP_FRAME_RATE=120\n\
+launch         no --console --execute 1 arguments for the title; LARP_OTHER=1\n";
+        let s = analyze(log, brt(), None);
+        assert_eq!(s.summary.start_vars, Some(vec!["LARP_DEFER_LISTS=1".into(), "LARP_FG_BACKEND=ngx".into(), "LARP_FRAME_RATE=120".into()]));
+        assert_eq!(analyze("larp           build v1.3.0-duke\n", brt(), None).summary.start_vars, None);
+        assert_eq!(launch_vars("launch         x arguments for the title; ").as_deref(), Some(&[][..]));
+        // the engine's own lines (header.rs): no title arguments, and nothing set
+        assert_eq!(
+            launch_vars("launch         --console series-s --execute; LARP_CONTROLS=mnk LARP_DATA_DIR=<path> LARP_PROMPTS=keys"),
+            Some(vec!["LARP_CONTROLS=mnk".into(), "LARP_PROMPTS=keys".into()])
+        );
+        assert_eq!(launch_vars("launch         no option; no LARP_* variable set").as_deref(), Some(&[][..]));
+        assert_eq!(launch_vars("launch         no option"), None);
+    }
+
+    #[test]
     fn a3_1_summary_matches_hand_count() {
         let unlocker = parse_unlocker_status(A31_UNLOCKER).unwrap();
         let s = analyze(A31, brt(), Some(&unlocker));
@@ -1147,9 +1235,12 @@ mod tests {
         assert!((s.samples.last().unwrap().t - 660.54).abs() < 0.01);
         assert_eq!(m.fps_median, 22.55);
         assert!((m.fps_avg - 22.69).abs() < 0.01, "{}", m.fps_avg);
-        // N = 15106 frames: the 152nd slowest stand-in is 57.8 ms; the 16th
-        // longest window frame is 84.5 ms (the single 1312.2 ms frame no longer decides).
-        assert_eq!(m.low1_fps, round2(1000.0 / 57.8));
+        // N = 15106 frames: with each window's slower half counted (parser 4) the 152nd slowest
+        // stand-in is 60.6 ms, the longest frame of the slow windows of 110 and 101 frames (99th 59.1
+        // and 60.3; parser 3 stopped at 57.8 ms, 17.3 fps, too near the average); the 16th longest
+        // window frame is 84.5 ms (the single 1312.2 ms frame no longer decides).
+        assert_eq!(tail_frame_ms(&s.samples).0, Some(60.6));
+        assert_eq!(m.low1_fps, round2(1000.0 / 60.6));
         assert_eq!(m.low01_fps, round2(1000.0 / 84.5));
         assert_eq!(m.stutters, 13);
         assert_eq!(s.stutter_times.len(), 13);

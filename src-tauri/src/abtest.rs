@@ -62,6 +62,10 @@ pub struct Side {
     pub warmup_out: bool,
     pub resolution: Option<String>,
     pub build: Option<String>,
+    /// The start variables this side's game really got where the two differ (`NAME=value`, `NAME=`
+    /// when this side had none), read from its log: the side's own label, whatever it was called.
+    /// Empty when the two agree or one log does not say.
+    pub vars: Vec<String>,
 }
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -142,6 +146,11 @@ pub enum Warn {
     ChangedDuring { side: Which, keys: Vec<String> },
     /// Different larp.exe.
     Build,
+    /// Different start variables (the names; each side's values are in [`Side::vars`]).
+    Vars { keys: Vec<String> },
+    /// Start variables set on one side only, or written differently, that still gave the game the
+    /// same value (one side left it to LARP's default, which is that value): the two ran alike there.
+    VarsSame { keys: Vec<String> },
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -205,7 +214,60 @@ pub fn side_of(s: &Session) -> Side {
         warmup_out,
         resolution: res,
         build: m.exe_build.as_ref().and_then(|b| b.sha256.clone()).map(|s| s.to_ascii_uppercase()),
+        vars: Vec::new(),
     }
+}
+
+/// `NAME=value` pairs of a summary's start variables (None: the log did not say).
+fn vars_of(m: &SessionSummary) -> Option<Vec<(String, String)>> {
+    let v = m.start_vars.as_ref()?;
+    Some(v.iter().filter_map(|x| x.split_once('=')).map(|(k, v)| (k.to_string(), v.to_string())).collect())
+}
+
+/// How the two sides' start variables differ.
+#[derive(Debug, Default, PartialEq)]
+pub struct VarsDiff {
+    /// Each side's `NAME=value` for every name in `keys` and then `same` (`NAME=` when that side had none).
+    pub a: Vec<String>,
+    pub b: Vec<String>,
+    /// The names whose value the game really got differs, in order.
+    pub keys: Vec<String>,
+    /// The names written differently that gave the game the same value (one side left it to a
+    /// default that is that value, or `on` against `1`).
+    pub same: Vec<String>,
+}
+
+/// The start variables that differ, by name in order, with what each side's game really ran with:
+/// a variable left out counts as LARP's own default ([`crate::options::env_effective`]), so a side
+/// without LARP_DEFER_LISTS (on by default) and one with LARP_DEFER_LISTS=1 ran alike. Empty when
+/// one of the two logs does not say.
+pub fn vars_diff(a: &SessionSummary, b: &SessionSummary) -> VarsDiff {
+    vars_diff_with(a, b, &crate::options::env_effective)
+}
+
+/// [`vars_diff`] with the effective value of a variable (`name`, the value given) passed in.
+fn vars_diff_with(a: &SessionSummary, b: &SessionSummary, effective: &dyn Fn(&str, Option<&str>) -> Option<String>) -> VarsDiff {
+    let (Some(x), Some(y)) = (vars_of(a), vars_of(b)) else { return VarsDiff::default() };
+    let get = |l: &[(String, String)], k: &str| l.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
+    let mut names: Vec<String> = x.iter().chain(y.iter()).map(|(k, _)| k.clone()).collect();
+    names.sort();
+    names.dedup();
+    let (mut keys, mut same) = (Vec::new(), Vec::new());
+    for k in names {
+        let (gx, gy) = (get(&x, &k), get(&y, &k));
+        if gx == gy {
+            continue;
+        }
+        // unknown on either side (no default in words, not in the catalog): the written values decide
+        let (ex, ey) = (effective(&k, gx.as_deref()), effective(&k, gy.as_deref()));
+        if ex.is_some() && ex == ey {
+            same.push(k);
+        } else {
+            keys.push(k);
+        }
+    }
+    let side = |l: &[(String, String)]| keys.iter().chain(&same).map(|k| format!("{k}={}", get(l, k).unwrap_or_default())).collect();
+    VarsDiff { a: side(&x), b: side(&y), keys, same }
 }
 
 fn row(metric: Metric, a: &Side, b: &Side) -> Row {
@@ -315,7 +377,10 @@ pub struct Ctx {
 
 /// A side by side of two sessions, B against A.
 pub fn compare(sa: &Session, sb: &Session, ctx: Ctx) -> Comparison {
-    let (a, b) = (side_of(sa), side_of(sb));
+    let (mut a, mut b) = (side_of(sa), side_of(sb));
+    let vd = vars_diff(&sa.summary, &sb.summary);
+    a.vars = vd.a;
+    b.vars = vd.b;
     let rows: Vec<Row> = Metric::ALL.iter().map(|&m| row(m, &a, &b)).collect();
     let verdict = verdict_of(a.fps_avg, b.fps_avg);
     let steadier = steadier_of(&rows);
@@ -357,7 +422,17 @@ pub fn compare(sa: &Session, sb: &Session, ctx: Ctx) -> Comparison {
             warnings.push(Warn::Build);
         }
     }
-    let comparable = warnings.iter().all(|w| ctx.planned && matches!(w, Warn::Preset { .. }));
+    if !vd.keys.is_empty() {
+        warnings.push(Warn::Vars { keys: vd.keys });
+    }
+    if !vd.same.is_empty() {
+        warnings.push(Warn::VarsSame { keys: vd.same });
+    }
+    // a planned test changes one thing on purpose: a quality setting or a start variable; a
+    // variable that gave both games the same value is a note, not a difference
+    let comparable = warnings
+        .iter()
+        .all(|w| matches!(w, Warn::VarsSame { .. }) || (ctx.planned && matches!(w, Warn::Preset { .. } | Warn::Vars { .. })));
     Comparison { a, b, rows, verdict, steadier, warnings, comparable }
 }
 
@@ -617,6 +692,54 @@ mod tests {
         // an older summary without settings says nothing about the preset
         let old = sess("b", 600.0, 44.0, 33.0, &[]);
         assert!(compare(&a, &old, Ctx::default()).warnings.is_empty());
+    }
+
+    #[test]
+    fn start_variables_really_passed_label_each_side() {
+        let with = |id: &str, vars: Option<&[&str]>| {
+            let mut s = sess(id, 600.0, 40.0, 30.0, &[]);
+            s.summary.start_vars = vars.map(|v| v.iter().map(|x| x.to_string()).collect());
+            s
+        };
+        // switched off on one side: a real difference, each side says what its game got
+        let a = with("defer-on", Some(&["LARP_DEFER_LISTS=1", "LARP_FRAME_RATE=120"]));
+        let b = with("defer-off", Some(&["LARP_DEFER_LISTS=0", "LARP_FRAME_RATE=120"]));
+        let c = compare(&a, &b, Ctx::default());
+        assert_eq!(c.a.vars, ["LARP_DEFER_LISTS=1"]);
+        assert_eq!(c.b.vars, ["LARP_DEFER_LISTS=0"]);
+        assert_eq!(c.warnings, vec![Warn::Vars { keys: vec!["LARP_DEFER_LISTS".into()] }]);
+        assert!(!c.comparable);
+        assert!(compare(&a, &b, Ctx { planned: true, ..Default::default() }).comparable);
+        // the "OFF" game run without the variable: LARP's default is on, so both ran with the lists
+        // deferred; a note that they got the same, not the planned change
+        let unset = with("defer-unset", Some(&["LARP_FRAME_RATE=120"]));
+        let c = compare(&a, &unset, Ctx { planned: true, ..Default::default() });
+        assert_eq!(c.warnings, vec![Warn::VarsSame { keys: vec!["LARP_DEFER_LISTS".into()] }]);
+        assert_eq!((c.a.vars.as_slice(), c.b.vars.as_slice()), (&["LARP_DEFER_LISTS=1".to_string()][..], &["LARP_DEFER_LISTS=".to_string()][..]));
+        assert!(c.comparable && compare(&a, &unset, Ctx::default()).comparable);
+        let d = vars_diff(&a.summary, &unset.summary);
+        assert!(d.keys.is_empty() && d.same == ["LARP_DEFER_LISTS"]);
+        // `on` reads as 1 for a switch; an off-by-default switch left out is 0
+        let on = with("on", Some(&["LARP_DEFER_LISTS=on", "LARP_FRAME_RATE=120"]));
+        assert_eq!(vars_diff(&a.summary, &on.summary).same, ["LARP_DEFER_LISTS"]);
+        let int8 = vars_diff(&with("p", Some(&["LARP_DLSS_INT8_FG=0"])).summary, &with("q", Some(&[])).summary);
+        assert!(int8.keys.is_empty() && int8.same == ["LARP_DLSS_INT8_FG"]);
+        // a variable whose default is no one value (by the card), or not in the catalog: as written
+        let pack = vars_diff(&with("r", Some(&["LARP_PACK_COPIES=1"])).summary, &with("s", Some(&[])).summary);
+        assert_eq!(pack.keys, ["LARP_PACK_COPIES"]);
+        let odd = vars_diff(&with("t", Some(&["LARP_NOT_A_THING=1"])).summary, &with("u", Some(&[])).summary);
+        assert_eq!(odd.keys, ["LARP_NOT_A_THING"]);
+        // the same variables, or a log that does not say: nothing
+        let same = compare(&a, &with("x", Some(&["LARP_FRAME_RATE=120", "LARP_DEFER_LISTS=1"])), Ctx::default());
+        assert!(same.warnings.is_empty() && same.a.vars.is_empty());
+        assert!(compare(&a, &with("y", None), Ctx::default()).warnings.is_empty());
+        // a value changed
+        let d = vars_diff(&a.summary, &with("z", Some(&["LARP_DEFER_LISTS=auto", "LARP_FRAME_RATE=120"])).summary);
+        assert_eq!(d.keys, ["LARP_DEFER_LISTS"]);
+        assert_eq!((d.a, d.b), (vec!["LARP_DEFER_LISTS=1".to_string()], vec!["LARP_DEFER_LISTS=auto".to_string()]));
+        // the lookup passed in: no default known means the written values decide
+        let none = vars_diff_with(&a.summary, &unset.summary, &|_, g| g.map(str::to_string));
+        assert_eq!(none.keys, ["LARP_DEFER_LISTS"]);
     }
 
     #[test]

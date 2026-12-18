@@ -54,12 +54,17 @@ export function streamAbove3000(kit: KitStatus | null): boolean {
   return !(sb.effective_source === "auto" && (sb.effective_mb ?? Infinity) <= 3000);
 }
 
-/** stream_budget recomendado (Get-RecommendedStreamBudget: tabela por VRAM do guia do LARP). Placa AMD (nao
- *  integrada) com 11000 MB ou mais: 3000, a mesma regra do "Aplicar recomendados" (mysetup.rs amd_stream). */
+/** stream_budget recomendado (Get-RecommendedStreamBudget: default em toda placa, o motor mede sozinho). Placa AMD
+ *  (nao integrada) com 9000 MB ou mais: default tambem, com o aviso do remedio (3000 so se menus fecharem
+ *  sozinhos); um numero de ate 3000 ja posto la fica (o remedio do jogador). Mesma regra do mysetup.rs amd_stream. */
 export function streamRec(kit: KitStatus | null, info: AppInfo | null, r: RecTxt): { v: string | null; why: string } {
   const sb = kit?.stream_budget;
   if (sb?.console === "series-x" && amdTight(kit, info)) return { v: "3000", why: forPc(r.why.streamAmdX, info, kit, r) };
-  if (sb && (sb.vram_mb ?? 0) >= 11000 && gpuClass(info, kit) === "amd") return { v: "3000", why: forPc(r.a.hw.amd_stream, info, kit, r) };
+  if (sb && (sb.vram_mb ?? 0) >= 9000 && gpuClass(info, kit) === "amd") {
+    const n = Number(sb.current);
+    const remedy = sb.current !== "default" && Number.isFinite(n) && n > 0 && n <= 3000;
+    return { v: remedy ? sb.current : "default", why: forPc(r.a.hw.amd_stream, info, kit, r) };
+  }
   const v = sb?.recommended ?? null;
   if (!v) return { v: null, why: "" };
   const why = !sb?.vram_mb ? r.why.streamUnknown

@@ -21,6 +21,14 @@
    "risk": {
     "pt": "médio: uma resolução maior do que a memória de vídeo aguenta pode fechar o jogo com erro da placa; ultrawide só na versão 1.0.2.1 do jogo",
     "en": "medium: a resolution larger than the video memory can hold may close the game with a graphics card error; ultrawide only on game version 1.0.2.1"
+   },
+   "label": {
+    "pt": "Resolução",
+    "en": "Resolution"
+   },
+   "desc": {
+    "pt": "Tamanho da imagem do jogo na tela. As opções ultrawide dependem da versão do jogo.",
+    "en": "Size of the game image on screen. The ultrawide options depend on the game version."
    }
   },
   "settings:frame_rate": {
@@ -31,24 +39,40 @@
    "note": {
     "pt": "Sem efeito aqui: use \"Limite de FPS\" do launcher, que vale no lugar desta linha e da do F10.",
     "en": "No effect here: use the launcher's \"FPS limit\", which takes the place of this row and the F10 one."
+   },
+   "label": {
+    "pt": "Limite de FPS do jogo",
+    "en": "Game FPS limit"
+   },
+   "desc": {
+    "pt": "O FPS que o próprio jogo mira. 20, 120 e 240 só com a versão do ShieldSix.",
+    "en": "The FPS the game itself aims for. 20, 120 and 240 only with the ShieldSix version."
    }
   },
   "settings:hud_placement": {
    "conf": {
     "pt": "Com o HUD virtual ligado, passa a valer ao reiniciar a partida ou na próxima abertura.",
     "en": "With the virtual HUD on, it takes effect on a reset or on the next start."
+   },
+   "desc": {
+    "pt": "Experimental: posição do radar em telas ultrawide.",
+    "en": "Experimental: radar position on ultrawide screens."
    }
   },
   "settings:frame_generation": {
    "risk": {
-    "pt": "médio: com o MFG Unlocker em RTX 20/30 o DLSS pode parar de funcionar",
-    "en": "medium: with the MFG Unlocker on RTX 20/30 DLSS may stop working"
+    "pt": "médio: com o desbloqueio de multiplicador em RTX 20/30 o DLSS pode parar de funcionar",
+    "en": "medium: with the multiplier unlock on RTX 20/30 DLSS may stop working"
    }
   },
   "settings:texture_detail": {
    "conf": {
     "pt": "O ajuste rápido \"desempenho\" do F10 baixa esta linha 2 níveis e guarda o valor de antes para voltar.",
     "en": "The F10 quick \"performance\" preset lowers this row 2 levels and keeps the value before to go back."
+   },
+   "desc": {
+    "pt": "Texturas um ou dois níveis mais simples em toda distância, para placa com a memória de vídeo cheia.",
+    "en": "Textures one or two levels simpler at every distance, for a card with full video memory."
    }
   },
   "settings:texture_level_bias": {
@@ -59,8 +83,12 @@
   },
   "settings:preload_threads": {
    "desc": {
-    "pt": "Quantas threads compilam shaders em segundo plano (a espera no menu, sobretudo depois de uma atualização): low compila mais devagar e deixa o PC mais frio e silencioso; max usa tudo; um número de 1 a 32 fixa a conta. A opção de abertura de mesmo nome vale no lugar desta.",
-    "en": "How many threads compile shaders in the background (the wait at the menu, above all after an update): low compiles more slowly and keeps the PC cooler and quieter; max uses everything; a number from 1 to 32 sets the count. The start option of the same name takes the place of this one."
+    "pt": "Quanto do processador prepara shaders em segundo plano (a espera no menu, sobretudo depois de uma atualização): Baixa é mais lenta e deixa o PC mais frio; Máxima usa tudo; um número de 1 a 32 fixa a conta.",
+    "en": "How much of the processor prepares shaders in the background (the wait in the menu, mostly after an update): Low is slower and keeps the PC cooler; Max uses everything; a number from 1 to 32 sets the count."
+   },
+   "label": {
+    "pt": "Preparo de shaders em segundo plano",
+    "en": "Background shader preparation"
    }
   },
   "menu:prompts": {
@@ -81,12 +109,20 @@
    "note": {
     "pt": "O launcher aplica esta escolha na abertura do jogo; a linha do F10 fica sem efeito.",
     "en": "The launcher applies this choice when the game starts; the F10 row has no effect."
+   },
+   "desc": {
+    "pt": "Gatilhos adaptativos do PS5, barra de luz que muda com o jogo, trava do acelerador e vibração do PS5.",
+    "en": "PS5 adaptive triggers, a light bar that follows the game, throttle notch and PS5 rumble."
    }
   },
   "menu:ds_lightbar": {
    "desc": {
-    "pt": "Cor fixa da light bar do DualSense ou dinâmica do jogo (a opção de abertura aceita uma cor #RRGGBB).",
-    "en": "Fixed DualSense light bar color, or dynamic from the game (the start option takes a #RRGGBB color)."
+    "pt": "Cor fixa da barra de luz do DualSense ou a cor que muda com o jogo.",
+    "en": "Fixed DualSense light bar color or the color that follows the game."
+   },
+   "label": {
+    "pt": "Cor da barra de luz",
+    "en": "Light bar color"
    }
   },
   "menu:mfg_unlocker": {
@@ -119,8 +155,16 @@
   },
   "menu:graphics_preset": {
    "desc": {
-    "pt": "Ação do F10: põe a qualidade do upscaler em ultra desempenho e baixa as texturas 2 níveis, guardando os valores de antes; restaurar volta.",
-    "en": "F10 action: sets the upscaler quality to ultra performance and lowers textures 2 levels, keeping the values before; restore puts them back."
+    "pt": "Põe o upscaler em ultra desempenho e baixa as texturas 2 níveis, guardando os valores de antes; restaurar volta.",
+    "en": "Puts the upscaler on ultra performance and lowers textures 2 levels, keeping the previous values; restore brings them back."
+   },
+   "label": {
+    "pt": "Atalho de desempenho",
+    "en": "Performance shortcut"
+   },
+   "risk": {
+    "pt": "médio: abaixa gráficos; conflita com o ajuste desempenho do kit (modo do upscaler)",
+    "en": "medium: lowers graphics; conflicts with the kit performance tweak (upscaler mode)"
    }
   },
   "menu:console": {
@@ -129,8 +173,8 @@
     "en": "The console picked in Technologies takes the place of this row."
    },
    "desc": {
-    "pt": "Console que o jogo enxerga na próxima abertura quando o launcher não escolhe um (Simular Xbox Series S vale no lugar desta linha).",
-    "en": "Console the game sees on the next start when the launcher does not pick one (Simulate Xbox Series S takes the place of this row)."
+    "pt": "Console que o jogo enxerga na próxima abertura (Simular Xbox Series S vale no lugar desta linha).",
+    "en": "Console the game sees at the next start (Emulate Xbox Series S takes the place of this row)."
    }
   },
   "controls:enabled": {
@@ -161,8 +205,12 @@
   },
   "options:stream_budget": {
    "desc": {
-    "pt": "Memória de streaming para texturas e objetos; padrão não fixa nada (placa abaixo de 10 GiB: o jogo pede 1/3 da memória de vídeo sozinho).",
-    "en": "Streaming memory for textures and objects; default sets nothing (card under 10 GiB: the game asks for 1/3 of the video memory on its own)."
+    "pt": "Memória reservada para carregar texturas e objetos. Padrão: o jogo decide (com menos de 10 GB na placa, usa um terço da memória de vídeo).",
+    "en": "Memory set aside to load textures and objects. Default: the game decides (with less than 10 GB on the card it uses a third of video memory)."
+   },
+   "label": {
+    "pt": "Memória para streaming",
+    "en": "Streaming memory"
    }
   },
   "launch:-SeriesS": {
@@ -275,8 +323,12 @@
   },
   "env:LARP_DLSS_PRESET": {
    "desc": {
-    "pt": "Modelo do DLSS pedido à NVIDIA (K, L e M são os modelos transformer). Sem escolha, o próprio jogo decide o modelo; o K é mais leve que o M.",
-    "en": "DLSS model asked from NVIDIA (K, L and M are the transformer models). With no pick the game decides the model itself; K is lighter than M."
+    "pt": "Modelo de imagem do DLSS (K, L e M são os mais novos). Sem escolha o jogo decide; o K é mais leve que o M.",
+    "en": "DLSS image model (K, L and M are the newest). With no choice the game decides; K is lighter than M."
+   },
+   "label": {
+    "pt": "Modelo do DLSS",
+    "en": "DLSS model"
    }
   },
   "env:LARP_DLSS_PATH": {
@@ -347,18 +399,34 @@
    "conf": {
     "pt": "Pelas opções de abertura do launcher ou por uma sessão de teste. O valor 5 deixa as 5 threads do jogo; acima do máximo que cabe (até 8) o jogo fica com 5 e avisa.",
     "en": "Through the launcher start options or a test session. Value 5 keeps the game's 5 threads; above the most that fits (up to 8) the game keeps 5 and warns."
+   },
+   "label": {
+    "pt": "Núcleos de desenho",
+    "en": "Drawing workers"
+   },
+   "desc": {
+    "pt": "Quantas linhas de trabalho preparam o desenho de cada quadro.",
+    "en": "How many workers prepare the drawing of each frame."
    }
   },
   "env:LARP_NATIVE_OUTPUT": {
    "desc": {
-    "pt": "Resolução de saída; vale no lugar das outras opções de tamanho.",
-    "en": "Output resolution; takes the place of the other size options."
+    "pt": "Vale no lugar da Resolução e das outras opções de tamanho. Deixe no padrão para usar a Resolução da aba Tela.",
+    "en": "Takes the place of Resolution and the other size options. Leave it at default to use Resolution in the Display tab."
+   },
+   "label": {
+    "pt": "Resolução forçada",
+    "en": "Forced resolution"
    }
   },
   "env:LARP_NATIVE_SIZE": {
    "desc": {
-    "pt": "Resolução de saída; vale no lugar da opção de resolução antiga.",
-    "en": "Output resolution; takes the place of the old resolution option."
+    "pt": "O mesmo que Resolução forçada, no jeito antigo. Deixe no padrão para usar a Resolução da aba Tela.",
+    "en": "Same as Forced resolution, the old way. Leave it at default to use Resolution in the Display tab."
+   },
+   "label": {
+    "pt": "Resolução forçada (versão antiga)",
+    "en": "Forced resolution (old version)"
    }
   },
   "env:LARP_SKIP_INTRO": {
@@ -393,8 +461,8 @@
   },
   "env:LARP_MOUSE_CAMERA_SENS": {
    "desc": {
-    "pt": "Radianos por contagem do mouse na câmera direta. Aceita 0,00005 a 0,05; fora disso o jogo usa 0,0015.",
-    "en": "Radians per mouse count in direct camera. Takes 0.00005 to 0.05; outside that the game uses 0.0015."
+    "pt": "Sensibilidade da câmera no modo direto. Aceita 0,00005 a 0,05; fora disso o jogo usa 0,0015.",
+    "en": "Camera sensitivity in direct mode. Takes 0.00005 to 0.05; outside that the game uses 0.0015."
    }
   },
   "env:LARP_GAME_DIR": {
@@ -527,8 +595,12 @@
   },
   "env:LARP_XEFG_HUDLESS": {
    "desc": {
-    "pt": "Como o XeSS-FG nativo trata a interface: interpolate (padrão) gera os quadros com a imagem inteira e funciona com DLSS; composite cola o HUD por cima dos quadros gerados, mas precisa de uma imagem sem HUD e desliga a geração se ela faltar; off é o comportamento antigo. Desligar \"Geração de quadros sem HUD\" também desliga.",
-    "en": "How native XeSS-FG handles the interface: interpolate (default) generates frames from the whole image and works with DLSS; composite pastes the HUD over generated frames but needs a HUD-less image and turns generation off if it is missing; off is the old behaviour. Turning off \"Frame generation without HUD\" also turns it off."
+    "pt": "Como a geração de quadros do XeSS trata a interface: gerar com a imagem inteira (funciona com DLSS), colar o HUD por cima dos quadros gerados, ou o jeito antigo.",
+    "en": "How XeSS frame generation handles the interface: generate with the whole image (works with DLSS), paste the HUD over the generated frames, or the old way."
+   },
+   "label": {
+    "pt": "HUD na geração do XeSS",
+    "en": "HUD in XeSS generation"
    }
   },
   "env:LARP_WEATHER_FIX": {
@@ -600,6 +672,398 @@
     "pt": "Experimental, desligado por padrão (igual ao rc.4): 1 liga FTZ/DAZ nas threads do jogo e no decodificador de áudio, como o modo de float do console. Muda resultados de float: só para comparar (A/B).",
     "en": "Experimental, off by default (same as rc.4): 1 turns on FTZ/DAZ on the title threads and the audio decoder, as the console float mode. Changes float results: for comparison (A/B) only."
    }
+  },
+  "settings:sync_interval": {
+   "label": {
+    "pt": "Sincronização vertical",
+    "en": "Vertical sync"
+   },
+   "desc": {
+    "pt": "Quantas atualizações da tela cada quadro espera. Só vale quando não há limite de FPS.",
+    "en": "How many screen refreshes each frame waits for. Only applies when there is no FPS limit."
+   }
+  },
+  "env:LARP_SKIP_BINK": {
+   "label": {
+    "pt": "Pular vídeos curtos",
+    "en": "Skip short videos"
+   },
+   "desc": {
+    "pt": "Pula os vídeos de logo da abertura. Todos também pula os vídeos de fundo dos menus (eles ficam escuros).",
+    "en": "Skips the logo videos at start. All also skips the menu background videos (menus turn dark)."
+   }
+  },
+  "env:LARP_BORDERLESS_COMPOSED": {
+   "label": {
+    "pt": "Sem borda com composição",
+    "en": "Borderless with composition"
+   },
+   "desc": {
+    "pt": "Em sem borda, corta 1 pixel da altura para o Windows compor a imagem (ajuda com sobreposições na tela).",
+    "en": "In borderless, trims 1 pixel of height so Windows composes the image (helps with on-screen overlays)."
+   }
+  },
+  "env:LARP_BORDERLESS_EXACT": {
+   "label": {
+    "pt": "Sem borda na altura exata",
+    "en": "Borderless at exact height"
+   },
+   "desc": {
+    "pt": "Em sem borda, nunca corta 1 pixel da altura (altura exata do monitor).",
+    "en": "In borderless, never trims 1 pixel of height (exact monitor height)."
+   }
+  },
+  "settings:scaling_mode": {
+   "label": {
+    "pt": "Escala de resolução do jogo",
+    "en": "Game resolution scale"
+   },
+   "desc": {
+    "pt": "Escala de imagem do próprio jogo. Com um Upscaler ligado, vale o Modo do upscaler no lugar.",
+    "en": "The game's own image scale. With an Upscaler on, the Upscaler mode takes its place."
+   }
+  },
+  "settings:taa": {
+   "label": {
+    "pt": "Antisserrilhado do jogo (TAA)",
+    "en": "Game anti-aliasing (TAA)"
+   },
+   "desc": {
+    "pt": "Suaviza bordas serrilhadas. Com DLSS, FSR ou DittoSR ligados, deixe no padrão.",
+    "en": "Smooths jagged edges. With DLSS, FSR or DittoSR on, leave it at default."
+   }
+  },
+  "env:LARP_VRS": {
+   "label": {
+    "pt": "Sombreamento variável",
+    "en": "Variable rate shading"
+   },
+   "desc": {
+    "pt": "O jogo faz menos trabalho nas partes da imagem onde o detalhe pesa menos: mais FPS com pouca diferença visível. Precisa do sombreamento variável ligado no Avançado e de placa com suporte (GeForce RTX, Radeon RX 6000 ou mais nova, Arc).",
+    "en": "The game does less work on the parts of the image where detail matters less: more FPS with little visible difference. Needs variable rate shading on in Advanced and a card that supports it (GeForce RTX, Radeon RX 6000 or newer, Arc)."
+   }
+  },
+  "settings:gamma": {
+   "label": {
+    "pt": "Gama",
+    "en": "Gamma"
+   },
+   "desc": {
+    "pt": "Brilho dos tons médios da imagem. Valores maiores clareiam.",
+    "en": "Brightness of the image mid tones. Higher values brighten."
+   }
+  },
+  "settings:upscaler": {
+   "desc": {
+    "pt": "Quem aumenta a imagem até a resolução da tela: DLSS, FSR, DittoSR ou XeSS. Desligado deixa o do próprio jogo.",
+    "en": "What scales the image up to the screen resolution: DLSS, FSR, DittoSR or XeSS. Off leaves the game's own."
+   }
+  },
+  "settings:upscaler_mode": {
+   "desc": {
+    "pt": "Em que tamanho o jogo desenha antes do upscaler aumentar a imagem: Qualidade desenha maior, Desempenho menor.",
+    "en": "At what size the game draws before the upscaler scales the image: Quality draws larger, Performance smaller."
+   }
+  },
+  "settings:upscaler_sharpening": {
+   "desc": {
+    "pt": "Nitidez depois do upscaler (a do FSR com FSR, a da NVIDIA com DLSS).",
+    "en": "Sharpening after the upscaler (FSR's with FSR, NVIDIA's with DLSS)."
+   }
+  },
+  "env:LARP_DLSS_INT8": {
+   "label": {
+    "pt": "Aceleração INT8",
+    "en": "INT8 acceleration"
+   },
+   "desc": {
+    "pt": "Para GeForce RTX 20 e 30: acelera o DLSS. Baixe o pacote DLSS INT8 em Atualizações antes de ligar. O modo Desempenho pode reduzir a qualidade da imagem.",
+    "en": "For GeForce RTX 20 and 30: speeds up DLSS. Download the DLSS INT8 package in Updates before turning it on. Performance mode may lower image quality."
+   }
+  },
+  "env:LARP_FG_PACE_MADE": {
+   "desc": {
+    "pt": "Ritma os quadros gerados a partir de quando a placa fez o primeiro (evita engasgos curtos e longos).",
+    "en": "Paces generated frames from when the card made the first one (avoids short and long stutters)."
+   }
+  },
+  "env:LARP_NO_TEARING": {
+   "label": {
+    "pt": "Bloquear tearing",
+    "en": "Block tearing"
+   },
+   "desc": {
+    "pt": "Impede o tearing em sem borda. Use se aparecer uma faixa cortando a imagem; deixe desligado com G-Sync ou FreeSync.",
+    "en": "Prevents tearing in borderless. Use it if a line cuts across the image; leave it off with G-Sync or FreeSync."
+   }
+  },
+  "env:LARP_CORES": {
+   "label": {
+    "pt": "Núcleos do processador",
+    "en": "Processor cores"
+   },
+   "desc": {
+    "pt": "Em que núcleos o jogo roda: nos mais rápidos, no mesmo arranjo do console, ou livre (o Windows escolhe).",
+    "en": "Which cores the game runs on: the fastest ones, the same layout as the console, or free (Windows picks)."
+   }
+  },
+  "env:LARP_REFLEX_SLEEP": {
+   "label": {
+    "pt": "Espera do Reflex no processador",
+    "en": "Reflex processor wait"
+   },
+   "desc": {
+    "pt": "O processador espera o momento certo antes de cada quadro; desligar pode deixar cerca de 1 quadro a mais na fila.",
+    "en": "The processor waits for the right moment before each frame; turning it off may leave about 1 more frame queued."
+   }
+  },
+  "env:LARP_WAIT_SPIN_US": {
+   "label": {
+    "pt": "Espera ativa",
+    "en": "Active wait"
+   },
+   "desc": {
+    "pt": "O jogo espera ativo por um instante antes de pausar entre tarefas. Comece em 50 e compare.",
+    "en": "The game waits actively for a moment before pausing between tasks. Start at 50 and compare."
+   }
+  },
+  "menu:card_budget": {
+   "label": {
+    "pt": "Limite de memória de vídeo",
+    "en": "Video memory limit"
+   },
+   "desc": {
+    "pt": "Quanta memória de vídeo o jogo pode usar, em MB. Vale o menor entre este valor e o que o Windows informa.",
+    "en": "How much video memory the game may use, in MB. The smaller of this value and what Windows reports applies."
+   },
+   "def": {
+    "pt": "o do Windows",
+    "en": "Windows' own"
+   }
+  },
+  "settings:nvapi_cvv": {
+   "label": {
+    "pt": "Memória de vídeo acessível ao processador",
+    "en": "Processor access to video memory"
+   },
+   "desc": {
+    "pt": "Deixa o processador escrever direto na memória de vídeo em placas NVIDIA onde o Windows não oferece isso (RTX 20, Windows 10 ou Windows 11 antes do 24H2).",
+    "en": "Lets the processor write straight to video memory on NVIDIA cards where Windows does not offer it (RTX 20, Windows 10 or Windows 11 before 24H2)."
+   }
+  },
+  "env:LARP_NO_ECOQOS": {
+   "label": {
+    "pt": "Prioridade do processador",
+    "en": "Processor priority"
+   },
+   "desc": {
+    "pt": "Ligado por padrão: o Windows 11 não põe o jogo no modo de economia, então o processador segue rápido com o jogo em segundo plano (Alt-Tab). Desligado deixa o Windows economizar energia.",
+    "en": "On by default: Windows 11 does not put the game in efficiency mode, so the processor stays fast with the game in the background (Alt-Tab). Off lets Windows save power."
+   }
+  },
+  "env:LARP_ASYNC_COMPUTE": {
+   "label": {
+    "pt": "Computação assíncrona",
+    "en": "Async compute"
+   },
+   "desc": {
+    "pt": "Parte do trabalho da placa roda em paralelo ao gráfico; melhora as quedas de quadro (1% low). Fica desligado sozinho em Radeon RX 6000. Desligue se aparecer sombra escura ou imagem estranha.",
+    "en": "Part of the card work runs alongside the graphics; improves frame drops (1% low). Turns itself off on Radeon RX 6000. Turn it off if dark shadows or a strange image show up."
+   }
+  },
+  "env:LARP_PRELOAD_THREADS": {
+   "label": {
+    "pt": "Preparo de shaders (na abertura)",
+    "en": "Shader preparation (at start)"
+   },
+   "desc": {
+    "pt": "O mesmo que Preparo de shaders em segundo plano, passado na abertura e no lugar dele. Cada linha usa cerca de 0,5 GB de RAM.",
+    "en": "Same as Background shader preparation, passed at start in its place. Each worker uses about 0.5 GB of RAM."
+   }
+  },
+  "settings:keep_graphics_pipelines": {
+   "label": {
+    "pt": "Manter shaders na memória",
+    "en": "Keep shaders in memory"
+   },
+   "desc": {
+    "pt": "Mantém os shaders já preparados na RAM para cortar travadas na primeira vez que algo aparece.",
+    "en": "Keeps prepared shaders in RAM to cut hitches the first time something shows up."
+   }
+  },
+  "menu:controls": {
+   "desc": {
+    "pt": "Automático (teclado e mouse até você usar um controle), só teclado e mouse, ou só controle (o mouse fica livre).",
+    "en": "Automatic (keyboard and mouse until you use a controller), keyboard and mouse only, or controller only (the mouse is free)."
+   }
+  },
+  "controls:sensitivity": {
+   "desc": {
+    "pt": "Multiplicador da sensibilidade do mouse ([ e ] ajustam no jogo).",
+    "en": "Mouse sensitivity multiplier ([ and ] adjust it in game)."
+   }
+  },
+  "controls:walk": {
+   "desc": {
+    "pt": "Tecla segurada para andar devagar.",
+    "en": "Key held to walk slowly."
+   }
+  },
+  "controls:walk_scale": {
+   "desc": {
+    "pt": "Quão devagar o personagem anda com a tecla de andar segurada.",
+    "en": "How slowly the character walks with the walk key held."
+   }
+  },
+  "controls:stick_drag_range": {
+   "desc": {
+    "pt": "Quanto o mouse precisa andar para levar o analógico até o fim nos puzzles de arrastar.",
+    "en": "How far the mouse must move to push the stick all the way in drag puzzles."
+   }
+  },
+  "env:LARP_MOUSE_CAMERA": {
+   "desc": {
+    "pt": "Câmera direta pelo mouse (sem zona morta) ou imitando o analógico.",
+    "en": "Camera straight from the mouse (no dead zone) or imitating the stick."
+   }
+  },
+  "env:LARP_MAP_MOUSE": {
+   "desc": {
+    "pt": "Mouse no mapa: clique marca o destino, arrastar move, roda dá zoom. Roda usa só a roda.",
+    "en": "Mouse on the map: click sets the waypoint, drag moves, wheel zooms. Wheel uses only the wheel."
+   }
+  },
+  "env:LARP_IME_DETACH": {
+   "label": {
+    "pt": "Desligar teclado de idiomas asiáticos",
+    "en": "Turn off Asian language keyboard"
+   },
+   "desc": {
+    "pt": "Desliga o editor de idiomas do Windows na janela do jogo (evita que teclados chinês, japonês ou coreano roubem o WASD).",
+    "en": "Turns off the Windows language editor in the game window (keeps Chinese, Japanese or Korean keyboards from taking WASD)."
+   }
+  },
+  "controls:vehicle_auto_center": {
+   "desc": {
+    "pt": "Recentraliza a câmera do veículo: sempre, depois de 1,5 s sem mexer o mouse, ou nunca (F8 troca no jogo).",
+    "en": "Recenters the vehicle camera: always, after 1.5 s without moving the mouse, or never (F8 switches in game)."
+   }
+  },
+  "controls:flight_mouse": {
+   "desc": {
+    "pt": "No assento do piloto, o mouse inclina a aeronave em vez de girar a câmera. Só jogo 1.0.2.1.",
+    "en": "In the pilot seat, the mouse tilts the aircraft instead of turning the camera. Game 1.0.2.1 only."
+   }
+  },
+  "menu:ds_haptics": {
+   "label": {
+    "pt": "Vibração pelo áudio do DualSense",
+    "en": "DualSense audio haptics"
+   },
+   "desc": {
+    "pt": "O DualSense vibra seguindo o som do jogo (só com cabo USB).",
+    "en": "The DualSense vibrates following the game sound (USB cable only)."
+   }
+  },
+  "menu:haptics_gain": {
+   "label": {
+    "pt": "Força da vibração pelo áudio",
+    "en": "Audio haptics strength"
+   },
+   "desc": {
+    "pt": "Força da vibração pelo áudio do DualSense, em dB.",
+    "en": "Strength of the DualSense audio haptics, in dB."
+   }
+  },
+  "env:LARP_DS_TRIGGER_RUMBLE": {
+   "desc": {
+    "pt": "Estilo da vibração dos gatilhos: Rígida trava como uma parede.",
+    "en": "Trigger rumble style: Rigid locks like a wall."
+   }
+  },
+  "env:LARP_DS_TOUCHPAD": {
+   "desc": {
+    "pt": "Touchpad do controle PlayStation: mapa (mover e zoom com dois dedos) e deslizes como setas; Dividido faz a metade direita abrir o Menu.",
+    "en": "PlayStation controller touchpad: map (move and two finger zoom) and swipes as arrows; Split makes the right half open the Menu."
+   }
+  },
+  "env:LARP_DUALSENSE": {
+   "desc": {
+    "pt": "Lê controles PlayStation: nunca, ou sempre junto dos controles Xbox.",
+    "en": "Reads PlayStation controllers: never, or always along with Xbox controllers."
+   }
+  },
+  "menu:panel_shown": {
+   "desc": {
+    "pt": "Mostra o painel agora (não fica salvo; a abertura segue Painel de desempenho ao abrir).",
+    "en": "Shows the panel now (not saved; start follows Performance panel at start)."
+   }
+  },
+  "env:LARP_EXPERIMENTAL_VIRTUAL_HUD": {
+   "desc": {
+    "pt": "HUD virtual experimental (muda quando a posição ou o tamanho do radar estão escolhidos).",
+    "en": "Experimental virtual HUD (changes when the radar position or size is chosen)."
+   }
+  },
+  "env:LARP_AUDIO_LOCK": {
+   "desc": {
+    "pt": "Trava os sons na memória (até 1 GB) contra engasgos em sessões longas.",
+    "en": "Locks sounds in memory (up to 1 GB) against stutters in long sessions."
+   }
+  },
+  "env:LARP_DSP_REVERB": {
+   "label": {
+    "pt": "Eco do ambiente (reverb)",
+    "en": "Room echo (reverb)"
+   },
+   "desc": {
+    "pt": "Desligado tira o eco calculado pelo processador (muda o som; serve para comparar engasgos).",
+    "en": "Off removes the echo computed by the processor (changes the sound; useful to compare stutters)."
+   }
+  },
+  "env:LARP_XMA_PRIORITY": {
+   "label": {
+    "pt": "Prioridade do áudio",
+    "en": "Audio priority"
+   },
+   "desc": {
+    "pt": "Prioridade da parte do jogo que lê o áudio.",
+    "en": "Priority of the part of the game that reads audio."
+   }
+  },
+  "env:LARP_AUDIO_ASYNC": {
+   "label": {
+    "pt": "Áudio em paralelo",
+    "en": "Audio in parallel"
+   },
+   "desc": {
+    "pt": "Ligado por padrão: o áudio e os efeitos de som rodam em paralelo ao jogo, o que alivia o processador em cenas cheias. Desligado volta ao modo antigo.",
+    "en": "On by default: audio and sound effects run alongside the game, which eases the processor in busy scenes. Off goes back to the old mode."
+   }
+  },
+  "settings:reflex": {
+   "desc": {
+    "pt": "Reduz o atraso entre o clique e a tela. Boost também mantém a placa no clock máximo.",
+    "en": "Cuts the delay between click and screen. Boost also keeps the card at max clock."
+   }
+  },
+  "hotkey:F7": {
+   "desc": {
+    "pt": "Liga e desliga a primeira pessoa, com o menu aberto ou não.",
+    "en": "Toggles first person, with the menu open or not."
+   }
+  },
+  "hotkey:F8": {
+   "desc": {
+    "pt": "Troca o recentralizar da câmera do veículo.",
+    "en": "Cycles the vehicle camera recenter."
+   }
+  },
+  "hotkey:Alt+Enter": {
+   "desc": {
+    "pt": "Alterna entre janela e sem borda e guarda a escolha para a próxima abertura.",
+    "en": "Switches between window and borderless and keeps the choice for the next start."
+   }
   }
  },
  "by_re": [
@@ -607,6 +1071,16 @@
    "re": " *\\(Classic PC, docs/controls\\.example\\.ini\\)",
    "pt": " (perfil Classic PC)",
    "en": " (Classic PC profile)"
+  },
+  {
+   "re": "Atalho de teclado/mouse para a ação [a-z0-9_]+\\.",
+   "pt": "Tecla ou botão do mouse desta ação.",
+   "en": "Key or mouse button for this action."
+  },
+  {
+   "re": "Keyboard/mouse binding for the [a-z0-9_]+ action\\.",
+   "pt": "Tecla ou botão do mouse desta ação.",
+   "en": "Key or mouse button for this action."
   }
  ]
 }

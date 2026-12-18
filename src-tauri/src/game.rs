@@ -247,7 +247,7 @@ pub fn output_own(cmd: &mut std::process::Command, limit: Duration) -> std::io::
     };
     let drain = Duration::from_secs(2);
     let (stdout, stderr) = (o.recv_timeout(drain).unwrap_or_default(), e.recv_timeout(drain).unwrap_or_default());
-    let status = status.ok_or_else(|| std::io::Error::new(std::io::ErrorKind::TimedOut, "o larp.exe demorou demais e foi interrompido"))?;
+    let status = status.ok_or_else(|| std::io::Error::new(std::io::ErrorKind::TimedOut, "o jogo demorou demais e foi interrompido"))?;
     Ok(std::process::Output { status, stdout, stderr })
 }
 
@@ -257,13 +257,13 @@ fn game_pids(all: Vec<u32>, own: &[u32]) -> Vec<u32> {
 }
 
 /// Running: ours, the shaders' preparation ([`prepare_shaders`], the game started only to make
-/// them), or a larp.exe started some other way (not a command-line run of the launcher).
+/// them), or a shield.exe (larp.exe of an older install) started some other way (not a command-line run of the launcher).
 pub fn running() -> bool {
     if current().running || preparing() {
         return true;
     }
     let own = OWN_CLI.lock().unwrap_or_else(|p| p.into_inner());
-    !game_pids(sys::pids_of(larp::GAME_EXE), &own).is_empty()
+    !game_pids(sys::game_pids(), &own).is_empty()
 }
 
 /// What the screens show as "in game": [`running`], except while the automatic preparation runs
@@ -366,10 +366,26 @@ pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: 
         crate::kit::invalidate_status();
         let _ = app.emit("kit-output", GuardLine { action: "play", line });
     }
+    // The NVIDIA profile checked before the start (read in the background at the launcher's start,
+    // never here: the start does not wait): a line when the driver heap is under this card's
+    // recommendation, never a reason not to start.
+    if let Some(line) = crate::pcsetup::heap_before_play(larp, false) {
+        let _ = app.emit("kit-output", GuardLine { action: "play", line });
+    }
     // Saves backed up (at most 2 s, else after the game closes) and the memory advice: lines in
     // the log, never a reason not to start.
     for line in crate::saves::before_play(larp).into_iter().chain(crate::memcheck::on_play()) {
         let _ = app.emit("kit-output", GuardLine { action: "play", line });
+    }
+    // Once per PC, before the engine reads them: an old stream number in options.ini or in the F10
+    // menu's file goes back to the default on a card that needs no limit (options.rs
+    // migrate_stream_budget). One plain line when it does, never a reason not to start.
+    {
+        let _w = crate::prefs::write_lock();
+        let ctx = crate::options::Ctx::real(larp.clone());
+        if let Some(note) = crate::options::migrate_stream_budget(&ctx, hw.vram_mb.unwrap_or(0), hw.gpu_vendor, hw.gpu_integrated) {
+            let _ = app.emit("kit-output", GuardLine { action: "play", line: format!("Memória de streaming: {}", note.pt) });
+        }
     }
     // "Ray tracing" (rt.rs): the rows follow the choice and the upscaler's mode as settings.ini has it
     // now, F10 changes included; under the lock held above. A failure is a line, never a reason not to start.
@@ -502,12 +518,15 @@ pub fn preload_line(log: &str) -> (bool, Option<u64>) {
     (true, made)
 }
 
+/// What a preparation run that ended as it should (exit 0 and the build's last line) tells the player first.
+const PREP_READY: &str = "Shaders prontos. Aperte Jogar.";
+
 /// The launcher's last line about a finished preparation run.
 pub fn prep_result_text(done: bool, pipelines_done: bool, made: Option<u64>, code: Option<i32>, secs: u64) -> String {
     let code_text = code.map(crate::crash::exit_text);
     match (done, pipelines_done, made, code_text) {
-        (true, _, Some(n), _) => format!("Shaders preparados em {secs} s ({n} pipelines)."),
-        (true, _, None, _) => format!("Shaders preparados em {secs} s."),
+        (true, _, Some(n), _) => format!("{PREP_READY} Preparados em {secs} s ({n} pipelines)."),
+        (true, _, None, _) => format!("{PREP_READY} Preparados em {secs} s."),
         (false, true, Some(n), Some(c)) => format!("O jogo fez as {n} pipelines, mas fechou com erro (código {c}). Os shaders já estão prontos."),
         (false, true, None, Some(c)) => format!("O jogo fez as pipelines, mas fechou com erro (código {c}). Os shaders já estão prontos."),
         (false, _, _, Some(c)) => format!("A preparação não terminou: o jogo fechou antes do fim (código {c})."),
@@ -732,6 +751,16 @@ fn watch(app: AppHandle, larp: Larp, mut child: std::process::Child, mut st: Gam
     let shell = child.id();
     let mut tail = live.then(|| Tail::new(larp.play_log(), started));
     let mut last_poll = Instant::now();
+    // the session's mark: still there at the launcher's next start = this game was never seen to
+    // close (crash.rs, "a ultima sessao nao terminou bem"); its time is the last moment seen open
+    crate::crash::mark_running(started, &larp.root);
+    let mut last_mark = Instant::now();
+    let mut keep_mark = move || {
+        if last_mark.elapsed() >= Duration::from_secs(60) {
+            last_mark = Instant::now();
+            crate::crash::touch_mark();
+        }
+    };
     // a game alive without its window for a while: one quiet report (never killed here)
     let mut win = crate::crash::WindowWatch::new();
     let mut last_win = Instant::now();
@@ -767,9 +796,14 @@ fn watch(app: AppHandle, larp: Larp, mut child: std::process::Child, mut st: Gam
                 let more: Vec<u32> = procs.iter().filter(|p| ours.contains(&p.parent) && !ours.contains(&p.pid)).map(|p| p.pid).collect();
                 ours.extend(more);
             }
-            if let Some(p) = procs.into_iter().find(|p| p.pid != shell && ours.contains(&p.parent) && p.exe.eq_ignore_ascii_case(larp::GAME_EXE)) {
+            if let Some(p) = procs.into_iter().find(|p| p.pid != shell && ours.contains(&p.parent) && larp::is_game_exe(&p.exe)) {
                 st.pid = Some(p.pid);
                 set(&app, Some(st.clone()));
+                // "Prioridade do jogo acima do normal" (About, off by default): once, as soon as it is seen
+                if crate::prefs::load().game_priority {
+                    let line = if sys::set_above_normal(p.pid) { "Prioridade do jogo: acima do normal." } else { "Prioridade do jogo: o Windows não deixou mudar (segue normal)." };
+                    let _ = app.emit("kit-output", GuardLine { action: "play", line: line.to_string() });
+                }
             }
         }
         if let Some(t) = tail.as_mut() {
@@ -780,19 +814,22 @@ fn watch(app: AppHandle, larp: Larp, mut child: std::process::Child, mut st: Gam
                 }
             }
         }
+        keep_mark();
         std::thread::sleep(Duration::from_millis(500));
     };
     // The script waits for the game; if it went first, wait for the game too.
     if let Some(pid) = st.pid {
         while sys::pid_alive(pid) {
             window_check(Some(pid));
+            keep_mark();
             std::thread::sleep(Duration::from_millis(500));
         }
     }
     let ended = Utc::now();
-    // The shell is gone and no larp.exe of ours was ever seen (nor one running now): the start
+    crate::crash::clear_mark();
+    // The shell is gone and no game process of ours was ever seen (nor one running now): the start
     // failed. Give the reader threads a moment for the last lines, then say why.
-    let error = if st.pid.is_none() && sys::pids_of(larp::GAME_EXE).is_empty() {
+    let error = if st.pid.is_none() && sys::game_pids().is_empty() {
         std::thread::sleep(Duration::from_millis(300));
         let got: Vec<String> = lines.lock().map(|q| q.iter().cloned().collect()).unwrap_or_default();
         let msg = start_failure(code, &got);
@@ -852,6 +889,14 @@ fn watch(app: AppHandle, larp: Larp, mut child: std::process::Child, mut st: Gam
     if let Some(line) = crate::saves::after_exit(&larp) {
         let _ = app.emit("kit-output", GuardLine { action: "play", line });
     }
+    // the NVIDIA driver's shader cache: the files this game wrote recorded as its own, and those
+    // past this PC's cap set aside (drivercache.rs), game closed
+    let a = app.clone();
+    std::thread::spawn(move || {
+        for line in crate::drivercache::tidy_after_game(started).lines() {
+            let _ = a.emit("kit-output", GuardLine { action: "play", line });
+        }
+    });
 }
 
 /// Reads only the bytes added to play.log since the last poll; starts over
@@ -1007,7 +1052,11 @@ mod tests {
         assert_eq!(preload_line("INFO pipelines: every queued one is made"), (false, None));
         assert_eq!(prep_result_text(false, false, None, Some(1), 40), "A preparação não terminou: o jogo fechou antes do fim (código 1).");
         assert_eq!(prep_result_text(false, false, None, None, 40), "A preparação não terminou: o jogo fechou antes do fim.");
-        assert_eq!(prep_result_text(true, true, Some(3), Some(0), 9), "Shaders preparados em 9 s (3 pipelines).");
+        assert_eq!(prep_result_text(true, true, Some(3), Some(0), 9), "Shaders prontos. Aperte Jogar. Preparados em 9 s (3 pipelines).");
+        assert_eq!(prep_result_text(true, true, None, Some(0), 9), "Shaders prontos. Aperte Jogar. Preparados em 9 s.");
+        // the real end of a preparation run: exit 0 and the build's last line
+        let (done, made) = preload_outcome(Some(0), "INFO pipelines: preload done, leaving made=74632 blobs_not_written=0");
+        assert!(prep_result_text(done, true, made, Some(0), 94).starts_with(PREP_READY));
         // the engine's own failure line is no "preload done"
         assert!(!preload_line("ERROR pipelines: the preload's blobs or lists are not all saved, leaving with an error code=2").0);
     }

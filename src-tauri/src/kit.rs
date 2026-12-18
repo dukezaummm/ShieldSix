@@ -758,7 +758,8 @@ pub fn native_offer(larp: &Larp) -> NativeOffer {
     let mut o = native_offer_of(&manifests, &sha, line.as_deref(), &missing, opted_out);
     if let Some(f) = o.folder.as_deref() {
         let dir = larp.kit().join("Fonte").join(f);
-        o.bytes = std::fs::metadata(dir.join("larp.exe")).ok().map(|m| m.len());
+        // the kit's copy: shield.exe from 0.6.2 on, larp.exe in the folders made before
+        o.bytes = std::fs::metadata(larp::exe_in(&dir)).ok().map(|m| m.len());
         o.source = dir.join("changes.diff").is_file();
         // the exe the manifest names must be there: else nothing to install
         o.ok = o.ok && o.bytes.is_some();
@@ -923,12 +924,35 @@ pub fn recorded_profile(larp: &Larp) -> Option<String> {
 }
 
 /// The Xbox the game starts as, by the kit's own record (Backups\state.json `choices.console.value`,
-/// `duke.ps1 option -Key console`), read without PowerShell. Series S unless Series X was chosen
-/// there: no kit, no record or anything else keeps the start as it always was.
+/// `duke.ps1 option -Key console`), read without PowerShell. With no valid choice there, the console
+/// this PC carries ([`default_series_x`]): Series X on a card of 15000 MB or more, else Series S.
 pub fn chosen_series_x(larp: &Larp) -> bool {
-    let Ok(t) = std::fs::read_to_string(larp.kit().join("Backups").join("state.json")) else { return false };
-    let Ok(v) = serde_json::from_str::<Value>(t.trim_start_matches('\u{feff}')) else { return false };
-    v.pointer("/choices/console/value").and_then(Value::as_str) == Some("series-x")
+    let hw = crate::sys::hardware();
+    chosen_series_x_in(larp, default_series_x(hw.vram_mb.unwrap_or(0), hw.gpu_integrated, hw.ram_gb))
+}
+
+/// [`chosen_series_x`] with the default for no choice given (tests).
+fn chosen_series_x_in(larp: &Larp, default_x: bool) -> bool {
+    let Ok(t) = std::fs::read_to_string(larp.kit().join("Backups").join("state.json")) else { return default_x };
+    let Ok(v) = serde_json::from_str::<Value>(t.trim_start_matches('\u{feff}')) else { return default_x };
+    match v.pointer("/choices/console/value").and_then(Value::as_str) {
+        Some("series-x") => true,
+        Some("series-s") => false,
+        _ => default_x,
+    }
+}
+
+/// Card memory from which a start with no console chosen is a Series X: the kit's `recommended` fit
+/// (duke.ps1 Get-SeriesXFit) and the engine's own advice (lane-V recommend.rs asks Series S only up to
+/// its 12 GB tier).
+pub const SERIES_X_FROM_MB: u64 = 15000;
+/// RAM (GB) a Series X start needs beside that card (mysetup.rs and duke.ps1 Get-DefaultConsole: 15).
+pub const SERIES_X_MIN_RAM_GB: f64 = 15.0;
+
+/// Whether a PC with no console chosen starts as a Series X (pure): a card of [`SERIES_X_FROM_MB`] or
+/// more that is not integrated, with [`SERIES_X_MIN_RAM_GB`] of RAM (0: not read, the card decides).
+pub fn default_series_x(vram_mb: u64, integrated: bool, ram_gb: f64) -> bool {
+    !integrated && vram_mb >= SERIES_X_FROM_MB && (ram_gb <= 0.0 || ram_gb >= SERIES_X_MIN_RAM_GB)
 }
 
 // ------------------------------------------------------------------ the kit's record on a ShieldSix root
@@ -1919,12 +1943,13 @@ pub fn set_heap(larp: &Larp, mb: u32, emit: &(dyn Fn(String) + Sync)) -> ActionR
         emit(l);
     };
     let value = if mb == 2048 { "2048" } else { "1024" };
-    say(format!("Pedindo administrador para: larp.exe nv-profile --mb {value}"));
-    // a larp.exe of our own, not the game: kept out of game::running while it runs
+    let exe_name = larp.exe_name();
+    say(format!("Pedindo administrador para: {exe_name} nv-profile --mb {value}"));
+    // a shield.exe of our own, not the game: kept out of game::running while it runs
     let r = sys::run_elevated_with(&larp.exe(), &["nv-profile", "--mb", value], &larp.bin(), crate::game::own_pid);
     let (ok, code) = match r {
         sys::Elevated::Exited(c) => {
-            say(format!("larp.exe nv-profile terminou com codigo {c}"));
+            say(format!("{exe_name} nv-profile terminou com codigo {c}"));
             (c == 0, Some(c as i32))
         }
         sys::Elevated::Cancelled => {
@@ -1947,6 +1972,8 @@ pub fn set_heap(larp: &Larp, mb: u32, emit: &(dyn Fn(String) + Sync)) -> ActionR
         }
         say(format!("Pronto: heap de shader em {value} MiB. Vale na proxima vez que o jogo abrir."));
     }
+    // the check before Jogar reads the profile again
+    crate::pcsetup::forget_heap();
     invalidate_status();
     ActionResult::done(ok, code, output)
 }
@@ -2699,18 +2726,28 @@ mod tests {
         let backups = l.kit().join("Backups");
         std::fs::create_dir_all(&backups).unwrap();
         let state = backups.join("state.json");
-        assert!(!chosen_series_x(&l), "no record");
-        for (text, want) in [
-            ("\u{feff}{\"choices\":{\"console\":{\"value\":\"series-x\",\"file\":null}}}", true),
-            (r#"{"choices":{"console":{"value":"series-s"}}}"#, false),
-            (r#"{"choices":{"stream_budget":{"value":"2500"}}}"#, false),
-            (r#"{"choices":{"console":{"value":"SERIES-X"}}}"#, false),
-            (r#"{"choices":{"console":"series-x"}}"#, false),
-            ("not json", false),
+        assert!(!chosen_series_x_in(&l, false), "no record, a small card");
+        assert!(chosen_series_x_in(&l, true), "no record, a card that carries Series X");
+        // (text, with a small card, with a 16 GB card): a choice wins, anything else is the card's default
+        for (text, small, big) in [
+            ("\u{feff}{\"choices\":{\"console\":{\"value\":\"series-x\",\"file\":null}}}", true, true),
+            (r#"{"choices":{"console":{"value":"series-s"}}}"#, false, false),
+            (r#"{"choices":{"stream_budget":{"value":"2500"}}}"#, false, true),
+            (r#"{"choices":{"console":{"value":"SERIES-X"}}}"#, false, true),
+            (r#"{"choices":{"console":"series-x"}}"#, false, true),
+            ("not json", false, true),
         ] {
             std::fs::write(&state, text).unwrap();
-            assert_eq!(chosen_series_x(&l), want, "{text}");
+            assert_eq!(chosen_series_x_in(&l, false), small, "{text}");
+            assert_eq!(chosen_series_x_in(&l, true), big, "{text}");
         }
+        // the default by the PC: 15000 MB of card or more, not integrated, 15 GB of RAM (0: not read)
+        assert!(default_series_x(16376, false, 32.0));
+        assert!(default_series_x(15000, false, 0.0));
+        assert!(!default_series_x(14999, false, 32.0), "12 GB cards stay Series S");
+        assert!(!default_series_x(12288, false, 64.0));
+        assert!(!default_series_x(16376, true, 32.0), "integrated");
+        assert!(!default_series_x(16376, false, 8.0), "too little RAM");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

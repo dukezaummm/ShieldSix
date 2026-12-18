@@ -8,7 +8,39 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 /// Image name of the game's process.
-pub const GAME_EXE: &str = "larp.exe";
+pub const GAME_EXE: &str = "shield.exe";
+/// The same program's name up to 0.6.1: an install not yet synced (or a LarpCity folder) has it.
+pub const LEGACY_GAME_EXE: &str = "larp.exe";
+/// Every name the game's process can have, the current one first.
+pub const GAME_EXES: [&str; 2] = [GAME_EXE, LEGACY_GAME_EXE];
+
+/// The image name is the game's (shield.exe, or larp.exe of an older install), any case.
+pub fn is_game_exe(name: &str) -> bool {
+    GAME_EXES.iter().any(|n| name.eq_ignore_ascii_case(n))
+}
+
+/// MFG Unlocker's log of a run: the unlocker names it after the exe that loads it
+/// (RTXMFG-shield-<hash>.log, RTXMFG-larp-<hash>.log of an older install), never the ".previous" one.
+pub fn is_unlocker_log(name: &str) -> bool {
+    let low = name.to_ascii_lowercase();
+    GAME_EXES.iter().any(|exe| {
+        let stem = exe.strip_suffix(".exe").unwrap_or(exe);
+        low.starts_with(&format!("rtxmfg-{stem}-"))
+    }) && low.ends_with(".log")
+        && !low.contains(".previous")
+}
+
+/// The game in `bin`: bin\shield.exe, or bin\larp.exe when only that one is there (an older
+/// install, or a LarpCity folder, whose own launch.ps1 runs larp.exe).
+pub fn exe_in(bin: &Path) -> PathBuf {
+    let current = bin.join(GAME_EXE);
+    let legacy = bin.join(LEGACY_GAME_EXE);
+    if !current.is_file() && legacy.is_file() {
+        legacy
+    } else {
+        current
+    }
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Larp {
@@ -23,7 +55,11 @@ impl Larp {
         self.root.join("bin")
     }
     pub fn exe(&self) -> PathBuf {
-        self.bin().join(GAME_EXE)
+        exe_in(&self.bin())
+    }
+    /// The file name of [`Larp::exe`] (shield.exe, or larp.exe in an older folder).
+    pub fn exe_name(&self) -> String {
+        self.exe().file_name().map_or_else(|| GAME_EXE.to_owned(), |n| n.to_string_lossy().into_owned())
     }
     pub fn launch_ps1(&self) -> PathBuf {
         self.bin().join("launch.ps1")
@@ -65,7 +101,7 @@ impl Larp {
         if let Ok(rd) = std::fs::read_dir(self.bin()) {
             for e in rd.flatten() {
                 let n = e.file_name().to_string_lossy().to_string();
-                if n.starts_with("RTXMFG-larp-") && n.ends_with(".log") && !n.contains(".previous") {
+                if is_unlocker_log(&n) {
                     out.push(e.path());
                 }
             }
@@ -74,9 +110,10 @@ impl Larp {
     }
 }
 
-/// A LarpCity folder has bin\larp.exe and bin\launch.ps1.
+/// A game folder has bin\shield.exe (bin\larp.exe up to 0.6.1 and in LarpCity's) and bin\launch.ps1.
 pub fn is_larp_dir(p: &Path) -> bool {
-    p.join("bin").join(GAME_EXE).is_file() && p.join("bin").join("launch.ps1").is_file()
+    let bin = p.join("bin");
+    GAME_EXES.iter().any(|n| bin.join(n).is_file()) && bin.join("launch.ps1").is_file()
 }
 
 /// Tests only: a real LARP folder to read from, when this machine has one: `SHIELDSIX_TEST_LARP`
@@ -497,6 +534,16 @@ pub fn ps_command(larp: &Larp, args: &[String]) -> Command {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn the_unlocker_log_is_found_under_either_exe_name() {
+        use super::is_unlocker_log;
+        assert!(is_unlocker_log("RTXMFG-shield-8DAD8802A7373104.log"));
+        assert!(is_unlocker_log("RTXMFG-larp-8DAD8802A7373104.log"));
+        assert!(!is_unlocker_log("RTXMFG-shield-8DAD8802A7373104.previous.log"));
+        assert!(!is_unlocker_log("RTXMFG-vodka-8DAD8802A7373104.log"));
+        assert!(!is_unlocker_log("RTXMFG-Universal.status.json"));
+    }
+
+    #[test]
     fn a_build_for_instructions_the_processor_lacks_is_not_offered() {
         use super::*;
         let req = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
@@ -622,6 +669,26 @@ mod tests {
     }
 
     #[test]
+    fn shield_exe_first_and_an_older_larp_exe_still_counts() {
+        let d = std::env::temp_dir().join(format!("shieldsix-exe-name-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("bin")).unwrap();
+        std::fs::write(d.join("bin").join("launch.ps1"), b"x").unwrap();
+        let l = Larp::new(&d);
+        assert!(!is_larp_dir(&d));
+        assert_eq!(l.exe(), d.join("bin").join("shield.exe"), "nothing there: the current name");
+        std::fs::write(d.join("bin").join(LEGACY_GAME_EXE), b"old").unwrap();
+        assert!(is_larp_dir(&d), "an install of 0.6.1 or before");
+        assert_eq!(l.exe(), d.join("bin").join("larp.exe"));
+        assert_eq!(l.exe_name(), "larp.exe");
+        std::fs::write(d.join("bin").join(GAME_EXE), b"new").unwrap();
+        assert!(is_larp_dir(&d));
+        assert_eq!(l.exe(), d.join("bin").join("shield.exe"), "both: shield.exe wins");
+        assert_eq!(l.exe_name(), "shield.exe");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
     fn real_install_is_recognised_when_present() {
         if let Some(d) = default_dir() {
             let l = Larp::new(d);
@@ -632,17 +699,19 @@ mod tests {
     }
 }
 
-/// A copy of bin\larp.exe in the launcher's own folder (`%LOCALAPPDATA%\ShieldSix\probe\<sha16>`), for its
+/// A copy of the game's exe (bin\shield.exe) in the launcher's own folder (`%LOCALAPPDATA%\ShieldSix\probe\<sha16>`), for its
 /// short command-line runs (`nv-profile`). Run from bin, Windows would load the proxies beside it
 /// (OptiScaler's dxgi.dll, a winmm.dll), which write their own logs over the game's session and, with
 /// the game open, start a second copy of themselves. The driver profile is keyed by the file name
 /// (`nvprofile::own_name`), so the copy reads and writes the same profile. None: no exe, or the copy
-/// could not be made (the caller then runs bin\larp.exe as before).
+/// could not be made (the caller then runs the exe in bin as before).
 pub fn probe_exe(l: &Larp) -> Option<PathBuf> {
     let exe = l.exe();
     let sha = crate::build_id::sha_cached(&exe).ok()?;
     let dir = crate::prefs::data_dir().join("probe").join(sha.get(..16)?.to_ascii_uppercase());
-    let copy = dir.join("larp.exe");
+    // the same file name as the game's: the driver profile is keyed by it
+    let name = exe.file_name()?.to_owned();
+    let copy = dir.join(&name);
     let same = std::fs::metadata(&copy).ok().zip(std::fs::metadata(&exe).ok()).is_some_and(|(a, b)| a.len() == b.len());
     if !same {
         // only one probe copy at a time: older ones are removed
@@ -656,7 +725,9 @@ pub fn probe_exe(l: &Larp) -> Option<PathBuf> {
             }
         }
         std::fs::create_dir_all(&dir).ok()?;
-        let tmp = dir.join("larp.exe.part");
+        let mut part = name.clone();
+        part.push(".part");
+        let tmp = dir.join(part);
         std::fs::copy(&exe, &tmp).ok()?;
         std::fs::rename(&tmp, &copy).ok()?;
     }

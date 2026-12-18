@@ -35,10 +35,19 @@ const READ_LAST: usize = 12;
 /// History entries kept.
 const KEEP_HISTORY: usize = 60;
 
-/// Video memory short: the card's own use at this share of its budget (or more)...
-pub const VRAM_SHORT_PCT: f64 = 0.93;
-/// ...or the PC's memory shared with the card grew this much during the game (spill).
+/// Video memory short: the card's own use at this share of its budget (or more). The engine works near
+/// its target on purpose (lane-V cardmem.rs: the budget less 1/32, about 97%), so a healthy game at
+/// 93% or 95% is no problem...
+pub const VRAM_SHORT_PCT: f64 = 0.97;
+/// ...or the PC's memory shared with the card grew this much during the game (spill), counted only
+/// with the card's own use at the engine's target ([`VRAM_TARGET_PCT`]) or above: under 80% of the
+/// budget the engine puts copies in the PC's memory on purpose (cardmem.rs), and that is no shortage.
 pub const SPILL_MB: f64 = 1536.0;
+/// The engine's target for the card's own use: the budget less 1/32 (lane-V cardmem.rs).
+pub const VRAM_TARGET_PCT: f64 = 31.0 / 32.0;
+/// The card's own use above its budget: the only evidence for the reserve (card_budget), the last
+/// resort of a video memory problem.
+pub const VRAM_OVER_PCT: f64 = 1.0;
 /// The PC's memory short: the system commit at this share of its limit (the commit counts every
 /// program of the PC, so the line is high: near it Windows starts refusing memory).
 pub const RAM_SHORT_PCT: f64 = 0.92;
@@ -79,9 +88,15 @@ pub fn knob_where(knob: &str) -> Option<Where> {
     })
 }
 
-/// The stream budgets of the kit's list below the title's own (kit::STREAM_BUDGETS); 2500 is the
-/// floor (2000 or less starves the title's pool).
-const STREAM_STEPS: &[u32] = &[5000, 4000, 3000, 2500];
+/// From this much of the card's own memory the stream budget is never a step: the engine cuts nothing
+/// there by itself (lane-V pager.rs), and a number would only lower the texture and geometry
+/// categories (a blurred picture on a card that has room). The engine's 12 GB tier starts here.
+pub const STREAM_OFF_FROM_MB: u32 = 9000;
+/// The stream steps as shares of what the engine takes by itself ([`stream_effective`]): always under
+/// it (a number above it would raise the cut, the number taking the automatic's place).
+const STREAM_SHARES: &[f64] = &[0.85, 0.70];
+/// Stream steps are rounded down to this many MB.
+const STREAM_ROUND_MB: u32 = 50;
 /// menu_style.ini card_budget values of the catalog's list; 6144 is the floor.
 const RESERVE_STEPS: &[u32] = &[12288, 10240, 8192, 6144];
 /// At least this much of the card left to Windows and the other programs by the first step.
@@ -89,9 +104,9 @@ const RESERVE_ROOM_MB: u32 = 700;
 /// The engine's line for a small card (cardmem.rs `SHARE_UNDER`): a launch budget under it makes a
 /// larger card behave as one of 8 GB (texture heaps of 32 MB, small copies packed, the pool shared).
 pub const SMALL_BUDGET_MB: u32 = 10240;
-/// The most own memory of a small card for the engine (cardmem.rs `SMALL_CARD_MOST`: 10 GiB + 512 MiB;
-/// a 10 GB card says 10,240 MB). A card above it never gets a reserve step under [`SMALL_BUDGET_MB`].
-pub const SMALL_CARD_MOST_MB: u32 = 10752;
+/// The most own memory of a small card for the engine (lane-V heaps.rs `SMALL_CARD`: 10 GiB; a 10 GB
+/// card says 10,240 MB). A card above it never gets a reserve step under [`SMALL_BUDGET_MB`].
+pub const SMALL_CARD_MOST_MB: u32 = 10240;
 /// Cards whose own memory is under this get the sized texture heaps by default (cardmem.rs
 /// `VRAM_PACK_UNDER`, 13 GiB: a 12 GB card counts, a 16 GB one does not).
 pub const VRAM_PACK_UNDER_MB: u32 = 13312;
@@ -135,24 +150,39 @@ pub fn texheap_step_ok(card_mb: Option<u32>, sized_player: Option<&str>) -> bool
     card_mb.is_some_and(|c| c >= TEXHEAP_MIN_CARD_MB) && !texheap_sized_on(sized_player, card_mb)
 }
 
-/// The stream budget LARP uses with no line: the title's own as the console (3977 Series S, 6236
-/// Series X), a third of the card under 10 GiB when that is lower.
-pub fn stream_effective(series_s: bool, card_mb: Option<u32>) -> u32 {
+/// The stream budget the engine uses with no line: the title's own as the console (3977 Series S, 6236
+/// Series X); under 10 GiB of card a third of the smaller of the card and the process budget (lane-V
+/// pager.rs), when that is lower.
+pub fn stream_effective(series_s: bool, card_mb: Option<u32>, budget_mb: Option<u32>) -> u32 {
     let own = if series_s { 3977 } else { 6236 };
     match card_mb {
-        Some(v) if v > 0 && v < 10240 => own.min(v / 3),
+        Some(v) if v > 0 && v < 10240 => {
+            let base = budget_mb.filter(|b| *b > 0).map_or(v, |b| b.min(v));
+            own.min(base / 3)
+        }
         _ => own,
     }
+}
+
+/// The stream steps for a card: none from [`STREAM_OFF_FROM_MB`] up or with the card unknown (never
+/// lowered on no facts); under it, [`STREAM_SHARES`] of what the engine takes by itself, each under it.
+fn stream_steps(series_s: bool, card_mb: Option<u32>, budget_mb: Option<u32>) -> Vec<u32> {
+    let Some(card) = card_mb.filter(|c| *c > 0 && *c < STREAM_OFF_FROM_MB) else { return Vec::new() };
+    let eff = stream_effective(series_s, Some(card), budget_mb);
+    let mut out: Vec<u32> = STREAM_SHARES
+        .iter()
+        .map(|f| ((eff as f64 * f) as u32) / STREAM_ROUND_MB * STREAM_ROUND_MB)
+        .filter(|&s| s > 0 && s < eff)
+        .collect();
+    out.dedup();
+    out
 }
 
 /// The values of a knob, in the order the steps take them (at most two steps a knob).
 pub fn ladder(knob: &str, k: &Knobs) -> Vec<String> {
     let nums = |v: Vec<u32>| v.into_iter().take(2).map(|n| n.to_string()).collect::<Vec<_>>();
     match knob {
-        STREAM => {
-            let eff = stream_effective(k.series_s, k.card_mb);
-            nums(STREAM_STEPS.iter().copied().filter(|&s| s + 200 < eff).collect())
-        }
+        STREAM => nums(stream_steps(k.series_s, k.card_mb, k.budget_mb)),
         RESERVE => match k.budget_mb {
             Some(b) if b > 0 => {
                 let small_ok = reserve_may_go_small(k.card_mb, k.budget_mb);
@@ -243,6 +273,8 @@ pub struct Seen {
     pub budget_mb: Option<u32>,
     pub obs: Obs,
     pub skip: Option<Skip>,
+    /// How busy the card was in the world, the median of the windows in % (None: the log did not say).
+    pub busy_pct: Option<f64>,
 }
 
 /// What play.log says beyond summary.json: memory counts, errors, the card.
@@ -363,7 +395,7 @@ pub fn seen_of(id: &str, m: &SessionSummary, facts: &LogFacts) -> Seen {
     } else {
         None
     };
-    Seen { id: id.to_string(), started_at: m.started_at.clone(), build, settings, world_s, card_mb: facts.card_mb, budget_mb: budget, obs, skip }
+    Seen { id: id.to_string(), started_at: m.started_at.clone(), build, settings, world_s, card_mb: facts.card_mb, budget_mb: budget, obs, skip, busy_pct: None }
 }
 
 /// Marks the first sessions of each build (in time order) as [`Skip::FirstOfBuild`]: the game made
@@ -430,12 +462,100 @@ fn seen_in(root: &Path, id: &str) -> Seen {
         Ok(s) => {
             let text = std::fs::read(&log).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
             let mut seen = seen_of(id, &s.summary, &log_facts(&text));
+            seen.busy_pct = busy_median(&s.samples);
             if seen.started_at.is_empty() {
                 seen.started_at = folder_started(id);
             }
             seen
         }
         Err(_) => Seen { id: id.to_string(), started_at: folder_started(id), skip: Some(Skip::Corrupt), ..Default::default() },
+    }
+}
+
+/// The median of the windows' "the card about N% busy" (0: the line did not say it).
+fn busy_median(samples: &[crate::perf::Sample]) -> Option<f64> {
+    let mut v: Vec<f64> = samples.iter().map(|s| s.busy_pct).filter(|b| *b > 0.0).collect();
+    if v.is_empty() {
+        return None;
+    }
+    v.sort_by(f64::total_cmp);
+    Some(v[v.len() / 2])
+}
+
+// ------------------------------------------------------------------ the profile to suggest
+
+/// The card at this share busy (median of a game) or more: the graphics card is what holds the frames.
+pub const SUGGEST_BUSY_PCT: f64 = 95.0;
+/// Under this average FPS, with the card that busy: "Console equilibrado".
+pub const SUGGEST_CONSOLE_FPS: f64 = 60.0;
+/// Under this average FPS, with the card that busy: "Máximo FPS".
+pub const SUGGEST_MAX_FPS: f64 = 40.0;
+/// Cards with this much own memory or less (6 GB cards read about 6,144 MB): "Máximo FPS" at first.
+pub const SUGGEST_TINY_CARD_MB: u32 = 6656;
+/// Cards with this much own memory or less (8 GB cards read about 8,192 MB): "Console equilibrado" at first.
+pub const SUGGEST_SMALL_CARD_MB: u32 = 8704;
+
+/// A quality profile the screen offers (the player applies it, never this module): `console` or `maxfps`
+/// (src/lib/qualityPlan.ts PERF), and why in plain words.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Suggest {
+    pub profile: String,
+    pub why: Txt,
+}
+
+/// The profile to offer: from the last two valid games when there are two, the card at
+/// [`SUGGEST_BUSY_PCT`] or more in both (the CPU holding the frames: none, the profiles lower the
+/// card's work); with fewer games (first use), by the card's own memory alone. Nothing is applied.
+pub fn suggest_profile(card_mb: Option<u32>, seen: &[Seen]) -> Option<Suggest> {
+    let valid: Vec<&Seen> = seen.iter().filter(|s| s.skip.is_none()).collect();
+    let card = valid.iter().rev().find_map(|s| s.card_mb).or(card_mb).filter(|&c| c > 0);
+    if valid.len() >= 2 {
+        let last = &valid[valid.len() - 2..];
+        if !last.iter().all(|s| s.busy_pct.is_some_and(|b| b >= SUGGEST_BUSY_PCT)) {
+            return None;
+        }
+        let fps = last.iter().map(|s| s.obs.fps_avg).fold(0.0, f64::max);
+        let pick = if fps < SUGGEST_MAX_FPS || (fps < SUGGEST_CONSOLE_FPS && card.is_some_and(|c| c <= SUGGEST_TINY_CARD_MB)) {
+            "maxfps"
+        } else if fps < SUGGEST_CONSOLE_FPS {
+            "console"
+        } else {
+            return None;
+        };
+        let n = fps.round() as u32;
+        let why = if pick == "maxfps" {
+            t(
+                &format!("A placa de vídeo ficou no limite nas duas últimas partidas (até {n} FPS). O perfil Máximo FPS baixa sombras, grama, água e cabelo para ganhar quadros."),
+                &format!("The graphics card was at its limit in the last two games (up to {n} FPS). The Maximum FPS profile lowers shadows, grass, water and hair to gain frames."),
+            )
+        } else {
+            t(
+                &format!("A placa de vídeo ficou no limite nas duas últimas partidas (até {n} FPS). O perfil Console equilibrado baixa o que mais pesa e mantém a iluminação."),
+                &format!("The graphics card was at its limit in the last two games (up to {n} FPS). The Balanced console profile lowers what weighs most and keeps the lighting."),
+            )
+        };
+        return Some(Suggest { profile: pick.into(), why });
+    }
+    let c = card?;
+    let gb = ((c as f64) / 1024.0).round() as u32;
+    if c <= SUGGEST_TINY_CARD_MB {
+        Some(Suggest {
+            profile: "maxfps".into(),
+            why: t(
+                &format!("Esta placa tem {gb} GB de memória de vídeo. O perfil Máximo FPS deixa o jogo mais leve para ela."),
+                &format!("This card has {gb} GB of video memory. The Maximum FPS profile makes the game lighter for it."),
+            ),
+        })
+    } else if c <= SUGGEST_SMALL_CARD_MB {
+        Some(Suggest {
+            profile: "console".into(),
+            why: t(
+                &format!("Esta placa tem {gb} GB de memória de vídeo. O perfil Console equilibrado alivia a placa e mantém a iluminação."),
+                &format!("This card has {gb} GB of video memory. The Balanced console profile eases the card and keeps the lighting."),
+            ),
+        })
+    } else {
+        None
     }
 }
 
@@ -450,7 +570,7 @@ pub enum Problem {
 }
 
 pub fn problem_of(o: &Obs) -> Option<Problem> {
-    let vram = o.vram_pct.is_some_and(|p| p >= VRAM_SHORT_PCT) || o.spill_mb.is_some_and(|s| s >= SPILL_MB);
+    let vram = o.vram_pct.is_some_and(|p| p >= VRAM_SHORT_PCT) || (o.spill_mb.is_some_and(|s| s >= SPILL_MB) && o.vram_pct.is_some_and(|p| p >= VRAM_TARGET_PCT));
     if vram {
         return Some(Problem::Vram);
     }
@@ -463,13 +583,21 @@ pub fn problem_of(o: &Obs) -> Option<Problem> {
     None
 }
 
-/// The knobs that answer each problem, in the order they are tried.
+/// The knobs that answer each problem, in the order they are tried. The reserve is the last resort of
+/// a video memory problem: only after the stream (none on a big card) and only with the card's own use
+/// over its budget in both games ([`over_budget`]). The heap knobs are start variables stage V does not
+/// read (the catalog's notBuilds): on it they are never usable, so a stutter moves nothing there.
 fn remedies(p: Problem) -> &'static [&'static str] {
     match p {
         Problem::Vram => &[STREAM, RESERVE],
         Problem::Ram => &[ALLOCATOR],
         Problem::Stutter => &[HEAP, TEXHEAP],
     }
+}
+
+/// The card's own use over its budget (the engine's `over_budget`), the reserve's evidence.
+fn over_budget(o: &Obs) -> bool {
+    o.vram_pct.is_some_and(|p| p > VRAM_OVER_PCT)
 }
 
 /// The next game ran worse than the two before the change.
@@ -727,6 +855,9 @@ pub fn decide(st: &mut State, seen: &[Seen], k: &Knobs, now: &str) -> Option<Ste
         if !knobs.free(knob) {
             continue;
         }
+        if *knob == RESERVE && !(over_budget(&a.obs) && over_budget(&b.obs)) {
+            continue;
+        }
         let lad = ladder(knob, &knobs);
         let now_v = st.values.get(*knob).cloned();
         let bad = st.bad.get(*knob).cloned().unwrap_or_default();
@@ -896,6 +1027,25 @@ fn reserve_back_up(st: &mut State, k: &Knobs, now: &str) -> Option<Step> {
     Some(Step { knob: RESERVE.to_string(), from: Some(v), to })
 }
 
+/// The stream knob let go after the one-time clean-up of old stream numbers put the line back to the
+/// default (options.rs `migrate_stream_budget`): no value of ours on it, no step waiting on it.
+pub(crate) fn forget_stream(ctx: &Ctx) {
+    let _g = lock();
+    let path = path_of(ctx);
+    if !path.is_file() {
+        return;
+    }
+    let mut st = load(&path);
+    let had = st.values.remove(STREAM).is_some() | st.written.remove(STREAM).is_some();
+    let waiting = st.pending.as_ref().is_some_and(|p| p.knob == STREAM);
+    if waiting {
+        st.pending = None;
+    }
+    if had || waiting {
+        let _ = save(&path, &st);
+    }
+}
+
 /// After a game closed: reads the sessions and decides (one step at most). Never while the game runs.
 pub fn after_session(ctx: &Ctx, sessions_root: &Path) -> Option<Entry> {
     let _g = lock();
@@ -974,6 +1124,8 @@ pub struct Status {
     /// Valid games since the last change (the rules need 2 comparable ones).
     pub counted: usize,
     pub history: Vec<Entry>,
+    /// A quality profile to offer ([`suggest_profile`]); shown even with the adjustment off, never applied here.
+    pub suggest: Option<Suggest>,
 }
 
 /// The valid games since `since` that pair with the newest one (same build and settings), up to 2:
@@ -985,6 +1137,10 @@ fn counted_of(seen: &[Seen], since: &str) -> usize {
 }
 
 pub fn status_of(st: &State, seen: &[Seen]) -> Status {
+    status_with(st, seen, None)
+}
+
+fn status_with(st: &State, seen: &[Seen], card_mb: Option<u32>) -> Status {
     Status {
         enabled: st.enabled,
         last: st.history.last().cloned(),
@@ -992,6 +1148,7 @@ pub fn status_of(st: &State, seen: &[Seen]) -> Status {
         pending: st.pending.is_some(),
         counted: counted_of(seen, &st.since),
         history: st.history.iter().rev().take(10).cloned().collect(),
+        suggest: suggest_profile(card_mb, seen),
     }
 }
 
@@ -1001,7 +1158,9 @@ pub fn status(ctx: &Ctx, sessions_root: &Path) -> Status {
     // what is really passed on the next start: a knob the player took since is not shown as ours
     let k = knobs_of(ctx, &st, &seen);
     release_taken(&mut st, &k);
-    status_of(&st, &seen)
+    // the card's own memory for the first use (no game read yet); a game's log says it better
+    let card = crate::sys::hardware().vram_mb.and_then(|m| u32::try_from(m).ok());
+    status_with(&st, &seen, card)
 }
 
 /// The file lines the adjustment holds now (switched on, the line still its value), as the options
@@ -1078,12 +1237,37 @@ pub fn set_enabled(ctx: &Ctx, on: bool) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn busy_median_of_a_game() {
+        let at = |b: f64| crate::perf::Sample {
+            t: 0.0,
+            clock: String::new(),
+            fps: 30.0,
+            ms_frame: 33.3,
+            prep_ms: 0.0,
+            draws: 0,
+            busy_pct: b,
+            present_median_ms: None,
+            present_p99_ms: None,
+            present_longest_ms: None,
+            present_frames: None,
+            sleep_ms: None,
+            vram_mb: None,
+            out_fps: None,
+        };
+        // the windows that do not say (0) left out; the middle of the rest
+        assert_eq!(busy_median(&[at(0.0), at(90.0), at(97.0), at(99.0)]), Some(97.0));
+        assert_eq!(busy_median(&[at(99.0), at(80.0), at(90.0)]), Some(90.0));
+        assert_eq!(busy_median(&[at(0.0), at(0.0)]), None);
+        assert_eq!(busy_median(&[]), None);
+    }
+
     fn obs(fps: f64, spm: f64, vram: f64) -> Obs {
         Obs { fps_avg: fps, low1: fps * 0.8, low01: fps * 0.6, stutters_pm: spm, longest_ms: 80.0, prep_ms: 2.0, vram_pct: Some(vram), spill_mb: Some(0.0), commit_pct: Some(0.5), pager_mb: None, errors: 0 }
     }
 
     fn s(id: &str, at: &str, o: Obs) -> Seen {
-        Seen { id: id.into(), started_at: at.into(), build: Some("AAA".into()), settings: "q".into(), world_s: 600.0, card_mb: Some(12288), budget_mb: Some(11340), obs: o, skip: None }
+        Seen { id: id.into(), started_at: at.into(), build: Some("AAA".into()), settings: "q".into(), world_s: 600.0, card_mb: Some(12288), budget_mb: Some(11340), obs: o, skip: None, busy_pct: None }
     }
 
     fn knobs() -> Knobs {
@@ -1093,6 +1277,16 @@ mod tests {
             k.player.insert(n.into(), false);
         }
         k
+    }
+
+    /// An 8 GB card (budget 7100): the engine takes min(8192, 7100) / 3 = 2366 by itself, so the stream
+    /// steps are 2000 (0.85x) and 1650 (0.7x), both under it.
+    fn s8(id: &str, at: &str, o: Obs) -> Seen {
+        Seen { card_mb: Some(8192), budget_mb: Some(7100), ..s(id, at, o) }
+    }
+
+    fn knobs8() -> Knobs {
+        Knobs { card_mb: Some(8192), budget_mb: Some(7100), ..knobs() }
     }
 
     #[test]
@@ -1116,6 +1310,30 @@ mod tests {
         assert!(st.values.is_empty() && st.written.is_empty());
         let shown = status_of(&st, &[]);
         assert!(shown.active.is_empty());
+    }
+
+    #[test]
+    fn the_profile_offered_follows_the_card_and_how_busy_it_was() {
+        // first use: the card's memory alone
+        assert_eq!(suggest_profile(Some(6144), &[]).map(|x| x.profile), Some("maxfps".into()));
+        assert_eq!(suggest_profile(Some(8192), &[]).map(|x| x.profile), Some("console".into()));
+        assert_eq!(suggest_profile(Some(12288), &[]), None);
+        assert_eq!(suggest_profile(None, &[]), None);
+        // two games with the card at its limit
+        let busy = |id: &str, fps: f64, b: f64| Seen { busy_pct: Some(b), card_mb: None, ..s(id, &format!("2026-12-01T1{}:00:00", id.len()), obs(fps, 0.5, 0.5)) };
+        let two = |fps: f64, b: f64| vec![busy("a", fps, b), busy("bb", fps, b)];
+        assert_eq!(suggest_profile(Some(12288), &two(50.0, 99.0)).map(|x| x.profile), Some("console".into()));
+        assert_eq!(suggest_profile(Some(12288), &two(35.0, 99.0)).map(|x| x.profile), Some("maxfps".into()));
+        assert_eq!(suggest_profile(Some(6144), &two(50.0, 99.0)).map(|x| x.profile), Some("maxfps".into()));
+        // fast enough, or the processor holding the frames: nothing, whatever the card
+        assert_eq!(suggest_profile(Some(6144), &two(70.0, 99.0)), None);
+        assert_eq!(suggest_profile(Some(6144), &two(30.0, 70.0)), None);
+        // one game not at the limit is enough to offer nothing
+        let mixed = vec![busy("a", 30.0, 99.0), busy("bb", 30.0, 80.0)];
+        assert_eq!(suggest_profile(Some(8192), &mixed), None);
+        // the words say neither key nor file
+        let w = suggest_profile(Some(12288), &two(35.0, 99.0)).unwrap().why;
+        assert!(!w.pt.contains("LARP") && !w.pt.contains('\u{2014}') && w.pt.contains("35 FPS"));
     }
 
     #[test]
@@ -1149,74 +1367,95 @@ mod tests {
     #[test]
     fn video_memory_short_lowers_the_stream_budget_one_step() {
         let mut st = State::default();
-        let two = vec![s("a", "2026-12-01T10:00:00", obs(60.0, 0.5, 0.97)), s("b", "2026-12-01T10:30:00", obs(60.0, 0.5, 0.96))];
-        let step = decide(&mut st, &two, &knobs(), "2026-12-01T11:00:00").unwrap();
-        // Series S: the title's own 3977, so the first step under it is 3000
-        assert_eq!(step, Step { knob: STREAM.into(), from: None, to: Some("3000".into()) });
-        assert_eq!(st.values[STREAM], "3000");
+        let two = vec![s8("a", "2026-12-01T10:00:00", obs(60.0, 0.5, 0.98)), s8("b", "2026-12-01T10:30:00", obs(60.0, 0.5, 0.97))];
+        let step = decide(&mut st, &two, &knobs8(), "2026-12-01T11:00:00").unwrap();
+        // 8 GB: the engine's own 2366, the first step 0.85x of it
+        assert_eq!(step, Step { knob: STREAM.into(), from: None, to: Some("2000".into()) });
+        assert_eq!(st.values[STREAM], "2000");
         assert!(st.pending.is_some());
         let last = st.history.last().unwrap();
         assert_eq!(last.kind, Kind::Change);
         assert!(last.msg.pt.starts_with("Reduzimos o uso de memória de vídeo"));
         // the same two games again: nothing more (only games after the change count, one step at a time)
-        assert_eq!(decide(&mut st, &two, &knobs(), "2026-12-01T11:05:00"), None);
+        assert_eq!(decide(&mut st, &two, &knobs8(), "2026-12-01T11:05:00"), None);
+    }
+
+    #[test]
+    fn a_big_card_never_gets_a_stream_step_and_the_reserve_needs_use_over_the_budget() {
+        // 12 GB card at the engine's target in two games: the engine cuts nothing there, nothing moves
+        let mut st = State::default();
+        let near = vec![s("a", "2026-12-01T10:00:00", obs(60.0, 0.5, 0.98)), s("b", "2026-12-01T10:30:00", obs(60.0, 0.5, 0.99))];
+        assert_eq!(decide(&mut st, &near, &knobs(), "2026-12-01T11:00:00"), None);
+        assert!(st.values.is_empty() && st.history.is_empty());
+        // a healthy game near 93-96% is no problem at all
+        assert_eq!(problem_of(&obs(60.0, 0.5, 0.95)), None);
+        // over the budget in both: the reserve, the last resort, never the stream
+        let over = vec![s("a", "2026-12-01T10:00:00", obs(60.0, 0.5, 1.02)), s("b", "2026-12-01T10:30:00", obs(60.0, 0.5, 1.01))];
+        let step = decide(&mut st, &over, &knobs(), "2026-12-01T11:00:00").unwrap();
+        assert_eq!((step.knob.as_str(), step.to.as_deref()), (RESERVE, Some("10240")));
+        assert!(!st.values.contains_key(STREAM));
+        // only one of the two over the budget: no reserve
+        let mut st = State::default();
+        let one_over = vec![s("a", "2026-12-01T10:00:00", obs(60.0, 0.5, 1.02)), s("b", "2026-12-01T10:30:00", obs(60.0, 0.5, 0.98))];
+        assert_eq!(decide(&mut st, &one_over, &knobs(), "2026-12-01T11:00:00"), None);
     }
 
     #[test]
     fn player_choice_always_wins() {
-        let mut k = knobs();
+        let mut k = knobs8();
         k.player.insert(STREAM.into(), true);
         k.player.insert(RESERVE.into(), true);
         let mut st = State::default();
-        let two = vec![s("a", "2026-12-01T10:00:00", obs(60.0, 0.5, 0.97)), s("b", "2026-12-01T10:30:00", obs(60.0, 0.5, 0.96))];
+        let two = vec![s8("a", "2026-12-01T10:00:00", obs(60.0, 0.5, 1.02)), s8("b", "2026-12-01T10:30:00", obs(60.0, 0.5, 1.01))];
         assert_eq!(decide(&mut st, &two, &k, "2026-12-01T11:00:00"), None, "both video memory knobs are the player's");
         k.player.insert(RESERVE.into(), false);
         let step = decide(&mut st, &two, &k, "2026-12-01T11:00:00").unwrap();
-        assert_eq!((step.knob.as_str(), step.to.as_deref()), (RESERVE, Some("10240")), "the next knob, never the player's");
+        assert_eq!((step.knob.as_str(), step.to.as_deref()), (RESERVE, Some("6144")), "the next knob, never the player's");
     }
 
     #[test]
     fn worse_next_game_undoes_the_step_and_never_tries_it_again() {
         let mut st = State::default();
-        let mut seen = vec![s("a", "2026-12-01T10:00:00", obs(60.0, 0.5, 0.97)), s("b", "2026-12-01T10:30:00", obs(60.0, 0.5, 0.96))];
-        decide(&mut st, &seen, &knobs(), "2026-12-01T11:00:00").unwrap();
-        seen.push(s("c", "2026-12-01T12:00:00", obs(50.0, 0.5, 0.80)));
-        let back = decide(&mut st, &seen, &knobs(), "2026-12-01T13:00:00").unwrap();
-        assert_eq!(back, Step { knob: STREAM.into(), from: Some("3000".into()), to: None });
+        let mut seen = vec![s8("a", "2026-12-01T10:00:00", obs(60.0, 0.5, 0.98)), s8("b", "2026-12-01T10:30:00", obs(60.0, 0.5, 0.97))];
+        decide(&mut st, &seen, &knobs8(), "2026-12-01T11:00:00").unwrap();
+        seen.push(s8("c", "2026-12-01T12:00:00", obs(50.0, 0.5, 0.80)));
+        let back = decide(&mut st, &seen, &knobs8(), "2026-12-01T13:00:00").unwrap();
+        assert_eq!(back, Step { knob: STREAM.into(), from: Some("2000".into()), to: None });
         assert!(!st.values.contains_key(STREAM));
-        assert_eq!(st.bad[STREAM], vec!["3000".to_string()]);
+        assert_eq!(st.bad[STREAM], vec!["2000".to_string()]);
         assert_eq!(st.history.last().unwrap().kind, Kind::UndoWorse);
-        // two more short-of-memory games: 3000 is not tried again, the reserve is
-        seen.push(s("d", "2026-12-01T14:00:00", obs(60.0, 0.5, 0.97)));
-        seen.push(s("e", "2026-12-01T15:00:00", obs(60.0, 0.5, 0.97)));
-        let next = decide(&mut st, &seen, &knobs(), "2026-12-01T16:00:00").unwrap();
+        // two more games over the budget: 2000 is not tried again, the reserve is
+        seen.push(s8("d", "2026-12-01T14:00:00", obs(60.0, 0.5, 1.02)));
+        seen.push(s8("e", "2026-12-01T15:00:00", obs(60.0, 0.5, 1.02)));
+        let next = decide(&mut st, &seen, &knobs8(), "2026-12-01T16:00:00").unwrap();
         assert_eq!(next.knob, RESERVE);
     }
 
     #[test]
     fn a_game_that_did_not_get_worse_keeps_the_step_and_the_ladder_has_a_floor() {
         let mut st = State::default();
-        let mut seen = vec![s("a", "2026-12-01T10:00:00", obs(60.0, 0.5, 0.97)), s("b", "2026-12-01T10:30:00", obs(60.0, 0.5, 0.96))];
-        decide(&mut st, &seen, &knobs(), "2026-12-01T11:00:00").unwrap();
-        seen.push(s("c", "2026-12-01T12:00:00", obs(61.0, 0.5, 0.97)));
-        assert_eq!(decide(&mut st, &seen, &knobs(), "2026-12-01T12:30:00"), None, "one game after the verdict: wait for a second");
+        let mut seen = vec![s8("a", "2026-12-01T10:00:00", obs(60.0, 0.5, 0.98)), s8("b", "2026-12-01T10:30:00", obs(60.0, 0.5, 0.97))];
+        decide(&mut st, &seen, &knobs8(), "2026-12-01T11:00:00").unwrap();
+        seen.push(s8("c", "2026-12-01T12:00:00", obs(61.0, 0.5, 0.98)));
+        assert_eq!(decide(&mut st, &seen, &knobs8(), "2026-12-01T12:30:00"), None, "one game after the verdict: wait for a second");
         assert_eq!(st.history.last().unwrap().kind, Kind::Kept);
-        seen.push(s("d", "2026-12-01T13:00:00", obs(61.0, 0.5, 0.97)));
-        let step = decide(&mut st, &seen, &knobs(), "2026-12-01T13:30:00").unwrap();
-        assert_eq!(step.to.as_deref(), Some("2500"), "the second step");
-        // keep going: the stream ladder ends at 2500, then the reserve, which on a 12 GB card stops at
-        // 10240 (8192 would make the engine treat it as a small card)
+        seen.push(s8("d", "2026-12-01T13:00:00", obs(61.0, 0.5, 0.98)));
+        let step = decide(&mut st, &seen, &knobs8(), "2026-12-01T13:30:00").unwrap();
+        assert_eq!(step.to.as_deref(), Some("1650"), "the second step, 0.7x of the engine's own");
+        // keep going at the target: the stream ladder ends at 1650 and the reserve waits for use over the budget
         let mut at = 14;
         let mut steps = vec![];
-        for _ in 0..12 {
-            seen.push(s(&format!("x{at}"), &format!("2026-12-01T{at:02}:00:00"), obs(61.0, 0.5, 0.97)));
+        for i in 0..12 {
+            let over = if i < 6 { 0.98 } else { 1.02 };
+            seen.push(s8(&format!("x{at}"), &format!("2026-12-01T{at:02}:00:00"), obs(61.0, 0.5, over)));
             at += 1;
-            if let Some(st2) = decide(&mut st, &seen, &knobs(), &format!("2026-12-01T{:02}:30:00", at - 1)) {
-                steps.push((st2.knob, st2.to));
+            if let Some(st2) = decide(&mut st, &seen, &knobs8(), &format!("2026-12-01T{:02}:30:00", at - 1)) {
+                steps.push((i, st2.knob, st2.to));
             }
         }
-        assert_eq!(steps, vec![(RESERVE.to_string(), Some("10240".to_string()))]);
-        assert_eq!(st.values[STREAM], "2500");
+        assert_eq!(steps.iter().map(|(_, k, t)| (k.clone(), t.clone())).collect::<Vec<_>>(), vec![(RESERVE.to_string(), Some("6144".to_string()))]);
+        assert!(steps[0].0 >= 7, "the reserve only after two games over the budget");
+        assert_eq!(st.values[STREAM], "1650");
     }
 
     #[test]
@@ -1365,13 +1604,32 @@ mod tests {
     #[test]
     fn ladders_follow_the_card_and_the_console() {
         let mut k = knobs();
-        assert_eq!(ladder(STREAM, &k), vec!["3000", "2500"], "Series S: under 3977");
+        // 9000 MB and up: never a stream step, whatever the console
+        assert!(ladder(STREAM, &k).is_empty(), "12 GB: the engine cuts nothing");
         k.series_s = false;
-        assert_eq!(ladder(STREAM, &k), vec!["5000", "4000"], "Series X: under 6236");
+        assert!(ladder(STREAM, &k).is_empty());
+        k.card_mb = Some(9000);
+        assert!(ladder(STREAM, &k).is_empty(), "the engine's 12 GB tier starts at 9000 MB");
+        // under it: 0.85x and 0.7x of min(card, budget) / 3, each under it
         k.card_mb = Some(8192);
-        assert_eq!(ladder(STREAM, &k), vec!["2500"], "8 GB: a third is 2730, only 2500 under it");
+        k.budget_mb = Some(7100);
+        assert_eq!(ladder(STREAM, &k), vec!["2000", "1650"], "8 GB: the engine's own 2366");
+        k.series_s = true;
+        assert_eq!(ladder(STREAM, &k), vec!["2000", "1650"], "the same as a Series S (2366 under 3977)");
+        k.budget_mb = None;
+        assert_eq!(ladder(STREAM, &k), vec!["2300", "1900"], "budget unknown: the card's third, 2730");
         k.card_mb = Some(6144);
-        assert!(ladder(STREAM, &k).is_empty(), "6 GB: 2048 already, no step above the floor");
+        k.budget_mb = Some(5600);
+        assert_eq!(ladder(STREAM, &k), vec!["1550", "1300"], "6 GB: the engine's own 1866");
+        for lad in [ladder(STREAM, &k), ladder(STREAM, &knobs8())] {
+            let n: Vec<u32> = lad.iter().map(|v| v.parse().unwrap()).collect();
+            assert!(n.windows(2).all(|w| w[0] > w[1]), "{lad:?}");
+        }
+        assert!(stream_steps(true, Some(8192), Some(7100)).iter().all(|&s| s < stream_effective(true, Some(8192), Some(7100))));
+        k.card_mb = None;
+        k.budget_mb = Some(7100);
+        assert!(ladder(STREAM, &k).is_empty(), "card unknown: never lowered on no facts");
+        k.card_mb = Some(6144);
         k.budget_mb = Some(7600);
         assert_eq!(ladder(RESERVE, &k), vec!["6144"]);
         k.budget_mb = Some(6000);
@@ -1511,10 +1769,15 @@ gpu            NVIDIA GeForce RTX 3060 (vendor 0x10de, device 0x2487), driver 32
     #[test]
     fn problems_of_a_game() {
         assert_eq!(problem_of(&obs(60.0, 0.5, 0.6)), None);
-        assert_eq!(problem_of(&obs(60.0, 0.5, 0.93)), Some(Problem::Vram));
+        assert_eq!(problem_of(&obs(60.0, 0.5, 0.93)), None, "the engine works near 97% on purpose");
+        assert_eq!(problem_of(&obs(60.0, 0.5, 0.97)), Some(Problem::Vram));
         let mut spill = obs(60.0, 0.5, 0.6);
         spill.spill_mb = Some(2000.0);
-        assert_eq!(problem_of(&spill), Some(Problem::Vram), "spilled into the PC's memory");
+        assert_eq!(problem_of(&spill), None, "copies in the PC's memory with room on the card: on purpose");
+        spill.vram_pct = Some(0.969);
+        assert_eq!(problem_of(&spill), Some(Problem::Vram), "spilled with the card at the engine's target");
+        spill.spill_mb = Some(0.0);
+        assert_eq!(problem_of(&spill), None);
         let mut ram = obs(60.0, 0.5, 0.6);
         ram.commit_pct = Some(0.90);
         assert_eq!(problem_of(&ram), None, "busy but not near the limit");

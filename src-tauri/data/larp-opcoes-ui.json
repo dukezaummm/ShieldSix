@@ -282,12 +282,12 @@
 "key": "resolution",
 "env": "LARP_RESOLUTION (LARP_NATIVE_OUTPUT e LARP_NATIVE_SIZE vencem, nessa ordem)",
 "label": {
-"pt": "Resolução de saída",
-"en": "Output resolution"
+"pt": "Resolução",
+"en": "Resolution"
 },
 "desc": {
-"pt": "Resolução de saída do jogo (janela e back buffers). 3440x1440 e 5120x1440 ligam o ultrawide nativo (build 1.0.2.1 do jogo). 3840x1200 a partir do v1.3.1-rc.4; 1600x900, 5120x2160, 3840x1600, 2560x1080 e 3840x1080 só na build nativa Z.",
-"en": "Game output resolution (window and back buffers). 3440x1440 and 5120x1440 enable native ultrawide (game build 1.0.2.1). 3840x1200 from v1.3.1-rc.4 on; 1600x900, 5120x2160, 3840x1600, 2560x1080 and 3840x1080 only with native build Z."
+"pt": "Tamanho da imagem do jogo na tela. As opções ultrawide dependem da versão do jogo.",
+"en": "Size of the game image on screen. The ultrawide options depend on the game version."
 },
 "def": {
 "pt": "do título: 3840x2160 (Series X), 1920x1080 (Series S)",
@@ -381,12 +381,12 @@
 "key": "frame_rate",
 "env": "LARP_FRAME_RATE (aceita 1..1000)",
 "label": {
-"pt": "Limite de FPS",
-"en": "FPS limit"
+"pt": "Limite de FPS do jogo",
+"en": "Game FPS limit"
 },
 "desc": {
-"pt": "Limite de FPS que o jogo mira (intervalo de quadro e passo mínimo do relógio do jogo). 20, 120 e 240 só com a build do ShieldSix.",
-"en": "FPS limit the game targets (frame interval and minimum step of the game clock). 20, 120 and 240 only with the ShieldSix build."
+"pt": "O FPS que o próprio jogo mira. 20, 120 e 240 só com a versão do ShieldSix.",
+"en": "The FPS the game itself aims for. 20, 120 and 240 only with the ShieldSix version."
 },
 "def": {
 "pt": "do título (30)",
@@ -453,8 +453,8 @@
 "en": "Upscaler"
 },
 "desc": {
-"pt": "Quem faz o upscaling no lugar do FidelityFX do jogo: DLSS, FSR, DittoSR ou (build nativa) XeSS; off deixa o do título.",
-"en": "What performs upscaling instead of the game's FidelityFX: DLSS, FSR, DittoSR or (native build) XeSS; off keeps the game's own."
+"pt": "Quem aumenta a imagem até a resolução da tela: DLSS, FSR, DittoSR ou XeSS. Desligado deixa o do próprio jogo.",
+"en": "What scales the image up to the screen resolution: DLSS, FSR, DittoSR or XeSS. Off leaves the game's own."
 },
 "def": {
 "pt": "default (DLSS onde existe, senão FSR, senão o do título)",
@@ -528,8 +528,8 @@
 "en": "Upscaler mode"
 },
 "desc": {
-"pt": "Fração da resolução de saída em que o jogo renderiza enquanto DLSS/FSR/DittoSR/XeSS escala.",
-"en": "Fraction of the output resolution the game renders at while DLSS/FSR/DittoSR/XeSS upscales."
+"pt": "Em que tamanho o jogo desenha antes do upscaler aumentar a imagem: Qualidade desenha maior, Desempenho menor.",
+"en": "At what size the game draws before the upscaler scales the image: Quality draws larger, Performance smaller."
 },
 "def": {
 "pt": "default (performance, 0.5)",
@@ -601,8 +601,8 @@
 "en": "Upscaler sharpening"
 },
 "desc": {
-"pt": "Nitidez depois do upscaling: a do FSR sob FSR, NVIDIA Image Scaling sob DLSS; DittoSR usa o seu ini.",
-"en": "Sharpening after upscaling: FSR's own under FSR, NVIDIA Image Scaling under DLSS; DittoSR uses its own ini."
+"pt": "Nitidez depois do upscaler (a do FSR com FSR, a da NVIDIA com DLSS).",
+"en": "Sharpening after the upscaler (FSR's with FSR, NVIDIA's with DLSS)."
 },
 "def": {
 "pt": "default (off)",
@@ -678,8 +678,8 @@
 "en": "Radar position (ultrawide)"
 },
 "desc": {
-"pt": "Experimental: posição do radar em saída ultrawide nativa.",
-"en": "Experimental: radar position on native ultrawide output."
+"pt": "Experimental: posição do radar em telas ultrawide.",
+"en": "Experimental: radar position on ultrawide screens."
 },
 "def": {
 "pt": "default (centered)",
@@ -931,8 +931,8 @@
 "en": "Key written by profile: it should stay under the profile's control. Changing it via F10 or another screen undoes the profile until the next one is applied."
 },
 "risk": {
-"pt": "médio: com o MFG Unlocker em RTX 20/30 o DLSS pode parar de funcionar",
-"en": "medium: with the MFG Unlocker on RTX 20/30 DLSS may stop working"
+"pt": "médio: com o desbloqueio de multiplicador em RTX 20/30 o DLSS pode parar de funcionar",
+"en": "medium: with the multiplier unlock on RTX 20/30 DLSS may stop working"
 },
 "restart": false,
 "nvidia": true,
@@ -1039,8 +1039,8 @@
 "en": "NVIDIA Reflex"
 },
 "desc": {
-"pt": "NVIDIA Reflex: o driver começa o tick do jogo o mais tarde possível; boost também segura o clock máximo.",
-"en": "NVIDIA Reflex: the driver starts the game tick as late as possible; boost also holds the maximum clock."
+"pt": "Reduz o atraso entre o clique e a tela. Boost também mantém a placa no clock máximo.",
+"en": "Cuts the delay between click and screen. Boost also keeps the card at max clock."
 },
 "def": {
 "pt": "default (on)",
@@ -1181,8 +1181,8 @@
 "en": "Texture detail"
 },
 "desc": {
-"pt": "Texturas streamadas 1 ou 2 níveis mais grossas em toda distância, para placa com VRAM cheia.",
-"en": "Streamed textures 1 or 2 levels coarser at every distance, for GPUs with full VRAM."
+"pt": "Texturas um ou dois níveis mais simples em toda distância, para placa com a memória de vídeo cheia.",
+"en": "Textures one or two levels simpler at every distance, for a card with full video memory."
 },
 "def": {
 "pt": "default (full)",
@@ -1480,12 +1480,12 @@
 "key": "nvapi_cvv",
 "env": "LARP_CVV",
 "label": {
-"pt": "VRAM visível pela CPU (NVAPI)",
-"en": "CPU-visible VRAM (NVAPI)"
+"pt": "Memória de vídeo acessível ao processador",
+"en": "Processor access to video memory"
 },
 "desc": {
-"pt": "Liga a VRAM visível pela CPU via NVAPI quando o D3D12 GPU_UPLOAD não existe (RTX 20, ou Windows 10 / pré-24H2).",
-"en": "Enables CPU-visible VRAM via NVAPI when D3D12 GPU_UPLOAD is unavailable (RTX 20, or Windows 10 / pre-24H2)."
+"pt": "Deixa o processador escrever direto na memória de vídeo em placas NVIDIA onde o Windows não oferece isso (RTX 20, Windows 10 ou Windows 11 antes do 24H2).",
+"en": "Lets the processor write straight to video memory on NVIDIA cards where Windows does not offer it (RTX 20, Windows 10 or Windows 11 before 24H2)."
 },
 "def": {
 "pt": "default (off)",
@@ -2042,12 +2042,12 @@
 "key": "scaling_mode",
 "env": null,
 "label": {
-"pt": "Escala de render do jogo",
-"en": "Game render scale"
+"pt": "Escala de resolução do jogo",
+"en": "Game resolution scale"
 },
 "desc": {
-"pt": "Escala de render do próprio jogo; com upscaler da camada a escala do upscaler_mode é usada no lugar.",
-"en": "The game's own render scale; with a layer upscaler, the upscaler_mode scale is used instead."
+"pt": "Escala de imagem do próprio jogo. Com um Upscaler ligado, vale o Modo do upscaler no lugar.",
+"en": "The game's own image scale. With an Upscaler on, the Upscaler mode takes its place."
 },
 "def": {
 "pt": "do título",
@@ -2115,12 +2115,12 @@
 "key": "taa",
 "env": null,
 "label": {
-"pt": "TAA do jogo",
-"en": "Game TAA"
+"pt": "Antisserrilhado do jogo (TAA)",
+"en": "Game anti-aliasing (TAA)"
 },
 "desc": {
-"pt": "TAA do jogo (0 desliga). Com DLSS/FSR/DittoSR o jogo já usa o caminho FidelityFX: deixar default.",
-"en": "The game's TAA (0 disables it). With DLSS/FSR/DittoSR the game already uses the FidelityFX path: leave it at default."
+"pt": "Suaviza bordas serrilhadas. Com DLSS, FSR ou DittoSR ligados, deixe no padrão.",
+"en": "Smooths jagged edges. With DLSS, FSR or DittoSR on, leave it at default."
 },
 "def": {
 "pt": "do título",
@@ -2384,12 +2384,12 @@
 "key": "gamma",
 "env": null,
 "label": {
-"pt": "Gamma",
+"pt": "Gama",
 "en": "Gamma"
 },
 "desc": {
-"pt": "Gamma da imagem (gamma = valor x 0.0533 + 1.6). O F10 da build nativa Z grava o valor como rótulo (2.40 no passo 15); o launcher grava o passo, que toda build lê, e mantém o rótulo que o F10 gravou.",
-"en": "Image gamma (gamma = value x 0.0533 + 1.6). The F10 of native build Z saves it as a label (2.40 at step 15); the launcher writes the step, which every build reads, and keeps the label F10 saved."
+"pt": "Brilho dos tons médios da imagem. Valores maiores clareiam.",
+"en": "Brightness of the image mid tones. Higher values brighten."
 },
 "def": {
 "pt": "do título (15 = gamma 2.4)",
@@ -2480,12 +2480,12 @@
 "key": "sync_interval",
 "env": null,
 "label": {
-"pt": "Intervalo de sincronização",
-"en": "Sync interval"
+"pt": "Sincronização vertical",
+"en": "Vertical sync"
 },
 "desc": {
-"pt": "Atualizações de tela por quadro; só define o FPS quando o limite de FPS é 0.",
-"en": "Screen refreshes per frame; only sets the FPS when the FPS limit is 0."
+"pt": "Quantas atualizações da tela cada quadro espera. Só vale quando não há limite de FPS.",
+"en": "How many screen refreshes each frame waits for. Only applies when there is no FPS limit."
 },
 "def": {
 "pt": "do título",
@@ -8032,12 +8032,12 @@
 "key": "keep_graphics_pipelines",
 "env": "LARP_KEEP_GRAPHICS_PIPELINES",
 "label": {
-"pt": "Manter pipelines gráficos na RAM",
-"en": "Keep graphics pipelines in RAM"
+"pt": "Manter shaders na memória",
+"en": "Keep shaders in memory"
 },
 "desc": {
-"pt": "Mantém todos os pipelines gráficos aquecidos na RAM para cortar travadas de primeiro uso.",
-"en": "Keeps all graphics pipelines warm in RAM to cut first-use stutters."
+"pt": "Mantém os shaders já preparados na RAM para cortar travadas na primeira vez que algo aparece.",
+"en": "Keeps prepared shaders in RAM to cut hitches the first time something shows up."
 },
 "def": {
 "pt": "default (off)",
@@ -8098,12 +8098,12 @@
 "key": "preload_threads",
 "env": "LARP_PRELOAD_THREADS (senao LARP_PRELOAD_CPU)",
 "label": {
-"pt": "Threads de compilação (arquivo)",
-"en": "Compile threads (file)"
+"pt": "Preparo de shaders em segundo plano",
+"en": "Background shader preparation"
 },
 "desc": {
-"pt": "Quantas threads compilam shaders em segundo plano (a espera no menu, sobretudo depois de uma atualização): low compila mais devagar e deixa o PC mais frio e silencioso; max usa tudo; um número de 1 a 32 fixa a conta. A opção de abertura de mesmo nome vale no lugar desta.",
-"en": "How many threads compile shaders in the background (the wait at the menu, above all after an update): low compiles more slowly and keeps the PC cooler and quieter; max uses everything; a number from 1 to 32 sets the count. The start option of the same name takes the place of this one."
+"pt": "Quanto do processador prepara shaders em segundo plano (a espera no menu, sobretudo depois de uma atualização): Baixa é mais lenta e deixa o PC mais frio; Máxima usa tudo; um número de 1 a 32 fixa a conta.",
+"en": "How much of the processor prepares shaders in the background (the wait in the menu, mostly after an update): Low is slower and keeps the PC cooler; Max uses everything; a number from 1 to 32 sets the count."
 },
 "def": {
 "pt": "padrão (pelos processadores e pela memória)",
@@ -8172,8 +8172,8 @@
 "en": "Input mode"
 },
 "desc": {
-"pt": "Modo de entrada: auto (teclado+mouse até usar um controle), mnk força teclado e mouse, pad desliga a captura do mouse.",
-"en": "Input mode: auto (keyboard+mouse until a controller is used), mnk forces keyboard and mouse, pad disables mouse capture."
+"pt": "Automático (teclado e mouse até você usar um controle), só teclado e mouse, ou só controle (o mouse fica livre).",
+"en": "Automatic (keyboard and mouse until you use a controller), keyboard and mouse only, or controller only (the mouse is free)."
 },
 "def": {
 "pt": "auto",
@@ -8310,8 +8310,8 @@
 "en": "DualSense features"
 },
 "desc": {
-"pt": "Gatilhos adaptativos nativos do PS5, light bar dinâmica, entalhe do acelerador e curva de vibração do PS5.",
-"en": "Native PS5 adaptive triggers, dynamic light bar, throttle notch and PS5 vibration curve."
+"pt": "Gatilhos adaptativos do PS5, barra de luz que muda com o jogo, trava do acelerador e vibração do PS5.",
+"en": "PS5 adaptive triggers, a light bar that follows the game, throttle notch and PS5 rumble."
 },
 "def": {
 "pt": "auto (ativo com controle PS)",
@@ -8443,12 +8443,12 @@
 "key": "ds_lightbar",
 "env": "LARP_DS_LIGHTBAR",
 "label": {
-"pt": "Cor da light bar",
+"pt": "Cor da barra de luz",
 "en": "Light bar color"
 },
 "desc": {
-"pt": "Cor fixa da light bar do DualSense ou dinâmica do jogo (a opção de abertura aceita uma cor #RRGGBB).",
-"en": "Fixed DualSense light bar color, or dynamic from the game (the start option takes a #RRGGBB color)."
+"pt": "Cor fixa da barra de luz do DualSense ou a cor que muda com o jogo.",
+"en": "Fixed DualSense light bar color or the color that follows the game."
 },
 "def": {
 "pt": "dynamic (o jogo controla)",
@@ -8511,12 +8511,12 @@
 "key": "ds_haptics",
 "env": "LARP_DS_HAPTICS",
 "label": {
-"pt": "Háptica de áudio do DualSense",
+"pt": "Vibração pelo áudio do DualSense",
 "en": "DualSense audio haptics"
 },
 "desc": {
-"pt": "Háptica de áudio do DualSense por USB (submix PadHaptics nos atuadores).",
-"en": "DualSense audio haptics over USB (PadHaptics submix on the actuators)."
+"pt": "O DualSense vibra seguindo o som do jogo (só com cabo USB).",
+"en": "The DualSense vibrates following the game sound (USB cable only)."
 },
 "def": {
 "pt": "auto",
@@ -8579,12 +8579,12 @@
 "key": "haptics_gain",
 "env": "LARP_HAPTICS_GAIN_DB (float)",
 "label": {
-"pt": "Ganho da háptica",
-"en": "Haptics gain"
+"pt": "Força da vibração pelo áudio",
+"en": "Audio haptics strength"
 },
 "desc": {
-"pt": "Ganho em dB da háptica do DualSense.",
-"en": "DualSense haptics gain in dB."
+"pt": "Força da vibração pelo áudio do DualSense, em dB.",
+"en": "Strength of the DualSense audio haptics, in dB."
 },
 "def": {
 "pt": "8 dB",
@@ -8906,8 +8906,8 @@
 "en": "Show panel now"
 },
 "desc": {
-"pt": "Mostra o painel agora (não é salvo; a abertura usa perf_overlay).",
-"en": "Shows the panel now (not saved; launch uses perf_overlay)."
+"pt": "Mostra o painel agora (não fica salvo; a abertura segue Painel de desempenho ao abrir).",
+"en": "Shows the panel now (not saved; start follows Performance panel at start)."
 },
 "def": {
 "pt": "o que está na tela",
@@ -9486,16 +9486,16 @@
 "key": "card_budget",
 "env": "CLI --card-budget",
 "label": {
-"pt": "Orçamento de VRAM",
-"en": "VRAM budget"
+"pt": "Limite de memória de vídeo",
+"en": "Video memory limit"
 },
 "desc": {
-"pt": "Orçamento de VRAM que a camada assume, em MB (o menor entre pedido e sistema).",
-"en": "VRAM budget the layer assumes, in MB (the smaller of the requested and system values)."
+"pt": "Quanta memória de vídeo o jogo pode usar, em MB. Vale o menor entre este valor e o que o Windows informa.",
+"en": "How much video memory the game may use, in MB. The smaller of this value and what Windows reports applies."
 },
 "def": {
-"pt": "vazio (do sistema)",
-"en": "empty (from the system)"
+"pt": "o do Windows",
+"en": "Windows' own"
 },
 "ui": "select",
 "apply": {
@@ -9556,12 +9556,12 @@
 "key": "graphics_preset",
 "env": null,
 "label": {
-"pt": "Preset de desempenho (F10)",
-"en": "Performance preset (F10)"
+"pt": "Atalho de desempenho",
+"en": "Performance shortcut"
 },
 "desc": {
-"pt": "Ação do F10: põe a qualidade do upscaler em ultra desempenho e baixa as texturas 2 níveis, guardando os valores de antes; restaurar volta.",
-"en": "F10 action: sets the upscaler quality to ultra performance and lowers textures 2 levels, keeping the values before; restore puts them back."
+"pt": "Põe o upscaler em ultra desempenho e baixa as texturas 2 níveis, guardando os valores de antes; restaurar volta.",
+"en": "Puts the upscaler on ultra performance and lowers textures 2 levels, keeping the previous values; restore brings them back."
 },
 "def": {
 "pt": "ação (não é valor)",
@@ -9599,8 +9599,8 @@
 }
 },
 "risk": {
-"pt": "médio: abaixa gráficos; conflita com o tweak desempenho do kit (upscaler_mode)",
-"en": "medium: lowers graphics; conflicts with the kit's performance tweak (upscaler_mode)"
+"pt": "médio: abaixa gráficos; conflita com o ajuste desempenho do kit (modo do upscaler)",
+"en": "medium: lowers graphics; conflicts with the kit performance tweak (upscaler mode)"
 },
 "restart": false,
 "nvidia": false,
@@ -9822,8 +9822,8 @@
 "en": "Emulated console"
 },
 "desc": {
-"pt": "Console que o jogo enxerga na próxima abertura quando o launcher não escolhe um (Simular Xbox Series S vale no lugar desta linha).",
-"en": "Console the game sees on the next start when the launcher does not pick one (Simulate Xbox Series S takes the place of this row)."
+"pt": "Console que o jogo enxerga na próxima abertura (Simular Xbox Series S vale no lugar desta linha).",
+"en": "Console the game sees at the next start (Emulate Xbox Series S takes the place of this row)."
 },
 "def": {
 "pt": "Series X",
@@ -10010,8 +10010,8 @@
 "en": "Mouse sensitivity"
 },
 "desc": {
-"pt": "Multiplicador da sensibilidade do mouse ([ e ] ajustam ao vivo). Alias: mouse_sensitivity.",
-"en": "Mouse sensitivity multiplier ([ and ] adjust it live). Alias: mouse_sensitivity."
+"pt": "Multiplicador da sensibilidade do mouse ([ e ] ajustam no jogo).",
+"en": "Mouse sensitivity multiplier ([ and ] adjust it in game)."
 },
 "def": {
 "pt": "1.0",
@@ -10198,8 +10198,8 @@
 "en": "Vehicle camera auto-center"
 },
 "desc": {
-"pt": "Recentralizar a câmera do veículo: 1 sim, auto depois de 1.5 s sem mouse, 0 nunca (F8 cicla ao vivo).",
-"en": "Re-center the vehicle camera: 1 yes, auto after 1.5 s without mouse input, 0 never (F8 cycles live)."
+"pt": "Recentraliza a câmera do veículo: sempre, depois de 1,5 s sem mexer o mouse, ou nunca (F8 troca no jogo).",
+"en": "Recenters the vehicle camera: always, after 1.5 s without moving the mouse, or never (F8 switches in game)."
 },
 "def": {
 "pt": "1",
@@ -10325,8 +10325,8 @@
 "en": "Walk slowly key"
 },
 "desc": {
-"pt": "Tecla segurada para andar devagar (stick encurtado para walk_scale).",
-"en": "Key held to walk slowly (stick shortened to walk_scale)."
+"pt": "Tecla segurada para andar devagar.",
+"en": "Key held to walk slowly."
 },
 "def": {
 "pt": "G (perfil Classic PC)",
@@ -10385,8 +10385,8 @@
 "en": "Slow walk stick scale"
 },
 "desc": {
-"pt": "Comprimento do stick esquerdo enquanto a tecla de andar está segurada.",
-"en": "Left stick length while the walk key is held."
+"pt": "Quão devagar o personagem anda com a tecla de andar segurada.",
+"en": "How slowly the character walks with the walk key held."
 },
 "def": {
 "pt": "0.4",
@@ -10572,8 +10572,8 @@
 "en": "Puzzle stick drag range"
 },
 "desc": {
-"pt": "Contagens do mouse do centro ao stick cheio nas teclas de arrastar dos puzzles.",
-"en": "Mouse counts from center to full stick for the puzzle drag keys."
+"pt": "Quanto o mouse precisa andar para levar o analógico até o fim nos puzzles de arrastar.",
+"en": "How far the mouse must move to push the stick all the way in drag puzzles."
 },
 "def": {
 "pt": "400",
@@ -10634,8 +10634,8 @@
 "en": "Mouse flight control"
 },
 "desc": {
-"pt": "No assento do piloto, o mouse pilota (pitch/roll) em vez de girar a câmera. Só jogo 1.0.2.1.",
-"en": "In the pilot seat, the mouse flies the aircraft (pitch/roll) instead of turning the camera. Game 1.0.2.1 only."
+"pt": "No assento do piloto, o mouse inclina a aeronave em vez de girar a câmera. Só jogo 1.0.2.1.",
+"en": "In the pilot seat, the mouse tilts the aircraft instead of turning the camera. Game 1.0.2.1 only."
 },
 "def": {
 "pt": "0",
@@ -10764,8 +10764,8 @@
 "en": "Move forward"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação move_up.",
-"en": "Keyboard/mouse binding for the move_up action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "W (perfil Classic PC)",
@@ -10824,8 +10824,8 @@
 "en": "Move backward"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação move_down.",
-"en": "Keyboard/mouse binding for the move_down action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "S (perfil Classic PC)",
@@ -10884,8 +10884,8 @@
 "en": "Move left"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação move_left.",
-"en": "Keyboard/mouse binding for the move_left action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "A (perfil Classic PC)",
@@ -10944,8 +10944,8 @@
 "en": "Move right"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação move_right.",
-"en": "Keyboard/mouse binding for the move_right action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "D (perfil Classic PC)",
@@ -11004,8 +11004,8 @@
 "en": "Sprint"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação sprint.",
-"en": "Keyboard/mouse binding for the sprint action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "SPACE (perfil Classic PC)",
@@ -11064,8 +11064,8 @@
 "en": "Confirm"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação confirm.",
-"en": "Keyboard/mouse binding for the confirm action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "ENTER (perfil Classic PC)",
@@ -11124,8 +11124,8 @@
 "en": "Jump"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação jump.",
-"en": "Keyboard/mouse binding for the jump action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "B (perfil Classic PC)",
@@ -11184,8 +11184,8 @@
 "en": "Reload"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação reload.",
-"en": "Keyboard/mouse binding for the reload action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "CTRL (perfil Classic PC)",
@@ -11244,8 +11244,8 @@
 "en": "Cancel"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação cancel.",
-"en": "Keyboard/mouse binding for the cancel action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "BACKSPACE (perfil Classic PC)",
@@ -11304,8 +11304,8 @@
 "en": "Enter vehicle"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação enter_vehicle.",
-"en": "Keyboard/mouse binding for the enter_vehicle action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "F, E (perfil Classic PC)",
@@ -11364,8 +11364,8 @@
 "en": "Interact"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação interact.",
-"en": "Keyboard/mouse binding for the interact action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "nenhuma (perfil Classic PC)",
@@ -11424,8 +11424,8 @@
 "en": "Weapon wheel"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação weapon_wheel.",
-"en": "Keyboard/mouse binding for the weapon_wheel action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "TAB (perfil Classic PC)",
@@ -11484,8 +11484,8 @@
 "en": "Cover"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação cover.",
-"en": "Keyboard/mouse binding for the cover action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "Q, MOUSE3 (perfil Classic PC)",
@@ -11544,8 +11544,8 @@
 "en": "Crouch"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação crouch.",
-"en": "Keyboard/mouse binding for the crouch action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "SHIFT (perfil Classic PC)",
@@ -11604,8 +11604,8 @@
 "en": "Look behind"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação look_behind.",
-"en": "Keyboard/mouse binding for the look_behind action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "C (perfil Classic PC)",
@@ -11664,8 +11664,8 @@
 "en": "Focus"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação focus.",
-"en": "Keyboard/mouse binding for the focus action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "CAPSLOCK (perfil Classic PC)",
@@ -11724,8 +11724,8 @@
 "en": "Change view"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação view.",
-"en": "Keyboard/mouse binding for the view action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "V, M (perfil Classic PC)",
@@ -11784,8 +11784,8 @@
 "en": "Menu"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação menu.",
-"en": "Keyboard/mouse binding for the menu action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "ESC (perfil Classic PC)",
@@ -11844,8 +11844,8 @@
 "en": "Pause"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação pause.",
-"en": "Keyboard/mouse binding for the pause action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "P (perfil Classic PC)",
@@ -11904,8 +11904,8 @@
 "en": "Map"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação map.",
-"en": "Keyboard/mouse binding for the map action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "nenhuma (perfil Classic PC)",
@@ -11964,8 +11964,8 @@
 "en": "Right stick via mouse"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação right_stick_mouse.",
-"en": "Keyboard/mouse binding for the right_stick_mouse action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "ALT (perfil Classic PC)",
@@ -12024,8 +12024,8 @@
 "en": "Handbrake"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação handbrake.",
-"en": "Keyboard/mouse binding for the handbrake action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "SPACE (perfil Classic PC)",
@@ -12084,8 +12084,8 @@
 "en": "Aim key"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação aim_key.",
-"en": "Keyboard/mouse binding for the aim_key action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "Z (perfil Classic PC)",
@@ -12144,8 +12144,8 @@
 "en": "Shoot key"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação shoot_key.",
-"en": "Keyboard/mouse binding for the shoot_key action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "X (perfil Classic PC)",
@@ -12204,8 +12204,8 @@
 "en": "Melee"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação melee.",
-"en": "Keyboard/mouse binding for the melee action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "nenhuma (perfil Classic PC)",
@@ -12264,8 +12264,8 @@
 "en": "D-pad up"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação dpad_up.",
-"en": "Keyboard/mouse binding for the dpad_up action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "UP, T (perfil Classic PC)",
@@ -12324,8 +12324,8 @@
 "en": "D-pad down"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação dpad_down.",
-"en": "Keyboard/mouse binding for the dpad_down action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "DOWN (perfil Classic PC)",
@@ -12384,8 +12384,8 @@
 "en": "D-pad left"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação dpad_left.",
-"en": "Keyboard/mouse binding for the dpad_left action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "LEFT (perfil Classic PC)",
@@ -12444,8 +12444,8 @@
 "en": "D-pad right"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação dpad_right.",
-"en": "Keyboard/mouse binding for the dpad_right action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "RIGHT (perfil Classic PC)",
@@ -12504,8 +12504,8 @@
 "en": "Horn"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação horn.",
-"en": "Keyboard/mouse binding for the horn action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "G (perfil Classic PC)",
@@ -12564,8 +12564,8 @@
 "en": "Radio wheel"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação radio_wheel.",
-"en": "Keyboard/mouse binding for the radio_wheel action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "Q (perfil Classic PC)",
@@ -12624,8 +12624,8 @@
 "en": "Headlights"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação headlights.",
-"en": "Keyboard/mouse binding for the headlights action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "H (perfil Classic PC)",
@@ -12684,8 +12684,8 @@
 "en": "Left stick drag"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação left_stick_drag.",
-"en": "Keyboard/mouse binding for the left_stick_drag action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "MOUSE4 (perfil Classic PC)",
@@ -12744,8 +12744,8 @@
 "en": "Right stick drag"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação right_stick_drag.",
-"en": "Keyboard/mouse binding for the right_stick_drag action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "R, MOUSE5 (perfil Classic PC)",
@@ -12804,8 +12804,8 @@
 "en": "Flight: throttle up"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação flight_throttle_up.",
-"en": "Keyboard/mouse binding for the flight_throttle_up action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "W, NUMADD (perfil Classic PC)",
@@ -12864,8 +12864,8 @@
 "en": "Flight: throttle down"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação flight_throttle_down.",
-"en": "Keyboard/mouse binding for the flight_throttle_down action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "S, NUMSUBTRACT (perfil Classic PC)",
@@ -12924,8 +12924,8 @@
 "en": "Flight: yaw left"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação flight_yaw_left.",
-"en": "Keyboard/mouse binding for the flight_yaw_left action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "A, NUM7 (perfil Classic PC)",
@@ -12984,8 +12984,8 @@
 "en": "Flight: yaw right"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação flight_yaw_right.",
-"en": "Keyboard/mouse binding for the flight_yaw_right action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "D, NUM9 (perfil Classic PC)",
@@ -13044,8 +13044,8 @@
 "en": "Flight: pitch down"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação flight_pitch_down.",
-"en": "Keyboard/mouse binding for the flight_pitch_down action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "NUM8, I (perfil Classic PC)",
@@ -13104,8 +13104,8 @@
 "en": "Flight: pitch up"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação flight_pitch_up.",
-"en": "Keyboard/mouse binding for the flight_pitch_up action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "NUM5, K (perfil Classic PC)",
@@ -13164,8 +13164,8 @@
 "en": "Flight: roll left"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação flight_roll_left.",
-"en": "Keyboard/mouse binding for the flight_roll_left action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "NUM4, J (perfil Classic PC)",
@@ -13224,8 +13224,8 @@
 "en": "Flight: roll right"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação flight_roll_right.",
-"en": "Keyboard/mouse binding for the flight_roll_right action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "NUM6, L (perfil Classic PC)",
@@ -13284,8 +13284,8 @@
 "en": "Flight: fire"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação flight_fire.",
-"en": "Keyboard/mouse binding for the flight_fire action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "SPACE, NUM0 (perfil Classic PC)",
@@ -13344,8 +13344,8 @@
 "en": "Flight: landing gear"
 },
 "desc": {
-"pt": "Atalho de teclado/mouse para a ação flight_gear.",
-"en": "Keyboard/mouse binding for the flight_gear action."
+"pt": "Tecla ou botão do mouse desta ação.",
+"en": "Key or mouse button for this action."
 },
 "def": {
 "pt": "G (perfil Classic PC)",
@@ -13526,12 +13526,12 @@
 "key": "stream_budget",
 "env": null,
 "label": {
-"pt": "Orçamento de streaming",
-"en": "Streaming budget"
+"pt": "Memória para streaming",
+"en": "Streaming memory"
 },
 "desc": {
-"pt": "Memória de streaming para texturas e objetos; padrão não fixa nada (placa abaixo de 10 GiB: o jogo pede 1/3 da memória de vídeo sozinho).",
-"en": "Streaming memory for textures and objects; default sets nothing (card under 10 GiB: the game asks for 1/3 of the video memory on its own)."
+"pt": "Memória reservada para carregar texturas e objetos. Padrão: o jogo decide (com menos de 10 GB na placa, usa um terço da memória de vídeo).",
+"en": "Memory set aside to load textures and objects. Default: the game decides (with less than 10 GB on the card it uses a third of video memory)."
 },
 "def": {
 "pt": "default",
@@ -14466,8 +14466,8 @@
 "en": "First person (F7)"
 },
 "desc": {
-"pt": "Alterna a primeira pessoa (first_person), com o menu aberto ou não; em builds de captura, é a tecla de captura.",
-"en": "Toggles first person (first_person), whether the menu is open or not; in capture builds, it is the capture key."
+"pt": "Liga e desliga a primeira pessoa, com o menu aberto ou não.",
+"en": "Toggles first person, with the menu open or not."
 },
 "def": {
 "pt": "fixo",
@@ -14519,8 +14519,8 @@
 "en": "Vehicle camera auto-center (F8)"
 },
 "desc": {
-"pt": "Cicla o auto-centro da câmera do veículo (quando o hook está ativo).",
-"en": "Cycles the vehicle camera auto-center (when the hook is active)."
+"pt": "Troca o recentralizar da câmera do veículo.",
+"en": "Cycles the vehicle camera recenter."
 },
 "def": {
 "pt": "fixo",
@@ -14731,8 +14731,8 @@
 "en": "Windowed or borderless (Alt+Enter)"
 },
 "desc": {
-"pt": "Alterna entre janela e sem borda e salva display_mode para a próxima abertura.",
-"en": "Toggles between windowed and borderless and saves display_mode for the next launch."
+"pt": "Alterna entre janela e sem borda e guarda a escolha para a próxima abertura.",
+"en": "Switches between window and borderless and keeps the choice for the next start."
 },
 "def": {
 "pt": "fixo",
@@ -14780,12 +14780,12 @@
 "key": "LARP_DLSS_PRESET",
 "env": "LARP_DLSS_PRESET",
 "label": {
-"pt": "Preset do modelo DLSS",
-"en": "DLSS model preset"
+"pt": "Modelo do DLSS",
+"en": "DLSS model"
 },
 "desc": {
-"pt": "Modelo do DLSS pedido à NVIDIA (K, L e M são os modelos transformer). Sem escolha, o próprio jogo decide o modelo; o K é mais leve que o M.",
-"en": "DLSS model asked from NVIDIA (K, L and M are the transformer models). With no pick the game decides the model itself; K is lighter than M."
+"pt": "Modelo de imagem do DLSS (K, L e M são os mais novos). Sem escolha o jogo decide; o K é mais leve que o M.",
+"en": "DLSS image model (K, L and M are the newest). With no choice the game decides; K is lighter than M."
 },
 "def": {
 "pt": "o jogo decide",
@@ -15333,8 +15333,8 @@
 "en": "Generated frame pacing"
 },
 "desc": {
-"pt": "Ritma os quadros exibidos a partir de quando a GPU fez o primeiro quadro gerado (evita judder curto/longo).",
-"en": "Paces displayed frames from when the GPU made the first generated frame (avoids short/long judder)."
+"pt": "Ritma os quadros gerados a partir de quando a placa fez o primeiro (evita engasgos curtos e longos).",
+"en": "Paces generated frames from when the card made the first one (avoids short and long stutters)."
 },
 "def": {
 "pt": "ligado",
@@ -15508,12 +15508,12 @@
 "key": "LARP_DLSS_INT8",
 "env": "LARP_DLSS_INT8",
 "label": {
-"pt": "Aceleração DLSS INT8",
-"en": "DLSS INT8 acceleration"
+"pt": "Aceleração INT8",
+"en": "INT8 acceleration"
 },
 "desc": {
-"pt": "Opção para GeForce RTX 20 e 30. Baixe o pacote DLSS INT8 em Atualizações antes de ligar. O modo Desempenho pode reduzir a qualidade da imagem.",
-"en": "For GeForce RTX 20 and 30. Download the DLSS INT8 package in Updates before turning it on. Performance mode can reduce image quality."
+"pt": "Para GeForce RTX 20 e 30: acelera o DLSS. Baixe o pacote DLSS INT8 em Atualizações antes de ligar. O modo Desempenho pode reduzir a qualidade da imagem.",
+"en": "For GeForce RTX 20 and 30: speeds up DLSS. Download the DLSS INT8 package in Updates before turning it on. Performance mode may lower image quality."
 },
 "def": {
 "pt": "desligado",
@@ -15579,6 +15579,70 @@
 }
 }
 },
+"access": "write"
+},
+{
+"id": "env:LARP_DLSS_INT8_FG",
+"g": 1,
+"src": "env",
+"key": "LARP_DLSS_INT8_FG",
+"env": "LARP_DLSS_INT8_FG",
+"label": {
+"pt": "Geração de quadros DLSS INT8",
+"en": "DLSS INT8 frame generation"
+},
+"desc": {
+"pt": "Para GeForce RTX 20 e 30, junto com a aceleração DLSS INT8: o próprio pacote gera um quadro a cada quadro do jogo (2x). Baixe o pacote DLSS INT8 em Atualizações antes de ligar.",
+"en": "For GeForce RTX 20 and 30, together with DLSS INT8 acceleration: the package itself makes one frame for each frame of the game (2x). Download the DLSS INT8 package in Updates before turning it on."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "NVIDIA RTX 20 e 30",
+"en": "NVIDIA RTX 20 and 30"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "varia conforme a placa e a resolução",
+"en": "varies with the card and resolution"
+},
+"latency": {
+"pt": "depende da taxa de quadros",
+"en": "depends on the frame rate"
+}
+},
+"restart": true,
+"nvidia": true,
+"latency": true,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "main",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
 "access": "write"
 },
 {
@@ -15934,12 +15998,12 @@
 "key": "LARP_REFLEX_SLEEP",
 "env": "LARP_REFLEX_SLEEP",
 "label": {
-"pt": "Sleep de CPU do Reflex",
-"en": "Reflex CPU sleep"
+"pt": "Espera do Reflex no processador",
+"en": "Reflex processor wait"
 },
 "desc": {
-"pt": "Sleep de CPU do Reflex antes do tick; desligar pode deixar ~1 quadro a mais na fila.",
-"en": "Reflex CPU sleep before the tick; turning it off may leave ~1 extra frame in the queue."
+"pt": "O processador espera o momento certo antes de cada quadro; desligar pode deixar cerca de 1 quadro a mais na fila.",
+"en": "The processor waits for the right moment before each frame; turning it off may leave about 1 more frame queued."
 },
 "def": {
 "pt": "ligado",
@@ -15998,12 +16062,12 @@
 "key": "LARP_NO_TEARING",
 "env": "LARP_NO_TEARING",
 "label": {
-"pt": "Desativar tearing na swap chain",
-"en": "Disable swap chain tearing"
+"pt": "Bloquear tearing",
+"en": "Block tearing"
 },
 "desc": {
-"pt": "Desliga ALLOW_TEARING da swap chain (use se aparecer faixa de tearing em sem borda; deixe desligado com VRR).",
-"en": "Disables ALLOW_TEARING on the swap chain (use it if a tearing band appears in borderless; leave it off with VRR)."
+"pt": "Impede o tearing em sem borda. Use se aparecer uma faixa cortando a imagem; deixe desligado com G-Sync ou FreeSync.",
+"en": "Prevents tearing in borderless. Use it if a line cuts across the image; leave it off with G-Sync or FreeSync."
 },
 "def": {
 "pt": "desligado",
@@ -16058,12 +16122,12 @@
 "key": "LARP_WAIT_SPIN_US",
 "env": "LARP_WAIT_SPIN_US",
 "label": {
-"pt": "Espera ativa antes de bloquear",
-"en": "Spin wait before blocking"
+"pt": "Espera ativa",
+"en": "Active wait"
 },
 "desc": {
-"pt": "Espera ativa curta antes de bloquear em waits do jogo (começar em 50 e medir).",
-"en": "Short busy-wait before blocking on game waits (start at 50 and measure)."
+"pt": "O jogo espera ativo por um instante antes de pausar entre tarefas. Comece em 50 e compare.",
+"en": "The game waits actively for a moment before pausing between tasks. Start at 50 and compare."
 },
 "def": {
 "pt": "0",
@@ -16121,12 +16185,12 @@
 "key": "LARP_CORES",
 "env": "LARP_CORES",
 "label": {
-"pt": "Afinidade das threads do jogo",
-"en": "Game thread affinity"
+"pt": "Núcleos do processador",
+"en": "Processor cores"
 },
 "desc": {
-"pt": "Onde as threads do jogo são fixadas: fast (núcleos mais rápidos sob o maior L3), title (mapa do console) ou free (sem afinidade).",
-"en": "Where the game threads are pinned: fast (fastest cores under the largest L3), title (console map) or free (no affinity)."
+"pt": "Em que núcleos o jogo roda: nos mais rápidos, no mesmo arranjo do console, ou livre (o Windows escolhe).",
+"en": "Which cores the game runs on: the fastest ones, the same layout as the console, or free (Windows picks)."
 },
 "def": {
 "pt": "fast",
@@ -16182,12 +16246,12 @@
 "key": "LARP_PRELOAD_THREADS",
 "env": "LARP_PRELOAD_THREADS",
 "label": {
-"pt": "Threads de compilação de shaders",
-"en": "Shader compile threads"
+"pt": "Preparo de shaders (na abertura)",
+"en": "Shader preparation (at start)"
 },
 "desc": {
-"pt": "Threads de compilação de shader/pipeline em segundo plano (~0.5 GB de RAM cada).",
-"en": "Background shader/pipeline compilation threads (~0.5 GB of RAM each)."
+"pt": "O mesmo que Preparo de shaders em segundo plano, passado na abertura e no lugar dele. Cada linha usa cerca de 0,5 GB de RAM.",
+"en": "Same as Background shader preparation, passed at start in its place. Each worker uses about 0.5 GB of RAM."
 },
 "def": {
 "pt": "75% dos núcleos (2..24), limitado pela RAM",
@@ -19639,12 +19703,12 @@
 "key": "LARP_SUBRENDER_WORKERS",
 "env": "LARP_SUBRENDER_WORKERS",
 "label": {
-"pt": "Threads de gravação de render",
-"en": "Render recording threads"
+"pt": "Núcleos de desenho",
+"en": "Drawing workers"
 },
 "desc": {
-"pt": "Threads de gravação de render do jogo (subrender).",
-"en": "Game render recording threads (subrender)."
+"pt": "Quantas linhas de trabalho preparam o desenho de cada quadro.",
+"en": "How many workers prepare the drawing of each frame."
 },
 "def": {
 "pt": "O máximo que cabe (até 8)",
@@ -19828,8 +19892,8 @@
 "en": "Lock audio in memory"
 },
 "desc": {
-"pt": "Trava as páginas do áudio (XMA) no working set, até 1 GiB, contra engasgos em sessões longas.",
-"en": "Locks audio (XMA) pages in the working set, up to 1 GiB, against stutters in long sessions."
+"pt": "Trava os sons na memória (até 1 GB) contra engasgos em sessões longas.",
+"en": "Locks sounds in memory (up to 1 GB) against stutters in long sessions."
 },
 "def": {
 "pt": "Desligado",
@@ -19884,12 +19948,12 @@
 "key": "LARP_NATIVE_OUTPUT",
 "env": "LARP_NATIVE_OUTPUT",
 "label": {
-"pt": "Resolução de saída (prioritária)",
-"en": "Output resolution (top priority)"
+"pt": "Resolução forçada",
+"en": "Forced resolution"
 },
 "desc": {
-"pt": "Resolução de saída; vale no lugar das outras opções de tamanho.",
-"en": "Output resolution; takes the place of the other size options."
+"pt": "Vale no lugar da Resolução e das outras opções de tamanho. Deixe no padrão para usar a Resolução da aba Tela.",
+"en": "Takes the place of Resolution and the other size options. Leave it at default to use Resolution in the Display tab."
 },
 "def": {
 "pt": "Não definido",
@@ -19949,12 +20013,12 @@
 "key": "LARP_NATIVE_SIZE",
 "env": "LARP_NATIVE_SIZE",
 "label": {
-"pt": "Resolução de saída nativa",
-"en": "Native output resolution"
+"pt": "Resolução forçada (versão antiga)",
+"en": "Forced resolution (old version)"
 },
 "desc": {
-"pt": "Resolução de saída; vale no lugar da opção de resolução antiga.",
-"en": "Output resolution; takes the place of the old resolution option."
+"pt": "O mesmo que Resolução forçada, no jeito antigo. Deixe no padrão para usar a Resolução da aba Tela.",
+"en": "Same as Forced resolution, the old way. Leave it at default to use Resolution in the Display tab."
 },
 "def": {
 "pt": "Não definido",
@@ -20075,12 +20139,12 @@
 "key": "LARP_BORDERLESS_COMPOSED",
 "env": "LARP_BORDERLESS_COMPOSED",
 "label": {
-"pt": "Borderless com composição",
-"en": "Composed borderless"
+"pt": "Sem borda com composição",
+"en": "Borderless with composition"
 },
 "desc": {
-"pt": "Corta 1px da altura em borderless (força composição).",
-"en": "Trims 1px from the height in borderless (forces composition)."
+"pt": "Em sem borda, corta 1 pixel da altura para o Windows compor a imagem (ajuda com sobreposições na tela).",
+"en": "In borderless, trims 1 pixel of height so Windows composes the image (helps with on-screen overlays)."
 },
 "def": {
 "pt": "Desligado",
@@ -20135,12 +20199,12 @@
 "key": "LARP_BORDERLESS_EXACT",
 "env": "LARP_BORDERLESS_EXACT",
 "label": {
-"pt": "Borderless com altura exata",
-"en": "Exact-height borderless"
+"pt": "Sem borda na altura exata",
+"en": "Borderless at exact height"
 },
 "desc": {
-"pt": "Nunca corta 1px em borderless (altura exata do monitor).",
-"en": "Never trims 1px in borderless (exact monitor height)."
+"pt": "Em sem borda, nunca corta 1 pixel da altura (altura exata do monitor).",
+"en": "In borderless, never trims 1 pixel of height (exact monitor height)."
 },
 "def": {
 "pt": "Desligado",
@@ -20255,12 +20319,12 @@
 "key": "LARP_SKIP_BINK",
 "env": "LARP_SKIP_BINK",
 "label": {
-"pt": "Pular filmes Bink",
-"en": "Skip Bink movies"
+"pt": "Pular vídeos curtos",
+"en": "Skip short videos"
 },
 "desc": {
-"pt": "Pula filmes Bink: 1 os de uma vez (logos), all também os em loop (menus ficam escuros).",
-"en": "Skips Bink movies: 1 the one-shot ones (logos), all also the looping ones (menus turn dark)."
+"pt": "Pula os vídeos de logo da abertura. Todos também pula os vídeos de fundo dos menus (eles ficam escuros).",
+"en": "Skips the logo videos at start. All also skips the menu background videos (menus turn dark)."
 },
 "def": {
 "pt": "0",
@@ -20498,8 +20562,8 @@
 "en": "Trigger rumble style"
 },
 "desc": {
-"pt": "Estilo do rumble dos gatilhos: wall = rígido.",
-"en": "Trigger rumble style: wall = rigid."
+"pt": "Estilo da vibração dos gatilhos: Rígida trava como uma parede.",
+"en": "Trigger rumble style: Rigid locks like a wall."
 },
 "def": {
 "pt": "Vibração dinâmica 28-80 Hz",
@@ -20557,8 +20621,8 @@
 "en": "PS controller touchpad"
 },
 "desc": {
-"pt": "Touchpad do PS: mapa (pan/pinch) e swipes de D-pad; split faz metade direita = Menu.",
-"en": "PS touchpad: map (pan/pinch) and D-pad swipes; split makes the right half = Menu."
+"pt": "Touchpad do controle PlayStation: mapa (mover e zoom com dois dedos) e deslizes como setas; Dividido faz a metade direita abrir o Menu.",
+"en": "PlayStation controller touchpad: map (move and two finger zoom) and swipes as arrows; Split makes the right half open the Menu."
 },
 "def": {
 "pt": "auto",
@@ -20619,8 +20683,8 @@
 "en": "PlayStation controller input"
 },
 "desc": {
-"pt": "Leitura de controles PlayStation: 0 nunca, 1 sempre junto do XInput.",
-"en": "PlayStation controller input: 0 never, 1 always alongside XInput."
+"pt": "Lê controles PlayStation: nunca, ou sempre junto dos controles Xbox.",
+"en": "Reads PlayStation controllers: never, or always along with Xbox controllers."
 },
 "def": {
 "pt": "auto (lê PS só quando o XInput não lista controle)",
@@ -20955,8 +21019,8 @@
 "en": "Mouse camera mode"
 },
 "desc": {
-"pt": "Câmera 1:1 direta pelo mouse (sem zona morta) ou emulação do analógico.",
-"en": "Direct 1:1 mouse camera (no dead zone) or analog stick emulation."
+"pt": "Câmera direta pelo mouse (sem zona morta) ou imitando o analógico.",
+"en": "Camera straight from the mouse (no dead zone) or imitating the stick."
 },
 "def": {
 "pt": "direct (com teclado e mouse)",
@@ -21015,8 +21079,8 @@
 "en": "Mouse camera sensitivity"
 },
 "desc": {
-"pt": "Radianos por contagem do mouse na câmera direta. Aceita 0,00005 a 0,05; fora disso o jogo usa 0,0015.",
-"en": "Radians per mouse count in direct camera. Takes 0.00005 to 0.05; outside that the game uses 0.0015."
+"pt": "Sensibilidade da câmera no modo direto. Aceita 0,00005 a 0,05; fora disso o jogo usa 0,0015.",
+"en": "Camera sensitivity in direct mode. Takes 0.00005 to 0.05; outside that the game uses 0.0015."
 },
 "def": {
 "pt": "0.0015 rad/contagem",
@@ -21074,8 +21138,8 @@
 "en": "Mouse on the map"
 },
 "desc": {
-"pt": "Mouse no mapa: clique = waypoint, arrastar = mover, roda = zoom; wheel = só a roda.",
-"en": "Mouse on the map: click = waypoint, drag = pan, wheel = zoom; wheel = wheel only."
+"pt": "Mouse no mapa: clique marca o destino, arrastar move, roda dá zoom. Roda usa só a roda.",
+"en": "Mouse on the map: click sets the waypoint, drag moves, wheel zooms. Wheel uses only the wheel."
 },
 "def": {
 "pt": "Ligado (teclado e mouse)",
@@ -21310,12 +21374,12 @@
 "key": "LARP_IME_DETACH",
 "env": "LARP_IME_DETACH",
 "label": {
-"pt": "Desligar IME do Windows",
-"en": "Disable Windows IME"
+"pt": "Desligar teclado de idiomas asiáticos",
+"en": "Turn off Asian language keyboard"
 },
 "desc": {
-"pt": "Desliga o IME do Windows na janela (CJK não rouba WASD).",
-"en": "Disables the Windows IME in the window (CJK does not steal WASD)."
+"pt": "Desliga o editor de idiomas do Windows na janela do jogo (evita que teclados chinês, japonês ou coreano roubem o WASD).",
+"en": "Turns off the Windows language editor in the game window (keeps Chinese, Japanese or Korean keyboards from taking WASD)."
 },
 "def": {
 "pt": "Ligado",
@@ -21370,12 +21434,12 @@
 "key": "LARP_DSP_REVERB",
 "env": "LARP_DSP_REVERB",
 "label": {
-"pt": "Reverb por convolução",
-"en": "Convolution reverb"
+"pt": "Eco do ambiente (reverb)",
+"en": "Room echo (reverb)"
 },
 "desc": {
-"pt": "0 desliga o reverb por convolução na CPU (muda o som; para comparar engasgos).",
-"en": "0 disables CPU convolution reverb (changes the sound; for comparing stutters)."
+"pt": "Desligado tira o eco calculado pelo processador (muda o som; serve para comparar engasgos).",
+"en": "Off removes the echo computed by the processor (changes the sound; useful to compare stutters)."
 },
 "def": {
 "pt": "1",
@@ -21430,12 +21494,12 @@
 "key": "LARP_XMA_PRIORITY",
 "env": "LARP_XMA_PRIORITY",
 "label": {
-"pt": "Prioridade do decodificador XMA",
-"en": "XMA decoder priority"
+"pt": "Prioridade do áudio",
+"en": "Audio priority"
 },
 "desc": {
-"pt": "Prioridade da thread decodificadora de áudio XMA.",
-"en": "Priority of the XMA audio decoder thread."
+"pt": "Prioridade da parte do jogo que lê o áudio.",
+"en": "Priority of the part of the game that reads audio."
 },
 "def": {
 "pt": "Acima do normal",
@@ -21493,8 +21557,8 @@
 "en": "Experimental virtual HUD"
 },
 "desc": {
-"pt": "HUD virtual experimental (muda quando hud_placement/hud_scale valem).",
-"en": "Experimental virtual HUD (changes when hud_placement/hud_scale apply)."
+"pt": "HUD virtual experimental (muda quando a posição ou o tamanho do radar estão escolhidos).",
+"en": "Experimental virtual HUD (changes when the radar position or size is chosen)."
 },
 "def": {
 "pt": "0",
@@ -24374,12 +24438,12 @@
 "key": "LARP_XEFG_HUDLESS",
 "env": "LARP_XEFG_HUDLESS",
 "label": {
-"pt": "HUD no XeSS-FG nativo",
-"en": "HUD with native XeSS-FG"
+"pt": "HUD na geração do XeSS",
+"en": "HUD in XeSS generation"
 },
 "desc": {
-"pt": "Como o XeSS-FG nativo trata a interface: interpolate (padrão) gera os quadros com a imagem inteira e funciona com DLSS; composite cola o HUD por cima dos quadros gerados, mas precisa de uma imagem sem HUD e desliga a geração se ela faltar; off é o comportamento antigo. Desligar \"Geração de quadros sem HUD\" também desliga.",
-"en": "How native XeSS-FG handles the interface: interpolate (default) generates frames from the whole image and works with DLSS; composite pastes the HUD over generated frames but needs a HUD-less image and turns generation off if it is missing; off is the old behaviour. Turning off \"Frame generation without HUD\" also turns it off."
+"pt": "Como a geração de quadros do XeSS trata a interface: gerar com a imagem inteira (funciona com DLSS), colar o HUD por cima dos quadros gerados, ou o jeito antigo.",
+"en": "How XeSS frame generation handles the interface: generate with the whole image (works with DLSS), paste the HUD over the generated frames, or the old way."
 },
 "def": {
 "pt": "fallback",
@@ -24421,6 +24485,9 @@
 "builds": [
 "D",
 "E"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {
@@ -24687,6 +24754,9 @@
 "native": true,
 "builds": [
 "E"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {
@@ -25193,12 +25263,12 @@
 "key": "LARP_NO_ECOQOS",
 "env": "LARP_NO_ECOQOS",
 "label": {
-"pt": "Prioridade de CPU (fora do EcoQoS)",
-"en": "CPU priority (out of EcoQoS)"
+"pt": "Prioridade do processador",
+"en": "Processor priority"
 },
 "desc": {
-"pt": "Ligado por padrão: o Windows 11 não põe o jogo no modo de eficiência (EcoQoS), então a CPU segue em velocidade cheia com a janela em segundo plano (Alt-Tab) e a compilação de shaders não desacelera. Desligado grava 0 e deixa o Windows economizar energia.",
-"en": "On by default: Windows 11 does not put the game in efficiency mode (EcoQoS), so the CPU stays at full speed with the window in the background (Alt-Tab) and shader compiling does not slow down. Off writes 0 and lets Windows save power."
+"pt": "Ligado por padrão: o Windows 11 não põe o jogo no modo de economia, então o processador segue rápido com o jogo em segundo plano (Alt-Tab). Desligado deixa o Windows economizar energia.",
+"en": "On by default: Windows 11 does not put the game in efficiency mode, so the processor stays fast with the game in the background (Alt-Tab). Off lets Windows save power."
 },
 "def": {
 "pt": "ligado",
@@ -26157,12 +26227,12 @@
 "key": "LARP_AUDIO_ASYNC",
 "env": "LARP_AUDIO_ASYNC",
 "label": {
-"pt": "Áudio em threads próprias",
-"en": "Audio on its own threads"
+"pt": "Áudio em paralelo",
+"en": "Audio in parallel"
 },
 "desc": {
-"pt": "Ligado por padrão: a decodificação do áudio (Opus) e os efeitos de som rodam em threads próprias, fora da thread do jogo, o que alivia a CPU em cenas cheias. Desligado grava 0 e volta ao modo antigo.",
-"en": "On by default: audio decoding (Opus) and sound effects run on their own threads, off the game's thread, which eases the CPU in busy scenes. Off writes 0 and goes back to the old way."
+"pt": "Ligado por padrão: o áudio e os efeitos de som rodam em paralelo ao jogo, o que alivia o processador em cenas cheias. Desligado volta ao modo antigo.",
+"en": "On by default: audio and sound effects run alongside the game, which eases the processor in busy scenes. Off goes back to the old mode."
 },
 "def": {
 "pt": "ligado",
@@ -27633,6 +27703,9 @@
 "builds": [
 "Z"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -27696,6 +27769,9 @@
 "native": true,
 "builds": [
 "Z"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -27764,6 +27840,9 @@
 "builds": [
 "Z"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -27827,6 +27906,9 @@
 "native": true,
 "builds": [
 "Z"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -27905,6 +27987,9 @@
 "native": true,
 "builds": [
 "Z"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -28428,6 +28513,9 @@
 "builds": [
 "Z"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -28828,12 +28916,12 @@
 "key": "LARP_ASYNC_COMPUTE",
 "env": "LARP_ASYNC_COMPUTE",
 "label": {
-"pt": "Placa: computação assíncrona",
-"en": "Card: async compute"
+"pt": "Computação assíncrona",
+"en": "Async compute"
 },
 "desc": {
-"pt": "O trabalho de compute do jogo roda numa fila própria da placa, ao lado do gráfico; melhora as quedas de quadro (1% low). Fica desligado sozinho em Radeon RX 6000. Desligue se aparecer sombra escura ou imagem estranha.",
-"en": "The game's compute work runs on the card's own compute queue, beside graphics; improves frame drops (1% low). Stays off by itself on Radeon RX 6000. Turn it off if dark shadows or odd images show up."
+"pt": "Parte do trabalho da placa roda em paralelo ao gráfico; melhora as quedas de quadro (1% low). Fica desligado sozinho em Radeon RX 6000. Desligue se aparecer sombra escura ou imagem estranha.",
+"en": "Part of the card work runs alongside the graphics; improves frame drops (1% low). Turns itself off on Radeon RX 6000. Turn it off if dark shadows or a strange image show up."
 },
 "def": {
 "pt": "ligado",
@@ -30029,6 +30117,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -30569,6 +30660,367 @@
 "access": "write"
 },
 {
+"id": "env:LARP_ALIAS_SHARE_OVER",
+"g": 3,
+"src": "env",
+"key": "LARP_ALIAS_SHARE_OVER",
+"env": "LARP_ALIAS_SHARE_OVER",
+"label": {
+"pt": "Compartilhar memória de efeitos (menos VRAM)",
+"en": "Share effects memory (less VRAM)"
+},
+"desc": {
+"pt": "Em placas NVIDIA de até 16 GB, as memórias temporárias dos efeitos passam a dividir o mesmo espaço mais cedo, e o jogo usa menos memória de vídeo. Vale com \"Dividir memória de vídeo quando falta\" no automático. Desligado: como antes. Vale a partir da próxima abertura.",
+"en": "On NVIDIA cards up to 16 GB, the effects' temporary memory starts sharing the same space sooner, and the game uses less video memory. Works with \"Share video memory when short\" on automatic. Off: as before. Takes effect at the next launch."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "segmented",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "NVIDIA",
+"en": "NVIDIA"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "ligado: menos memória de vídeo",
+"en": "on: less video memory"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": true,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "main",
+"rule": {
+"values": [
+"15"
+]
+},
+"store": "env",
+"pick": {
+"def": {
+"pt": "Desligado",
+"en": "Off"
+},
+"v": {
+"15": {
+"pt": "Ligado",
+"en": "On"
+}
+}
+},
+"access": "write"
+},
+{
+"id": "env:LARP_IDLE_TRIM",
+"g": 3,
+"src": "env",
+"key": "LARP_IDLE_TRIM",
+"env": "LARP_IDLE_TRIM",
+"label": {
+"pt": "Devolver memória parada",
+"en": "Give back idle memory"
+},
+"desc": {
+"pt": "Quando sobra memória de vídeo por alguns segundos e o jogo está rodando liso, devolve os blocos vazios que ficaram parados, sempre deixando uma reserva. Desligado: como antes. Vale a partir da próxima abertura.",
+"en": "When video memory has been left over for a few seconds and the game runs smoothly, gives back the empty blocks left idle, always keeping a reserve. Off: as before. Takes effect at the next launch."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer",
+"en": "any"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "ligado: menos memória de vídeo parada",
+"en": "on: less idle video memory"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "main",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_TEX_TOP_MIP_DROP",
+"g": 3,
+"src": "env",
+"key": "LARP_TEX_TOP_MIP_DROP",
+"env": "LARP_TEX_TOP_MIP_DROP",
+"label": {
+"pt": "Economia de textura em placas de até 8 GB",
+"en": "Texture saving on cards up to 8 GB"
+},
+"desc": {
+"pt": "Em placas com até 8 GB de memória de vídeo, as texturas grandes deixam de carregar o nível mais detalhado: sobra memória para o resto do jogo, com um pouco menos de nitidez de muito perto. Em placas maiores não muda nada. Desligado: como antes. Vale a partir da próxima abertura.",
+"en": "On cards with up to 8 GB of video memory, large textures no longer load their most detailed level: memory is left for the rest of the game, with a little less sharpness up close. On bigger cards nothing changes. Off: as before. Takes effect at the next launch."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "segmented",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "placas de até 8 GB",
+"en": "cards up to 8 GB"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "menos detalhe de perto nas texturas grandes",
+"en": "less detail up close on large textures"
+},
+"performance": {
+"pt": "ligado: menos memória de vídeo",
+"en": "on: less video memory"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": true,
+"native": true,
+"builds": [
+"U"
+],
+"section": "main",
+"rule": {
+"values": [
+"auto"
+]
+},
+"store": "env",
+"pick": {
+"def": {
+"pt": "Desligado",
+"en": "Off"
+},
+"v": {
+"auto": {
+"pt": "Ligado",
+"en": "On"
+}
+}
+},
+"access": "write"
+},
+{
+"id": "env:LARP_DEPTH_TWIN_LAZY",
+"g": 3,
+"src": "env",
+"key": "LARP_DEPTH_TWIN_LAZY",
+"env": "LARP_DEPTH_TWIN_LAZY",
+"label": {
+"pt": "Criar memória de profundidade só quando usada",
+"en": "Make depth memory only when used"
+},
+"desc": {
+"pt": "As cópias extras das imagens de profundidade só são criadas quando o jogo realmente as usa, e não todas de uma vez: menos memória de vídeo sem mudar a imagem. Desligado: como antes. Vale a partir da próxima abertura.",
+"en": "The extra copies of the depth images are made only when the game really uses them, not all at once: less video memory without changing the picture. Off: as before. Takes effect at the next launch."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer",
+"en": "any"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "nenhum",
+"en": "none"
+},
+"performance": {
+"pt": "ligado: menos memória de vídeo",
+"en": "on: less video memory"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "main",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
+"access": "write"
+},
+{
+"id": "env:LARP_SHARPENER",
+"g": 1,
+"src": "env",
+"key": "LARP_SHARPENER",
+"env": "LARP_SHARPENER",
+"label": {
+"pt": "Filtro de nitidez",
+"en": "Sharpening filter"
+},
+"desc": {
+"pt": "RCAS segura halo e ruído; NIS é o padrão.",
+"en": "RCAS holds back halos and noise; NIS is the default."
+},
+"def": {
+"pt": "NIS",
+"en": "NIS"
+},
+"ui": "segmented",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer, com DLSS ou XeSS",
+"en": "any, with DLSS or XeSS"
+},
+"f10": {
+"pt": "F10 > Imagem (Picture)",
+"en": "F10 > Picture"
+},
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "RCAS segura halo e ruído; CAS só realça",
+"en": "RCAS holds back halos and noise; CAS only sharpens"
+},
+"performance": {
+"pt": "custo pequeno",
+"en": "small cost"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": false,
+"native": true,
+"builds": [
+"U"
+],
+"section": "main",
+"rule": {
+"values": [
+"rcas",
+"cas"
+]
+},
+"store": "env",
+"pick": {
+"def": {
+"pt": "NIS (padrão)",
+"en": "NIS (default)"
+},
+"v": {
+"rcas": {
+"pt": "RCAS",
+"en": "RCAS"
+},
+"cas": {
+"pt": "CAS",
+"en": "CAS"
+}
+}
+},
+"access": "write"
+},
+{
 "id": "settings:depth_of_field",
 "g": 0,
 "src": "settings.ini",
@@ -30770,6 +31222,70 @@
 },
 "store": "settings",
 "section_ini": "picture",
+"access": "write"
+},
+{
+"id": "env:LARP_VRS",
+"g": 0,
+"src": "env",
+"key": "LARP_VRS",
+"env": "LARP_VRS",
+"label": {
+"pt": "Sombreamento variável",
+"en": "Variable rate shading"
+},
+"desc": {
+"pt": "O jogo faz menos trabalho nas partes da imagem onde o detalhe pesa menos: mais FPS com pouca diferença visível. Precisa do sombreamento variável ligado no Avançado e de placa com suporte (GeForce RTX, Radeon RX 6000 ou mais nova, Arc).",
+"en": "The game does less work on the parts of the image where detail matters less: more FPS with little visible difference. Needs variable rate shading on in Advanced and a card that supports it (GeForce RTX, Radeon RX 6000 or newer, Arc)."
+},
+"def": {
+"pt": "desligado",
+"en": "off"
+},
+"ui": "toggle",
+"apply": {
+"pt": "próxima abertura",
+"en": "next launch"
+},
+"gpu": {
+"pt": "qualquer",
+"en": "any"
+},
+"f10": null,
+"prec": {
+"pt": "env (bin\\launch.ps1 limpa LARP_* herdados; adicionar depois do bloco de limpeza) > padrão",
+"en": "env (bin\\launch.ps1 clears inherited LARP_*; add after the cleanup block) > default"
+},
+"impact": {
+"quality": {
+"pt": "partes da imagem com menos detalhe, escolhidas pelo jogo",
+"en": "parts of the picture with less detail, picked by the game"
+},
+"performance": {
+"pt": "ligado: mais FPS em placa com suporte",
+"en": "on: more FPS on a card that supports it"
+},
+"latency": {
+"pt": "nenhum",
+"en": "none"
+}
+},
+"restart": true,
+"nvidia": false,
+"latency": false,
+"lowers": true,
+"native": true,
+"builds": [
+"U"
+],
+"section": "main",
+"rule": {
+"values": [
+"0",
+"1"
+]
+},
+"store": "env",
 "access": "write"
 }
 ]

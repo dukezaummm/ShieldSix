@@ -87,11 +87,15 @@ fn is_sha(s: &str) -> bool {
     s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-/// The SHA-256 BUILD.txt declares for larp.exe ("larp.exe SHA-256: <64 hex>"), upper case.
+/// The SHA-256 BUILD.txt declares for the game's exe ("shield.exe SHA-256: <64 hex>"; LarpCity's
+/// packages and ShieldSix builds up to 0.6.1 say "larp.exe SHA-256:"), upper case.
 pub fn declared_sha(build_txt: &str) -> Option<String> {
     build_txt.lines().find_map(|l| {
         let l = l.trim().trim_start_matches('\u{feff}');
-        let rest = l.get(..17).filter(|p| p.eq_ignore_ascii_case("larp.exe sha-256:")).map(|_| l[17..].trim())?;
+        let rest = larp::GAME_EXES.iter().find_map(|n| {
+            let head = format!("{n} sha-256:");
+            l.get(..head.len()).filter(|p| p.eq_ignore_ascii_case(&head)).map(|_| l[head.len()..].trim())
+        })?;
         let h = rest.split_whitespace().next()?;
         is_sha(h).then(|| h.to_uppercase())
     })
@@ -168,7 +172,7 @@ fn label_of(i: &BuildIdentity) -> String {
             None => format!("Nativa {} sobre {v}", i.stage.as_deref().unwrap_or("?")),
         },
         BuildKind::Unknown => format!("Personalizada (hash {})", i.short.as_deref().unwrap_or("?")),
-        BuildKind::Missing => "larp.exe ausente".into(),
+        BuildKind::Missing => format!("{} ausente", larp::GAME_EXE),
     }
 }
 
@@ -492,6 +496,9 @@ mod tests {
         assert_eq!(declared_sha("\u{feff}LARP.EXE sha-256:   ABCD"), None);
         assert_eq!(declared_sha(LINE_131), None);
         assert_eq!(declared_sha("larp.exe SHA-256: zz"), None);
+        let sha = "A".repeat(64);
+        assert_eq!(declared_sha(&format!("ShieldSix LARP v1.3.1\nshield.exe SHA-256: {}\n", sha.to_lowercase())), Some(sha.clone()));
+        assert_eq!(declared_sha(&format!("SHIELD.EXE sha-256:   {sha}")), Some(sha));
         assert_eq!(declared_sha("çççççççççççççççççç"), None);
     }
 

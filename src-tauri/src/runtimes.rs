@@ -651,7 +651,7 @@ pub const PKGS: &[Pkg] = &[
             mm("D3D12\\D3D12Core.dll", "build/native/bin/x64/D3D12Core.dll", "70A6D47D335B4A15180544C01A35B84474522A369DC582D85FE057313A3AEAA0", MS, "1.620.2.0"),
             mm("D3D12\\LICENSE.txt", "LICENSE.txt", "c30b054818f141f016901bbb6260069bed3bdb0ee30bbad52f389258ec1a50af", None, "1.620.2"),
         ],
-        compatibility: "larp.exe (D3D12SDKVersion 620) loads bin\\D3D12\\D3D12Core.dll; only 1.620.2 serves",
+        compatibility: "shield.exe (D3D12SDKVersion 620) loads bin\\D3D12\\D3D12Core.dll; only 1.620.2 serves",
     },
     Pkg {
         id: "dlss",
@@ -666,7 +666,7 @@ pub const PKGS: &[Pkg] = &[
             // (same file and hash as the Streamline SDK's copy)
             mm("dlss\\nvngx_dlssg.dll", "", "8d59d49b36410dd6b62fef2503a5871d347415bd85d943fa0848563a95dd50c7", NV, "310.9.16.0"),
         ],
-        compatibility: "larp.exe loads them from bin\\dlss (LARP_DLSS_PATH); DLSS runs on GeForce RTX only, DLSS frame generation of its own on RTX 40/50",
+        compatibility: "shield.exe loads them from bin\\dlss (LARP_DLSS_PATH); DLSS runs on GeForce RTX only, DLSS frame generation of its own on RTX 40/50",
     },
     Pkg {
         id: "dlss-int8",
@@ -701,7 +701,7 @@ pub const PKGS: &[Pkg] = &[
             mm("fsr\\amd_fidelityfx_upscaler_dx12.dll", "", "aad4fccccb29084a655f9a4f9f613bd22c8c03fb4a0f8840148cc6543b4ccace", AMD, "4.1.2.4555"),
             mm("fsr\\amd_fidelityfx_framegeneration_dx12.dll", "", "e6843252f58b0341a0d80f6a20bc0d840643ee95bc48c22cac08745344577bb6", AMD, "4.0.2.4555"),
         ],
-        compatibility: "larp.exe loads them from bin\\fsr (LARP_FSR_PATH); FSR runs on any Direct3D 12 card",
+        compatibility: "shield.exe loads them from bin\\fsr (LARP_FSR_PATH); FSR runs on any Direct3D 12 card",
     },
     Pkg {
         id: "xess",

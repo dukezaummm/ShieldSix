@@ -19,9 +19,77 @@
    5 elementos centrados: marca, titulo (estado), resumo da config, JOGAR, linha de estado.
    Ultima sessao numa linha discreta acima do dock. */
 .play { display: flex; flex-direction: column; align-items: center; text-align: center; min-height: calc(100vh - 58px - 142px); }
-.play-top { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 0; }
-.play-top:empty { display: none; }
-.play-top .rb-banner { margin: 0; max-width: 720px; }
+/* Inicio fixo: a pagina ocupa a area util inteira e nao rola. O heroi fica no centro e encolhe com a altura;
+   o canto superior direito tem o status do momento, os cartoes de andamento, a pilula de avisos e a comunidade
+   (que some primeiro quando falta altura; Home.tsx mede). Rolar dentro do canto fica so como ultimo recurso. */
+.content.content-fixed { overflow: hidden; }
+.content-fixed > .play { position: relative; height: 100%; min-height: 0; }
+.play-corner {
+  position: absolute; top: 0; right: 0; z-index: 2; width: 340px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 10px; text-align: left; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent;
+}
+.play-corner > * { margin: 0; max-width: none; flex: none; }
+.play-corner .rb-banner { flex-wrap: wrap; }
+/* cartoes da coluna: em pe (texto em cima, botoes embaixo) e com fundo de vidro para ler sobre o banner */
+.play-corner .crash-card { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 8px; width: auto; max-width: none; padding: 10px 12px;
+  background: var(--glass); border-color: var(--glass-line); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+.play-corner .crash-card-t { flex: none; }
+.play-corner .crash-card-act { margin-left: 0; }
+/* cartao de status (abrindo, jogo aberto, kit): faixa de 3 px a esquerda no tom, titulo e uma linha */
+.play-st {
+  display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px 11px 14px; border-radius: 12px; position: relative; overflow: hidden;
+  background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  animation: playin .16s ease-out both;
+}
+.play-st::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--cyan); }
+.play-st.ok::before { background: var(--ok, #3ecf8e); }
+.play-st.warn::before { background: var(--warn); }
+.play-st-ic { flex: none; display: flex; align-items: center; justify-content: center; width: 16px; height: 18px; color: var(--cyan); }
+.play-st.warn .play-st-ic { color: var(--warn); }
+.play-st-b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.play-st-b b { font-size: 13.5px; font-weight: 600; color: var(--txt); }
+.play-st-b span { font-size: 12px; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.play-st .btn { flex: none; align-self: center; }
+/* pilula "N avisos": uma linha; a lista abre num popover solido logo abaixo (fixo na tela, fora do corte do canto) */
+.play-pill-w[hidden] { display: none; }
+.play-pill {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px 8px 12px; border-radius: 10px; cursor: pointer; text-align: left;
+  font: inherit; font-size: 12.5px; color: var(--warn); background: rgba(30,24,12,.82); border: 1px solid rgba(245,179,66,.28);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+}
+.play-pill:hover { border-color: rgba(245,179,66,.5); }
+.play-pill:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.play-pill-ic { flex: none; }
+.play-pill-t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.play-pill-ch { flex: none; transition: transform .15s; }
+.play-pill[aria-expanded="true"] .play-pill-ch { transform: rotate(90deg); }
+.play-pop {
+  position: fixed; z-index: 45; width: 360px; max-width: calc(100vw - 16px); max-height: min(420px, calc(100vh - 200px)); overflow-y: auto; overscroll-behavior: contain;
+  padding: 8px; border-radius: 12px; background: var(--surface-strong); border: 1px solid var(--line2); box-shadow: 0 18px 40px -12px rgba(0,0,0,.8);
+  scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent;
+}
+.play-pop[hidden] { display: none; }
+.play-pop-l { display: flex; flex-direction: column; gap: 6px; }
+.play-pop-l .play-warn { margin: 0; max-width: none; }
+.play-pop-l .play-status {
+  display: block; margin: 0; max-width: 100%; width: 100%; text-align: left; padding: 8px 12px; border-radius: 10px; min-height: 0;
+  background: var(--inset); border: 1px solid var(--glass-line);
+}
+.play-pop-l .play-status.warn { border-color: rgba(245,179,66,.28); }
+/* o heroi fica sempre centralizado na tela inteira; a coluna do canto so encolhe na janela estreita */
+@media (max-width: 1279px) {
+  .play-corner { width: 280px; }
+}
+/* alturas pequenas: tudo do heroi encolhe junto */
+.content-fixed .play-mark { width: clamp(52px, 12vh, 96px); height: clamp(52px, 12vh, 96px); margin-bottom: clamp(10px, 3vh, 28px); }
+.content-fixed .play-title { font-size: clamp(26px, 5vh, 39px); }
+.content-fixed .play-btn { margin-top: clamp(14px, 4vh, 32px); }
+.content-fixed .play .btn-wide { height: clamp(46px, 8vh, 58px); }
+/* no Inicio os avisos rapidos saem embaixo a direita, acima do dock, e nao cobrem a coluna do canto */
+.app.on-home .toasts { top: auto; bottom: 84px; flex-direction: column-reverse; }
+button.play-sub { border: 0; background: transparent; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; padding: 0; }
+button.play-sub:hover { color: var(--txt); text-decoration: underline; text-underline-offset: 3px; }
+button.play-sub:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 6px; }
 .play-mid { position: relative; isolation: isolate; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; padding-bottom: 6vh; }
 /* contraste: sombra radial atras da coluna central, o banner continua visivel */
 .play-scrim {
@@ -47,7 +115,13 @@
 .play .btn-wide.prog { background: rgba(255,255,255,.06); border-color: var(--line2); color: var(--txt); box-shadow: 0 16px 34px -14px rgba(0,0,0,.8); }
 .play .btn-wide.prog.full { border-color: rgba(0,211,243,.55); color: var(--cyan); }
 .play .btn-wide.prog.indet .btn-wide-fill { background: linear-gradient(90deg, rgba(255,255,255,.28), rgba(255,255,255,.12)); box-shadow: inset 3px 0 0 rgba(255,255,255,.8); }
-.play-min { margin-top: 16px; width: min(420px, 100%); text-align: left; }
+/* Minimizar ao jogar: switch compacto; ao lado do JOGAR com largura, embaixo dele (uma linha) na janela estreita */
+.play-btn { position: relative; display: flex; flex-direction: column; align-items: center; }
+.play-btn > .btn-wide, .play-btn > div { order: 1; }
+.play-min { order: 2; display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; height: 24px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+@media (min-width: 1280px) {
+  .play-min { position: absolute; left: calc(100% + 18px); top: 50%; transform: translateY(-50%); margin: 0; }
+}
 /* Apoie o projeto: a mesma linha do Minimizar ao jogar; no Inicio ganha um X pequeno na lateral */
 .coffee { position: relative; }
 .coffee-t { display: inline-flex; align-items: center; gap: 7px; }
@@ -62,7 +136,6 @@
 .coffee-x:hover { color: var(--txt); background: rgba(255,255,255,.06); }
 .coffee-x:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
 .prefs-pane > .coffee { flex: 1 1 auto; margin-top: 6px; }
-.play-min > .coffee { margin-top: 6px; }
 .play-status { margin-top: 14px; min-height: 18px; font-size: 12px; color: var(--faint); max-width: 560px; }
 button.play-status { border: 0; background: transparent; font: inherit; font-size: 12px; cursor: pointer; padding: 0; }
 button.play-status:hover { color: var(--txt2); text-decoration: underline; text-underline-offset: 3px; }
@@ -577,3 +650,4 @@ table.diff td b { color: var(--cyan); }
 .dir-row-s svg { flex: none; margin-top: 1px; }
 .dir-row-s.ok { color: var(--ok); }
 .dir-row-s.bad { color: var(--bad); }
+.dd-item.dis { cursor: default; opacity: .45; }

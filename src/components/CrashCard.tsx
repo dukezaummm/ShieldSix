@@ -1,4 +1,4 @@
-import { BellOff, CircleCheck, Clock, Copy, FileText, FolderOpen, MemoryStick, PackageX, TriangleAlert, Video, X } from "lucide-react";
+import { BellOff, CircleCheck, Clock, Copy, FileText, FolderOpen, MemoryStick, PackageX, Play, TriangleAlert, Video, Wrench, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, type CrashBrief } from "../api";
 import type { Outsider } from "../api/saves";
@@ -12,6 +12,7 @@ import "../styles/saves.css";
 export function crashReason(c: CrashBrief, t: Dict): string {
   const r = t.crash.codes as Record<string, string>;
   if (c.kind === "headless") return t.crash.headless;
+  if (c.kind === "unfinished") return t.crash.unfinished;
   if (c.code && r[c.code]) return r[c.code];
   if (c.code) return tpl(t.crash.exception, { code: c.code });
   if (c.kind === "exit" && c.exit_code !== null) return tpl(t.crash.exitCode, { code: c.exit_code });
@@ -56,10 +57,11 @@ export function OutsideLines({ outs }: { outs: Outsider[] }) {
  *  "Abrir relatorio" e "Copiar". Nada em saida limpa; nunca impede o Jogar; o X esconde.
  *  "Abrir uma vez sem mods" vai pelo mesmo caminho do Jogar da Inicio (`onNoMods`, com a pergunta quando a
  *  verificacao do kit falha) e fica desligado quando o Jogar estaria (`blocked`). */
-export function CrashCard({ blocked, onNoMods }: { blocked: boolean; onNoMods: () => void }) {
+export function CrashCard({ blocked, onNoMods, onPlay }: { blocked: boolean; onNoMods: () => void; onPlay: () => void }) {
   const { t, f } = useI18n();
   const { crash, dismissCrash, crashReport, run, toast } = useStore();
   const [outsideModalOpen, setOutsideModalOpen] = useState(false);
+  const [repairing, setRepairing] = useState(false);
   const outsideCount = crash?.outside?.length ?? 0;
   const crashId = crash?.id;
   const hasOutsidePrograms = outsideCount > 0;
@@ -77,6 +79,15 @@ export function CrashCard({ blocked, onNoMods }: { blocked: boolean; onNoMods: (
     if (text === undefined) return;
     void navigator.clipboard?.writeText(text).then(() => toast(t.crash.copied, "ok"), () => toast(t.crash.copyFail, "warn"));
   };
+  // "Reparar": so no clique, com o jogo fechado; o que foi feito volta em linhas
+  const repair = async () => {
+    setRepairing(true);
+    const lines = await run(api.crashRepair);
+    setRepairing(false);
+    if (lines === undefined) return;
+    toast(lines.length > 0 ? lines.join("\n") : t.crash.repairNothing, "ok");
+  };
+  const title = crash.kind === "headless" ? t.crash.titleHeadless : crash.kind === "unfinished" ? t.crash.titleUnfinished : t.crash.title;
   return (
     <>
       {outsideModalOpen && outsideCount > 0 && (
@@ -89,9 +100,10 @@ export function CrashCard({ blocked, onNoMods }: { blocked: boolean; onNoMods: (
       )}
       <div className="crash-card play-in" role="status">
         <div className="crash-card-t">
-          <strong>{crash.kind === "headless" ? t.crash.titleHeadless : t.crash.title}</strong>
+          <strong>{title}</strong>
           <span className="muted" title={line}>{line}</span>
           {crash.hint && crash.hint !== "outside_program" && <span className="small">{t.crash.hints[crash.hint]}</span>}
+          {crash.kind === "unfinished" && <span className="small">{t.crash.unfinishedHint}</span>}
           {codeExplanation && <span className="small">{codeExplanation}</span>}
           {crash.kind !== "headless" && crash.code === "0xc0000409" && !crash.hint && (
             <span className="small">{t.crash.failFast}</span>
@@ -109,6 +121,12 @@ export function CrashCard({ blocked, onNoMods }: { blocked: boolean; onNoMods: (
         <div className="crash-card-act">
           {crash.no_mods && (
             <button type="button" className="btn sub sm" disabled={blocked} title={t.crash.noModsHint} onClick={onNoMods}><PackageX size={13} aria-hidden />{t.crash.noMods}</button>
+          )}
+          {crash.kind !== "headless" && (
+            <button type="button" className="btn sub sm" disabled={blocked} onClick={onPlay}><Play size={13} aria-hidden />{t.crash.relaunch}</button>
+          )}
+          {crash.kind !== "headless" && (
+            <button type="button" className="btn sub sm" disabled={blocked || repairing} title={t.crash.repairHint} onClick={() => void repair()}><Wrench size={13} aria-hidden />{t.crash.repair}</button>
           )}
           <button type="button" className="btn sub sm" onClick={() => void run(() => api.crashReportOpen(crash.id))}><FileText size={13} aria-hidden />{t.crash.open}</button>
           <button type="button" className="btn sub sm" onClick={() => void copy()}><Copy size={13} aria-hidden />{t.crash.copy}</button>

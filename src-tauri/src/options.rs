@@ -102,9 +102,19 @@ pub struct Opt {
     /// Offered, written and passed at start only while bin\larp.exe is one of them.
     #[serde(default)]
     pub builds: Vec<String>,
+    /// The builds that do NOT read it although they stand on one of `builds` (`V`: the engine's new base
+    /// reads none of the heap, mesh or interface variables of stages U and Z). Checked before `builds`.
+    #[serde(default, rename = "notBuilds")]
+    pub not_builds: Vec<String>,
     /// A kit choice's owner in the kit (`tweak`, `stream`, `console`, `heap`).
     #[serde(default)]
     pub link: Option<String>,
+    /// LARP's own default, in words per language (`on`, `off`, `fast`, `the game decides`...).
+    #[serde(default)]
+    pub def: Option<BTreeMap<String, String>>,
+    /// The control the page draws (`toggle`, `select`...).
+    #[serde(default)]
+    pub ui: Option<String>,
 }
 
 impl Opt {
@@ -114,6 +124,9 @@ impl Opt {
     }
     /// Whether the installed build (its [`crate::build_id::option_tokens`]) reads this option.
     fn fits(&self, tokens: &[String]) -> bool {
+        if self.not_builds.iter().any(|b| tokens.contains(b)) {
+            return false;
+        }
         self.builds.is_empty() || self.builds.iter().any(|b| tokens.contains(b))
     }
     /// The file key of an ini option (controls.ini `bind:` rows are the key after it).
@@ -154,6 +167,41 @@ fn key_token(t: &str) -> Option<String> {
 
 pub fn find(id: &str) -> Option<&'static Opt> {
     all().iter().find(|o| o.id == id)
+}
+
+/// Whether a start variable is an on/off switch (its values only `0` and `1`, or drawn as a toggle).
+fn env_switch(o: &Opt) -> bool {
+    let vals = o.rule.as_ref().map(|r| r.values.as_slice()).unwrap_or_default();
+    o.ui.as_deref() == Some("toggle") || (!vals.is_empty() && vals.iter().all(|v| v == "0" || v == "1"))
+}
+
+/// What the game really runs with for start variable `name`: the value given (`on`/`true`/`yes` read
+/// as `1` and `off`/`false`/`no` as `0` for a switch), or, when none was given, LARP's own default
+/// where the catalog says it as a value (`on` -> `1` when `1` turns it on, `fast`...). None: given
+/// nothing and the default is not one value (by the card, the game decides...), or not in the catalog.
+pub fn env_effective(name: &str, given: Option<&str>) -> Option<String> {
+    let o = find(&format!("env:{name}"));
+    let vals: &[String] = o.and_then(|o| o.rule.as_ref()).map(|r| r.values.as_slice()).unwrap_or_default();
+    let switchy = o.is_some_and(env_switch) || vals.iter().any(|v| v == "1");
+    let norm = |v: &str| -> String {
+        let l = v.trim().to_ascii_lowercase();
+        match l.as_str() {
+            "on" | "true" | "yes" if switchy => "1".into(),
+            "off" | "false" | "no" if switchy => "0".into(),
+            _ => l,
+        }
+    };
+    if let Some(v) = given {
+        return Some(norm(v));
+    }
+    let def = o?.def.as_ref()?.get("en")?.trim().to_ascii_lowercase();
+    match def.as_str() {
+        "on" if switchy => Some("1".into()),
+        "off" if switchy => Some("0".into()),
+        d @ ("0" | "1") if switchy => Some(d.to_string()),
+        d if vals.iter().any(|v| v.eq_ignore_ascii_case(d)) => Some(d.to_string()),
+        _ => None,
+    }
 }
 
 // ------------------------------------------------------------------ white list
@@ -805,12 +853,15 @@ pub fn apply(ctx: &Ctx, changes: &[(String, Op)]) -> Result<usize, String> {
         }
         // read only by some builds (rc.4, native D or E): the same, taking it out stays allowed
         if !o.fits(&tokens) && *op != Op::Default {
-            return Err(format!("{id} só é lida por {}: o larp.exe instalado não lê esta variável.", builds_text(&o.builds)));
+            if o.not_builds.iter().any(|b| tokens.contains(b)) {
+                return Err(format!("{id}: o jogo instalado não lê esta variável (a base nova do motor não usa mais)."));
+            }
+            return Err(format!("{id} só é lida por {}: o jogo instalado não lê esta variável.", builds_text(&o.builds)));
         }
         // one value of the list read only by some builds (the resolutions and the 20 fps of build Z)
         if let (Op::Set(v), Some(r)) = (op, o.rule.as_ref()) {
             if let Some(b) = r.only.get(v.trim()).filter(|_| !r.value_fits(v.trim(), &tokens)) {
-                return Err(format!("{id} = {} só é lido por {}: o larp.exe instalado não lê este valor.", v.trim(), builds_text(b)));
+                return Err(format!("{id} = {} só é lido por {}: o jogo instalado não lê este valor.", v.trim(), builds_text(b)));
             }
         }
         let store = o.store.as_deref().unwrap_or("");
@@ -911,6 +962,19 @@ pub fn apply(ctx: &Ctx, changes: &[(String, Op)]) -> Result<usize, String> {
     if plan.iter().any(|(o, new, _)| o.key == "frame_generator" && new.as_deref().is_some_and(|v| v.trim().eq_ignore_ascii_case("xess"))) {
         xess_fg_menu(ctx, &now, &mut recs)?;
     }
+    // 2c. back to DLSS frame generation: the two menu lines XeSS wrote go back to what they were (the
+    //     profile's), so the player is not stuck with DLSS-G off until a profile is applied again
+    if plan.iter().any(|(o, new, _)| o.key == "frame_generator" && new.as_deref().is_some_and(|v| v.trim().eq_ignore_ascii_case("dlss"))) {
+        fg_menu_back(ctx, hist.get(&rk), &now, &mut recs)?;
+        // 2d. DLSS frame generation always goes through Streamline (lighter than the NGX path, which
+        //     copies the picture and presents twice on the graphics queue); a profile that wrote ngx
+        //     before does not keep it. With the DLSS INT8 package the MFG Unlocker stays off too.
+        let int8_now = plan.iter().any(|(o, new, _)| o.var() == "LARP_DLSS_INT8_FG" && new.as_deref() == Some("1"))
+            || read_state(ctx)
+                .and_then(|st| st.get("choices")?.get("env")?.get("LARP_DLSS_INT8_FG")?.as_str().map(|v| v.trim() == "1"))
+                .unwrap_or(false);
+        dlss_fg_menu(ctx, int8_now, &now, &mut recs)?;
+    }
     // 3. the kit's record: read again, change choices.env / choices.intro only, written whole
     if !state_edits.is_empty() {
         let mut st = read_state(ctx).ok_or("Backups\\state.json sumiu")?;
@@ -984,6 +1048,148 @@ fn xess_fg_menu(ctx: &Ctx, now: &str, recs: &mut Vec<(String, Rec)>) -> Result<(
         crate::prefs::write_atomic(&file, out.as_bytes())?;
     }
     Ok(())
+}
+
+/// menu_style.ini for DLSS frame generation: `fg_backend = streamline` (the engine falls back to its own
+/// present when Streamline cannot start) and, with the DLSS INT8 package, `mfg_unlocker = 0` (the
+/// package and the Unlocker do not run together).
+fn dlss_fg_menu(ctx: &Ctx, int8: bool, now: &str, recs: &mut Vec<(String, Rec)>) -> Result<(), String> {
+    let file = ctx.menu();
+    let (mut text, crlf) = read_ini(&file).unwrap_or_default();
+    let before = text.clone();
+    let lines: &[(&str, &str)] = if int8 { &[("fg_backend", "streamline"), ("mfg_unlocker", "0")] } else { &[("fg_backend", "streamline")] };
+    for &(key, val) in lines {
+        let prev = menu_get(&text, key);
+        if prev.as_deref().map(str::trim) != Some(val) {
+            text = menu_set(&text, key, val);
+            recs.push((format!("menu:{key}"), Rec::new(prev, Some(val.to_string()), now)));
+        }
+    }
+    if text != before {
+        backup(ctx, &file)?;
+        let out = if crlf { text.replace("\r\n", "\n").replace('\n', "\r\n") } else { text };
+        crate::prefs::write_atomic(&file, out.as_bytes())?;
+    }
+    Ok(())
+}
+
+/// The inverse of [`xess_fg_menu`]: each of the two lines still holding what it wrote (and only then)
+/// gets the value it had before, from the history (None: the line goes out). A line changed since, by
+/// hand, in F10 or by a profile, stays as it is.
+fn fg_menu_back(ctx: &Ctx, mine: Option<&BTreeMap<String, Rec>>, now: &str, recs: &mut Vec<(String, Rec)>) -> Result<(), String> {
+    let Some(mine) = mine else { return Ok(()) };
+    let file = ctx.menu();
+    let Some((mut text, crlf)) = read_ini(&file) else { return Ok(()) };
+    let before = text.clone();
+    for (key, xv) in [("mfg_unlocker", "0"), ("fg_backend", "ngx")] {
+        let id = format!("menu:{key}");
+        let Some(rec) = mine.get(&id) else { continue };
+        let cur = menu_get(&text, key);
+        if rec.written.as_deref() != Some(xv) || cur.as_deref().map(str::trim) != Some(xv) || rec.previous.as_deref().map(str::trim) == Some(xv) {
+            continue;
+        }
+        text = match &rec.previous {
+            Some(v) => menu_set(&text, key, v),
+            None => menu_remove(&text, key),
+        };
+        recs.push((id, Rec::new(cur, rec.previous.clone(), now)));
+    }
+    if text != before {
+        backup(ctx, &file)?;
+        let out = if crlf { text.replace("\r\n", "\n").replace('\n', "\r\n") } else { text };
+        crate::prefs::write_atomic(&file, out.as_bytes())?;
+    }
+    Ok(())
+}
+
+/// The player's upscaler and frame generation lines (settings.ini) and the two menu switches
+/// (menu_style.ini), read before a repair re-runs the kit's profile.
+pub struct FgKeep {
+    settings: Vec<(&'static str, String)>,
+    menu: Vec<(&'static str, String)>,
+}
+
+const FG_SETTINGS: [&str; 3] = ["upscaler", "frame_generator", "frame_generation"];
+const FG_MENU: [&str; 2] = ["fg_backend", "mfg_unlocker"];
+
+pub fn fg_keep(ctx: &Ctx) -> FgKeep {
+    let s = read_ini(&ctx.settings()).map(|(t, _)| t).unwrap_or_default();
+    let m = read_ini(&ctx.menu()).map(|(t, _)| t).unwrap_or_default();
+    FgKeep {
+        settings: FG_SETTINGS.iter().filter_map(|k| ini_get(&s, k).map(|v| (*k, v))).collect(),
+        menu: FG_MENU.iter().filter_map(|k| menu_get(&m, k).map(|v| (*k, v))).collect(),
+    }
+}
+
+/// After a repair re-ran the kit's profile: the lines the player had go back (a repair puts files
+/// back, it does not change the player's upscaler or frame generation).
+pub fn fg_put_back(ctx: &Ctx, keep: &FgKeep) -> Result<(), String> {
+    for (file, lines, is_menu) in [(ctx.settings(), &keep.settings, false), (ctx.menu(), &keep.menu, true)] {
+        if lines.is_empty() {
+            continue;
+        }
+        let Some((mut text, crlf)) = read_ini(&file) else { continue };
+        let before = text.clone();
+        for (k, v) in lines.iter() {
+            let now = if is_menu { menu_get(&text, k) } else { ini_get(&text, k) };
+            if now.as_deref() != Some(v.as_str()) {
+                text = if is_menu { menu_set(&text, k, v) } else { ini_set(&text, k, v, None) };
+            }
+        }
+        if text != before {
+            let out = if crlf { text.replace("\r\n", "\n").replace('\n', "\r\n") } else { text };
+            crate::prefs::write_atomic(&file, out.as_bytes())?;
+        }
+    }
+    Ok(())
+}
+
+/// The frame generation technologies the Options screen offers (one control, many keys).
+pub const FG_TECHS: [&str; 5] = ["off", "dlss", "dlss-int8", "fsr", "xess"];
+
+/// One choice of "Geração de quadros" (technology + multiplier) as the batch [`apply`] takes: the
+/// generator, the multiplier (capped by what the technology makes: FSR 2x, XeSS 4x, DLSS INT8 2x,
+/// DLSS 6x), the two DLSS INT8 start variables and Reflex on when DLSS generates with it off.
+/// `cur` reads the value an option has now (None: no choice). Off keeps the generator.
+pub fn fg_changes(tech: &str, mult: Option<&str>, cur: &dyn Fn(&str) -> Option<String>) -> Result<Vec<(String, Op)>, String> {
+    let t = tech.trim().to_ascii_lowercase();
+    let max = match t.as_str() {
+        "off" => 0,
+        // the DLSS INT8 package generates one frame per game frame (2x), like FSR
+        "fsr" | "dlss-int8" => 2,
+        "xess" => 4,
+        "dlss" => 6,
+        _ => return Err(format!("Geração de quadros desconhecida: {t}.")),
+    };
+    let set = |id: &str, v: &str| (id.to_string(), Op::Set(v.to_string()));
+    let now = |id: &str| cur(id).map(|v| v.trim().to_ascii_lowercase()).filter(|v| !v.is_empty() && v != "default");
+    let mut out = Vec::new();
+    if max == 0 {
+        out.push(set("settings:frame_generation", "off"));
+    } else {
+        let want = match mult.map(|m| m.trim().trim_end_matches(['x', 'X'])) {
+            None | Some("") => 2,
+            Some(m) => m.parse::<u32>().map_err(|_| format!("Multiplicador desconhecido: {m}."))?,
+        };
+        let n = want.clamp(2, max);
+        out.push(set("settings:frame_generator", if t == "dlss-int8" { "dlss" } else { &t }));
+        out.push(set("settings:frame_generation", &format!("{n}x")));
+    }
+    if t == "dlss-int8" {
+        if now("env:LARP_DLSS_INT8").as_deref() != Some("auto-int8") {
+            out.push(set("env:LARP_DLSS_INT8", "auto-int8"));
+        }
+        if now("env:LARP_DLSS_INT8_FG").as_deref() != Some("1") {
+            out.push(set("env:LARP_DLSS_INT8_FG", "1"));
+        }
+    } else if now("env:LARP_DLSS_INT8_FG").is_some() {
+        out.push(("env:LARP_DLSS_INT8_FG".to_string(), Op::Default));
+    }
+    // DLSS-G does not run with Reflex off: turned on in the same batch
+    if (t == "dlss" || t == "dlss-int8") && now("settings:reflex").as_deref() == Some("off") {
+        out.push(set("settings:reflex", "on"));
+    }
+    Ok(out)
 }
 
 // ------------------------------------------------------------------ status
@@ -1161,6 +1367,16 @@ pub fn status(ctx: &Ctx, running: bool, kit_busy: bool) -> Status {
             ));
         }
     }
+    // the one-time clean-up of an old stream number (migrate_stream_budget): said beside the row while
+    // the line stays at the default
+    if let Some(m) = read_stream_migration(ctx).filter(|m| m.options_from.is_some() || m.menu_from.is_some()) {
+        let now_default = texts.get("options").and_then(|t| ini_get(t, "stream_budget")).is_none_or(|v| v.trim().eq_ignore_ascii_case("default"))
+            && texts.get("menu").and_then(|t| menu_get(t, "stream_budget")).is_none_or(|v| v.trim().is_empty() || v.trim().eq_ignore_ascii_case("default"));
+        if now_default {
+            let n = m.options_from.or(m.menu_from).unwrap_or_default();
+            notes.entry("options:stream_budget".into()).or_insert_with(|| stream_migration_note(&n));
+        }
+    }
     let native = ctx.is_native();
     let builds = ctx.build_tokens();
     let env_active = launch_env_with(ctx, native, &builds).into_iter().map(|(k, v)| format!("{k}={v}")).collect();
@@ -1195,7 +1411,23 @@ pub fn launch_env(ctx: &Ctx) -> Vec<(String, String)> {
     let native = choices.keys().any(|k| all().iter().any(|o| o.native && o.var() == k)) && ctx.is_native();
     // the tokens are also what decides LARP_STACKS_AT_KILL (stacks_at_kill_default)
     let tokens = ctx.build_tokens();
-    stacks_at_kill_default(launch_env_of(choices, native, &tokens), &tokens)
+    let settings = read_ini(&ctx.settings()).map(|(t, _)| t).unwrap_or_default();
+    int8_fg_gate(stacks_at_kill_default(launch_env_of(choices, native, &tokens), &tokens), &settings)
+}
+
+/// `LARP_DLSS_INT8_FG=1` only while the game's own frame generation is DLSS and on (settings.ini
+/// `frame_generator = dlss`, `frame_generation` 2x and up), as SHADDER v10 passes it
+/// (shadder-launcher Program.cs:2908-2913): kept after the player moved to FSR or XeSS, or turned
+/// frame generation off, the INT8 package would make frames beside another generator, or alone.
+/// The choice itself stays recorded: back on DLSS, it goes again.
+fn int8_fg_gate(mut env: Vec<(String, String)>, settings_text: &str) -> Vec<(String, String)> {
+    let get = |k: &str| ini_get(settings_text, k).map(|v| v.trim().to_ascii_lowercase());
+    let dlss = get("frame_generator").as_deref() == Some("dlss");
+    let on = get("frame_generation").is_some_and(|v| matches!(v.as_str(), "2x" | "3x" | "4x" | "5x" | "6x"));
+    if !(dlss && on) {
+        env.retain(|(k, v)| !(k == "LARP_DLSS_INT8_FG" && v.trim() != "0"));
+    }
+    env
 }
 
 /// `LARP_STACKS_AT_KILL=1` with the start variables, on a build that keeps it out of the warm cache's
@@ -1397,6 +1629,82 @@ fn auto_xefg_hudless_of(env: &[(String, String)], native: bool, tokens: &[String
     Some((NAME.to_string(), "fallback".to_string()))
 }
 
+// ------------------------------------------------------------------ old stream numbers, cleaned once
+
+/// The record of the one-time clean-up, in the launcher's options folder (beside the history).
+const STREAM_MIGRATION_FILE: &str = "stream-padrao.json";
+/// From this much of the card's own memory an old stream number is cleaned: the engine cuts nothing
+/// there by itself, and a number under the console's pool only blurs the textures (lane-V pager.rs).
+pub const STREAM_CLEAN_FROM_MB: u64 = 9000;
+/// The most an AMD card keeps: 3000 is the engine's remedy for menus that close by themselves there.
+pub const STREAM_AMD_REMEDY_MB: u64 = 3000;
+
+/// What the clean-up did, once per PC: the numbers it put back to the default (None: none there).
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct StreamMigration {
+    pub at: String,
+    /// options.ini's `stream_budget` before, when it was cleaned.
+    pub options_from: Option<String>,
+    /// menu_style.ini's `stream_budget` (the F10 row the engine reads with no number at the start), when cleaned.
+    pub menu_from: Option<String>,
+}
+
+/// Whether a written stream number is an old one to clean on this card (pure): a number under the
+/// console's own pool, on a card of [`STREAM_CLEAN_FROM_MB`] or more that is not integrated; on an AMD
+/// card only above [`STREAM_AMD_REMEDY_MB`] (3000 or less there is the remedy, the player's).
+pub fn stale_stream_number(value: &str, vram_mb: u64, vendor: &str, integrated: bool, pool_mb: u64) -> bool {
+    let Ok(n) = value.trim().parse::<u64>() else { return false };
+    if n == 0 || n >= pool_mb || integrated || vram_mb < STREAM_CLEAN_FROM_MB {
+        return false;
+    }
+    vendor != "amd" || n > STREAM_AMD_REMEDY_MB
+}
+
+fn stream_migration_note(n: &str) -> Txt {
+    txt(
+        format!("Voltou para o padrão (estava em {n} MB). Um número fixo aqui só deixava as texturas borradas nesta placa; o jogo já ajusta sozinho."),
+        format!("Back to the default (it was {n} MB). A fixed number here only blurred the textures on this card; the game adjusts by itself."),
+    )
+}
+
+fn read_stream_migration(ctx: &Ctx) -> Option<StreamMigration> {
+    let t = std::fs::read_to_string(ctx.store.join(STREAM_MIGRATION_FILE)).ok()?;
+    serde_json::from_str(t.trim_start_matches('\u{feff}')).ok()
+}
+
+/// The one-time clean-up of old stream numbers: options.ini's `stream_budget` back to `default` and
+/// menu_style.ini's line taken out (the engine reads it when the start passes no number), each only
+/// when [`stale_stream_number`] says so. Done once per PC (its record in the options folder), and only
+/// once options.ini is there and the card's memory is known; after it a number the player writes
+/// stays. A value of the automatic adjustment on that line is let go too. The game must be closed.
+/// Returns the player's line when something was cleaned.
+pub fn migrate_stream_budget(ctx: &Ctx, vram_mb: u64, vendor: &str, integrated: bool) -> Option<Txt> {
+    if vram_mb == 0 || ctx.store.join(STREAM_MIGRATION_FILE).is_file() {
+        return None;
+    }
+    // no options.ini yet (a folder not set up): the next start looks again
+    let opt_now = file_key(ctx, "options", "stream_budget")?;
+    let pool: u64 = if ctx.series_s() { 3977 } else { 6236 };
+    let stale = |v: &Option<String>| v.as_deref().filter(|v| stale_stream_number(v, vram_mb, vendor, integrated, pool)).map(|v| v.trim().to_string());
+    let mut m = StreamMigration { at: crate::autotune::now_local(), ..Default::default() };
+    if let Some(v) = stale(&opt_now) {
+        put_file_key(ctx, "options", "stream_budget", Some("default")).ok()?;
+        crate::autotune::forget_stream(ctx);
+        m.options_from = Some(v);
+    }
+    if let Some(v) = file_key(ctx, "menu", "stream_budget").and_then(|now| stale(&now)) {
+        if put_file_key(ctx, "menu", "stream_budget", None).is_ok() {
+            m.menu_from = Some(v);
+        }
+    }
+    let _ = std::fs::create_dir_all(&ctx.store);
+    let text = serde_json::to_string_pretty(&m).ok()?;
+    crate::prefs::write_atomic(&ctx.store.join(STREAM_MIGRATION_FILE), text.as_bytes()).ok()?;
+    let n = m.options_from.or(m.menu_from)?;
+    Some(stream_migration_note(&n))
+}
+
 /// The start variables of a normal start: the player's ([`launch_env`]) and the automatic ones.
 fn start_env(ctx: &Ctx) -> Vec<(String, String)> {
     let mut env = launch_env(ctx);
@@ -1440,7 +1748,7 @@ pub fn launch_args(ctx: &Ctx, mode: PlayMode, series_x: bool) -> Vec<String> {
     }
     let env = start_env(ctx);
     if !env.is_empty() && ctx.larp.medir_ps1().is_file() {
-        return medir_args(ctx, env, series_x);
+        return medir_args(ctx, with_user_env(ctx, env), series_x);
     }
     let mut a = base;
     let intro = intro_choice(read_state(ctx).as_ref()).as_deref() == Some("1");
@@ -1450,6 +1758,49 @@ pub fn launch_args(ctx: &Ctx, mode: PlayMode, series_x: bool) -> Vec<String> {
     a
 }
 
+/// The player's own `user.env` beside options.ini (NAME=value lines, `#`/`;` comments, quotes
+/// stripped, an empty value removes the name), read the way bin\launch.ps1 reads it. Jogar through
+/// medir.ps1 (start variables chosen) used to skip it, so a key there never reached the game.
+pub(crate) fn user_env_lines(text: &str) -> Vec<(String, Option<String>)> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let t = line.trim().trim_start_matches('\u{feff}');
+        if t.is_empty() || t.starts_with('#') || t.starts_with(';') {
+            continue;
+        }
+        let Some((name, value)) = t.split_once('=') else { continue };
+        let name = name.trim();
+        let ok = name.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_') && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        if !ok {
+            continue;
+        }
+        let mut v = value.trim();
+        if v.len() >= 2 && ((v.starts_with('"') && v.ends_with('"')) || (v.starts_with('\'') && v.ends_with('\''))) {
+            v = &v[1..v.len() - 1];
+        }
+        out.push((name.to_string(), if v.is_empty() { None } else { Some(v.to_string()) }));
+    }
+    out
+}
+
+/// `env` with the player's user.env applied last (it wins, as in bin\launch.ps1).
+fn user_env_over(mut env: Vec<(String, String)>, lines: Vec<(String, Option<String>)>) -> Vec<(String, String)> {
+    for (k, v) in lines {
+        env.retain(|(e, _)| *e != k);
+        if let Some(v) = v {
+            env.push((k, v));
+        }
+    }
+    env
+}
+
+fn with_user_env(ctx: &Ctx, env: Vec<(String, String)>) -> Vec<(String, String)> {
+    match std::fs::read_to_string(ctx.larp.root.join("user.env")) {
+        Ok(text) => user_env_over(env, user_env_lines(&text)),
+        Err(_) => env,
+    }
+}
+
 /// larp.exe's switch that loads no mod for that run (lane-U apps/larp mods.rs:443 `load_mods`).
 pub const NO_MODS_VAR: &str = "LARP_NO_MODS";
 
@@ -1457,7 +1808,7 @@ pub const NO_MODS_VAR: &str = "LARP_NO_MODS";
 /// [`NO_MODS_VAR`] on for this one run (nothing recorded). Through medir.ps1 -Extra when Jogar goes
 /// that way (start variables chosen); else bin\launch.ps1 with -NoMods when it declares it (it sets the
 /// variable after reading user.env, so user.env still applies and cannot turn mods back on); else
-/// medir.ps1 with the switch alone (user.env not read for that run). Err when no way reaches the game.
+/// medir.ps1 with user.env and the switch. Err when no way reaches the game.
 pub fn launch_args_no_mods(ctx: &Ctx, series_x: bool) -> Result<Vec<String>, String> {
     let launch = std::fs::read_to_string(ctx.larp.launch_ps1()).ok();
     no_mods_args_with(ctx, series_x, launch.as_deref())
@@ -1468,6 +1819,9 @@ fn no_mods_args_with(ctx: &Ctx, series_x: bool, launch: Option<&str>) -> Result<
     let mut env = start_env(ctx);
     env.retain(|(k, _)| k != NO_MODS_VAR);
     if !env.is_empty() && medir {
+        // user.env first, then the switch, so user.env cannot turn mods back on (as launch.ps1 -NoMods)
+        let mut env = with_user_env(ctx, env);
+        env.retain(|(k, _)| k != NO_MODS_VAR);
         env.push((NO_MODS_VAR.to_string(), "1".to_string()));
         return Ok(medir_args(ctx, env, series_x));
     }
@@ -1478,7 +1832,10 @@ fn no_mods_args_with(ctx: &Ctx, series_x: bool, launch: Option<&str>) -> Result<
         return Ok(a);
     }
     if medir {
-        return Ok(medir_args(ctx, vec![(NO_MODS_VAR.to_string(), "1".to_string())], series_x));
+        let mut env = with_user_env(ctx, Vec::new());
+        env.retain(|(k, _)| k != NO_MODS_VAR);
+        env.push((NO_MODS_VAR.to_string(), "1".to_string()));
+        return Ok(medir_args(ctx, env, series_x));
     }
     Err("Não deu para abrir sem mods nesta instalação: atualize o ShieldSix e tente de novo.".into())
 }
@@ -1613,6 +1970,20 @@ pub async fn options_apply(changes: Vec<OptChange>) -> Result<Status, String> {
     blocking(move || change(batch_ops(changes)?)).await
 }
 
+/// "Geração de quadros" of the Options screen: the technology (off, dlss, dlss-int8, fsr, xess) and the
+/// multiplier ("2x"...), written together by [`fg_changes`] in one batch (one Undo), same lock as above.
+#[tauri::command]
+pub async fn options_set_frame_generation(tech: String, mult: Option<String>) -> Result<Status, String> {
+    blocking(move || {
+        let ctx = Ctx::real(current()?);
+        let state = read_state(&ctx);
+        let cur = |id: &str| find(id).and_then(|o| current_value(&ctx, o, state.as_ref()));
+        let changes = fg_changes(&tech, mult.as_deref(), &cur)?;
+        change(changes)
+    })
+    .await
+}
+
 // ------------------------------------------------------------------ assistant: tela Tela
 
 /// Os upscalers que a tela Tela do assistente grava: DLSS, FSR, o do jogo (`off`) ou o padrao da
@@ -1681,6 +2052,21 @@ pub async fn onboard_screen_apply(resolution: Option<String>, frame_rate: Option
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn user_env_read_like_launch_ps1_and_wins() {
+        let text = "\u{feff}# comment\n; also\nLARP_PROMPTS=playstation\nLARP_A = \"x y\"\nbad line\n9X=1\nLARP_GONE=\nLARP_DLSS_INT8='auto-int8'\n";
+        let lines = user_env_lines(text);
+        assert_eq!(lines.len(), 4);
+        let env = vec![("LARP_PROMPTS".to_string(), "xbox".to_string()), ("LARP_GONE".to_string(), "1".to_string()), ("LARP_KEEP".to_string(), "1".to_string())];
+        let out = user_env_over(env, lines);
+        let get = |k: &str| out.iter().find(|(e, _)| e == k).map(|(_, v)| v.clone());
+        assert_eq!(get("LARP_PROMPTS").as_deref(), Some("playstation"));
+        assert_eq!(get("LARP_A").as_deref(), Some("x y"));
+        assert_eq!(get("LARP_DLSS_INT8").as_deref(), Some("auto-int8"));
+        assert_eq!(get("LARP_GONE"), None);
+        assert_eq!(get("LARP_KEEP").as_deref(), Some("1"));
+    }
+
     use super::*;
 
     fn tmp(name: &str) -> PathBuf {
@@ -2280,9 +2666,10 @@ mod tests {
         // variables, 3 F10 picture rows) + 14 switches of the 0.4.7 improvements (13 new start variables
         // and the fast shader math) + 3 of the joined barriers and depth copies, gated by build as well
         // + LARP_DEFER_LISTS (0.4.8) + the F10 row antilag2 (AMD Anti-Lag 2, stage U)
-        // 0.5.0 adds FSR_VERSION and DLSS_INT8 on stage U.
-        assert_eq!(natives.len(), 126, "{natives:?}");
-        for id in ["env:LARP_FSR_VERSION", "env:LARP_DLSS_INT8"] {
+        // 0.5.0 adds FSR_VERSION and DLSS_INT8 on stage U; 0.5.1 the INT8 package's frame generation and the
+        // five opt-in switches of the shading rate and memory lots, and the sharpening filter (RCAS, CAS).
+        assert_eq!(natives.len(), 133, "{natives:?}");
+        for id in ["env:LARP_FSR_VERSION", "env:LARP_DLSS_INT8", "env:LARP_DLSS_INT8_FG", "env:LARP_VRS", "env:LARP_ALIAS_SHARE_OVER", "env:LARP_IDLE_TRIM", "env:LARP_TEX_TOP_MIP_DROP", "env:LARP_DEPTH_TWIN_LAZY", "env:LARP_SHARPENER"] {
             assert!(natives.contains(&id), "{id}");
         }
         let mut ctx = fake("native", true);
@@ -2323,9 +2710,9 @@ mod tests {
     #[test]
     fn options_gated_by_build_need_that_build() {
         let gated: Vec<(&str, Vec<&str>)> = all().iter().filter(|o| !o.builds.is_empty()).map(|o| (o.id.as_str(), o.builds.iter().map(String::as_str).collect())).collect();
-        assert_eq!(gated.len(), 131, "{gated:?}"); // + 5 of lot B5, + 11 of lots B5T/B5R/J2, + 17 of the 0.4.7 improvements, + LARP_DEFER_LISTS (0.4.8), + antilag2 (stage U)
+        assert_eq!(gated.len(), 138, "{gated:?}"); // + 5 of lot B5, + 11 of lots B5T/B5R/J2, + 17 of the 0.4.7 improvements, + LARP_DEFER_LISTS (0.4.8), + antilag2 (stage U), + LARP_DLSS_INT8_FG and the 5 switches of the shading rate and memory lots and LARP_SHARPENER (0.5.1)
         // the final stage U: world and density rows, ray tracing off, preload_threads and the wheel
-        for id in ["settings:draw_scale", "settings:crowd_density", "settings:traffic_density", "settings:preload_threads", "controls:wheel_radial_panels", "env:LARP_RT", "env:LARP_FSR_VERSION", "env:LARP_DLSS_INT8"] {
+        for id in ["settings:draw_scale", "settings:crowd_density", "settings:traffic_density", "settings:preload_threads", "controls:wheel_radial_panels", "env:LARP_RT", "env:LARP_FSR_VERSION", "env:LARP_DLSS_INT8", "env:LARP_DLSS_INT8_FG", "env:LARP_VRS", "env:LARP_ALIAS_SHARE_OVER", "env:LARP_IDLE_TRIM", "env:LARP_TEX_TOP_MIP_DROP", "env:LARP_DEPTH_TWIN_LAZY", "env:LARP_SHARPENER"] {
             assert_eq!(find(id).map(|o| o.builds.clone()), Some(vec!["U".to_string()]), "{id}");
         }
         // rc.4 rows the catalog of 1.3.0 did not have: field of view, vignette, film grain, memory switches
@@ -3005,5 +3392,221 @@ mod tests {
         // the payload's launch.ps1 does the same for the plain start
         let launch = include_str!("../../scripts/larp-payload/launch.ps1");
         assert!(launch.contains("$env:LARP_MFG_UNLOCKER = '0'") && launch.contains("$env:LARP_FG_BACKEND = 'ngx'"));
+    }
+
+    #[test]
+    fn int8_frame_generation_only_with_dlss_frame_generation_on() {
+        let env = || vec![("LARP_DLSS_INT8".to_string(), "auto-int8".to_string()), ("LARP_DLSS_INT8_FG".to_string(), "1".to_string())];
+        let has = |e: &[(String, String)]| e.iter().any(|(k, _)| k == "LARP_DLSS_INT8_FG");
+        assert!(has(&int8_fg_gate(env(), "frame_generator = dlss\nframe_generation = 2x\n")));
+        assert!(has(&int8_fg_gate(env(), "frame_generator = DLSS\nframe_generation = 4x\n")));
+        // another generator, frame generation off or left to the default: not passed, INT8 itself stays
+        for s in ["frame_generator = fsr\nframe_generation = 2x\n", "frame_generator = xess\nframe_generation = 2x\n", "frame_generator = dlss\nframe_generation = off\n", "frame_generator = dlss\n", "frame_generation = 2x\n", ""] {
+            let e = int8_fg_gate(env(), s);
+            assert!(!has(&e) && e.iter().any(|(k, _)| k == "LARP_DLSS_INT8"), "{s}");
+        }
+        // an explicit 0 is no frame generation: kept as it is
+        let off = vec![("LARP_DLSS_INT8_FG".to_string(), "0".to_string())];
+        assert_eq!(int8_fg_gate(off.clone(), ""), off);
+    }
+
+    #[test]
+    fn effective_start_variable_values() {
+        // on by default (in words): left out is 1, on is 1
+        assert_eq!(env_effective("LARP_DEFER_LISTS", None).as_deref(), Some("1"));
+        assert_eq!(env_effective("LARP_DEFER_LISTS", Some("on")).as_deref(), Some("1"));
+        assert_eq!(env_effective("LARP_DEFER_LISTS", Some("auto")).as_deref(), Some("auto"));
+        // off by default, a value of the list, a number
+        assert_eq!(env_effective("LARP_DLSS_INT8_FG", None).as_deref(), Some("0"));
+        assert_eq!(env_effective("LARP_CORES", None).as_deref(), Some("fast"));
+        assert_eq!(env_effective("LARP_PRELOAD", None).as_deref(), Some("0"));
+        // no one value (by the card, the game decides) or not in the catalog: unknown
+        assert_eq!(env_effective("LARP_PACK_COPIES", None), None);
+        assert_eq!(env_effective("LARP_DLSS_PRESET", None), None);
+        assert_eq!(env_effective("LARP_NOT_A_THING", None), None);
+        assert_eq!(env_effective("LARP_NOT_A_THING", Some("X")).as_deref(), Some("x"));
+    }
+
+    #[test]
+    fn frame_generation_choice_is_one_consistent_batch() {
+        let none = |_: &str| None;
+        let ids = |v: &[(String, Op)]| v.iter().map(|(i, o)| format!("{i}={o:?}")).collect::<Vec<_>>().join(" ");
+        // off keeps the generator; DLSS INT8 not set: nothing else
+        assert_eq!(ids(&fg_changes("off", Some("3x"), &none).unwrap()), "settings:frame_generation=Set(\"off\")");
+        // FSR and DLSS INT8 only make 2x; XeSS up to 4x; DLSS up to 6x; below 2x is 2x
+        let fsr = fg_changes("fsr", Some("4x"), &none).unwrap();
+        assert_eq!(ids(&fsr), "settings:frame_generator=Set(\"fsr\") settings:frame_generation=Set(\"2x\")");
+        assert_eq!(fg_changes("xess", Some("6x"), &none).unwrap()[1].1, Op::Set("4x".into()));
+        assert_eq!(fg_changes("dlss", Some("5x"), &none).unwrap()[1].1, Op::Set("5x".into()));
+        assert_eq!(fg_changes("dlss", None, &none).unwrap()[1].1, Op::Set("2x".into()));
+        assert_eq!(fg_changes("dlss", Some("1x"), &none).unwrap()[1].1, Op::Set("2x".into()));
+        assert!(fg_changes("mvfg", None, &none).is_err());
+        assert!(fg_changes("dlss", Some("abc"), &none).is_err());
+        // DLSS INT8: the generator is DLSS and both start variables go in; Reflex off is turned on
+        let off_reflex = |id: &str| (id == "settings:reflex").then(|| "off".to_string());
+        let i8 = fg_changes("dlss-int8", Some("3x"), &off_reflex).unwrap();
+        assert_eq!(ids(&i8), "settings:frame_generator=Set(\"dlss\") settings:frame_generation=Set(\"2x\") env:LARP_DLSS_INT8=Set(\"auto-int8\") env:LARP_DLSS_INT8_FG=Set(\"1\") settings:reflex=Set(\"on\")");
+        // leaving DLSS INT8 takes its frame generation variable out (the acceleration stays)
+        let was_i8 = |id: &str| match id { "env:LARP_DLSS_INT8_FG" => Some("1".to_string()), "env:LARP_DLSS_INT8" => Some("auto-int8".to_string()), _ => None };
+        let back = fg_changes("xess", Some("2x"), &was_i8).unwrap();
+        assert_eq!(ids(&back), "settings:frame_generator=Set(\"xess\") settings:frame_generation=Set(\"2x\") env:LARP_DLSS_INT8_FG=Default");
+        // FSR with Reflex off: Reflex stays as the player left it
+        assert!(!ids(&fg_changes("fsr", None, &off_reflex).unwrap()).contains("reflex"));
+    }
+
+    #[test]
+    fn repair_keeps_the_players_frame_generation() {
+        let ctx = fake("fgkeep", true);
+        std::fs::write(ctx.settings(), "upscaler = dlss\nframe_generator = dlss\nframe_generation = 2x\nreflex = boost\n").unwrap();
+        std::fs::write(ctx.menu(), "fg_backend = streamline\nmfg_unlocker = 0\nstyle = new\n").unwrap();
+        let keep = fg_keep(&ctx);
+        // the Intel profile re-run by a repair
+        std::fs::write(ctx.settings(), "upscaler = xess\nframe_generator = xess\nframe_generation = 2x\nreflex = boost\n").unwrap();
+        std::fs::write(ctx.menu(), "fg_backend = ngx\nmfg_unlocker = 0\nstyle = new\n").unwrap();
+        fg_put_back(&ctx, &keep).unwrap();
+        assert_eq!(std::fs::read_to_string(ctx.settings()).unwrap(), "upscaler = dlss\nframe_generator = dlss\nframe_generation = 2x\nreflex = boost\n");
+        assert_eq!(std::fs::read_to_string(ctx.menu()).unwrap(), "fg_backend = streamline\nmfg_unlocker = 0\nstyle = new\n");
+    }
+
+    #[test]
+    fn xess_then_dlss_puts_the_profile_menu_back() {
+        let mut ctx = fake("fgback", true);
+        ctx.builds = Some(vec!["U".to_string()]);
+        ctx.native = Some(true);
+        let menu = |ctx: &Ctx| {
+            let m = std::fs::read_to_string(ctx.menu()).unwrap();
+            (menu_get(&m, "fg_backend"), menu_get(&m, "mfg_unlocker"), menu_get(&m, "display_mode"))
+        };
+        let pick = |ctx: &Ctx, tech: &str, mult: &str| {
+            let state = read_state(ctx);
+            let cur = |id: &str| find(id).and_then(|o| current_value(ctx, o, state.as_ref()));
+            apply(ctx, &fg_changes(tech, Some(mult), &cur).unwrap()).unwrap();
+        };
+        // the profile's DLSS-G through Streamline with the unlocker
+        std::fs::write(ctx.menu(), "display_mode = borderless\nfg_backend = streamline\nmfg_unlocker = 1\n").unwrap();
+        pick(&ctx, "xess", "2x");
+        assert_eq!(menu(&ctx), (Some("ngx".into()), Some("0".into()), Some("borderless".into())));
+        // XeSS -> DLSS: the two lines come back, nothing else changes
+        pick(&ctx, "dlss", "3x");
+        assert_eq!(menu(&ctx), (Some("streamline".into()), Some("1".into()), Some("borderless".into())));
+        let s = std::fs::read_to_string(ctx.settings()).unwrap();
+        assert_eq!((ini_get(&s, "frame_generator").as_deref(), ini_get(&s, "frame_generation").as_deref()), (Some("dlss"), Some("3x")));
+        // DLSS -> XeSS -> DLSS INT8: the same way back, with the two start variables in the kit's record
+        pick(&ctx, "xess", "2x");
+        pick(&ctx, "dlss-int8", "2x");
+        // the INT8 package and the MFG Unlocker do not run together: the unlocker goes off
+        assert_eq!(menu(&ctx), (Some("streamline".into()), Some("0".into()), Some("borderless".into())));
+        let env = env_choices(read_state(&ctx).as_ref());
+        assert_eq!((env.get("LARP_DLSS_INT8").map(String::as_str), env.get("LARP_DLSS_INT8_FG").map(String::as_str)), (Some("auto-int8"), Some("1")));
+        // DLSS INT8 -> FSR: the INT8 generation variable goes out, the menu stays
+        pick(&ctx, "fsr", "4x");
+        assert!(!env_choices(read_state(&ctx).as_ref()).contains_key("LARP_DLSS_INT8_FG"));
+        assert_eq!(ini_get(&std::fs::read_to_string(ctx.settings()).unwrap(), "frame_generation").as_deref(), Some("2x"));
+        assert_eq!(menu(&ctx).0.as_deref(), Some("streamline"));
+        // the unlocker set by hand after XeSS is kept; the backend is Streamline for DLSS anyway
+        pick(&ctx, "xess", "2x");
+        let m = std::fs::read_to_string(ctx.menu()).unwrap();
+        std::fs::write(ctx.menu(), menu_set(&m, "mfg_unlocker", "1")).unwrap();
+        pick(&ctx, "dlss", "2x");
+        assert_eq!(menu(&ctx), (Some("streamline".into()), Some("1".into()), Some("borderless".into())));
+        // ngx left by a profile (no history of XeSS here) does not stay under DLSS: Streamline
+        let fresh = fake("fgfresh", true);
+        std::fs::write(fresh.menu(), "fg_backend = ngx\nmfg_unlocker = 0\n").unwrap();
+        pick(&fresh, "dlss", "2x");
+        assert_eq!(std::fs::read_to_string(fresh.menu()).unwrap(), "fg_backend = streamline\nmfg_unlocker = 0\n");
+    }
+
+    #[test]
+    fn old_stream_numbers_are_judged_by_card_maker_and_pool() {
+        // NVIDIA or Intel of 9000 MB or more: any number under the pool is old
+        assert!(stale_stream_number("3200", 12288, "nvidia", false, 3977));
+        assert!(stale_stream_number(" 3000 ", 10240, "intel", false, 6236));
+        assert!(stale_stream_number("2500", 9000, "", false, 3977), "maker unknown: as NVIDIA");
+        // at or above the pool it cuts nothing: left as it is
+        assert!(!stale_stream_number("3977", 12288, "nvidia", false, 3977));
+        assert!(!stale_stream_number("5000", 12288, "nvidia", false, 3977));
+        // AMD: 3000 or less is the remedy for menus that close by themselves, above it is old
+        assert!(!stale_stream_number("3000", 12288, "amd", false, 6236));
+        assert!(!stale_stream_number("2500", 16368, "amd", false, 6236));
+        assert!(stale_stream_number("3200", 12288, "amd", false, 6236));
+        // under 9000 MB, integrated, default, garbage: never touched
+        assert!(!stale_stream_number("2500", 8192, "nvidia", false, 3977));
+        assert!(!stale_stream_number("3200", 16000, "intel", true, 3977));
+        assert!(!stale_stream_number("default", 12288, "nvidia", false, 3977));
+        assert!(!stale_stream_number("0", 12288, "nvidia", false, 3977));
+        assert!(!stale_stream_number("abc", 12288, "nvidia", false, 3977));
+    }
+
+    #[test]
+    fn the_stream_clean_up_runs_once_on_both_files_and_tells_the_player() {
+        let ctx = fake("stream-mig", false);
+        std::fs::write(ctx.larp.root.join("options.ini"), "; x\nframe_rate = 60\nstream_budget = 3200\n").unwrap();
+        std::fs::write(ctx.menu(), "display_mode = borderless\nstream_budget = 3200\nstyle = new\n").unwrap();
+        // card memory unknown: nothing, and it looks again next time
+        assert!(migrate_stream_budget(&ctx, 0, "nvidia", false).is_none());
+        assert!(!ctx.store.join(STREAM_MIGRATION_FILE).is_file());
+        // a 12 GB NVIDIA (Series X here, pool 6236): both lines back to the default
+        let note = migrate_stream_budget(&ctx, 12288, "nvidia", false).expect("cleaned");
+        assert!(note.pt.contains("3200 MB") && !note.pt.contains('\u{2014}'));
+        assert_eq!(file_key(&ctx, "options", "stream_budget"), Some(Some("default".into())));
+        assert_eq!(file_key(&ctx, "menu", "stream_budget"), Some(None), "the F10 line taken out");
+        assert!(std::fs::read_to_string(ctx.menu()).unwrap().contains("style = new"), "the rest of the menu stays");
+        // the screen says it beside the row while the line stays at the default
+        let st = status(&ctx, false, false);
+        assert!(st.notes.get("options:stream_budget").is_some_and(|n| n.pt.contains("3200 MB")), "{:?}", st.notes);
+        // once: a number the player writes after it stays
+        put_file_key(&ctx, "options", "stream_budget", Some("3000")).unwrap();
+        assert!(migrate_stream_budget(&ctx, 12288, "nvidia", false).is_none());
+        assert_eq!(file_key(&ctx, "options", "stream_budget"), Some(Some("3000".into())));
+        assert!(!status(&ctx, false, false).notes.get("options:stream_budget").is_some_and(|n| n.pt.contains("Voltou")), "no note once the player chose");
+    }
+
+    #[test]
+    fn the_stream_clean_up_leaves_small_cards_and_the_amd_remedy() {
+        // only the menu has a number (options.ini at default): still cleaned on a big card
+        let ctx = fake("stream-mig-menu", false);
+        std::fs::write(ctx.menu(), "stream_budget = 2500\n").unwrap();
+        assert!(migrate_stream_budget(&ctx, 10240, "nvidia", false).is_some());
+        assert_eq!(file_key(&ctx, "menu", "stream_budget"), Some(None));
+        // an 8 GB card: nothing touched, but the clean-up is done for this PC
+        let small = fake("stream-mig-8", false);
+        std::fs::write(small.larp.root.join("options.ini"), "stream_budget = 2500\n").unwrap();
+        assert!(migrate_stream_budget(&small, 8192, "nvidia", false).is_none());
+        assert_eq!(file_key(&small, "options", "stream_budget"), Some(Some("2500".into())));
+        assert!(small.store.join(STREAM_MIGRATION_FILE).is_file());
+        // AMD 12 GB with 3000 (the remedy) in options.ini and 3500 in the menu: only the menu goes
+        let amd = fake("stream-mig-amd", false);
+        std::fs::write(amd.larp.root.join("options.ini"), "stream_budget = 3000\n").unwrap();
+        std::fs::write(amd.menu(), "stream_budget = 3500\n").unwrap();
+        assert!(migrate_stream_budget(&amd, 12288, "amd", false).is_some());
+        assert_eq!(file_key(&amd, "options", "stream_budget"), Some(Some("3000".into())));
+        assert_eq!(file_key(&amd, "menu", "stream_budget"), Some(None));
+        // no options.ini (a folder not set up): nothing, not marked done
+        let bare = fake("stream-mig-bare", false);
+        std::fs::remove_file(bare.larp.root.join("options.ini")).unwrap();
+        assert!(migrate_stream_budget(&bare, 12288, "nvidia", false).is_none());
+        assert!(!bare.store.join(STREAM_MIGRATION_FILE).is_file());
+    }
+
+    #[test]
+    fn stage_v_gets_none_of_the_dead_heap_mesh_and_interface_variables() {
+        // stage V stands on U (and on Z, I, J... below it): its tokens carry U and Z too
+        let v: Vec<String> = ["C", "D", "E", "F", "J", "I", "Z", "U", "V"].iter().map(|s| s.to_string()).collect();
+        let u: Vec<String> = ["C", "D", "E", "F", "J", "I", "Z", "U"].iter().map(|s| s.to_string()).collect();
+        for var in ["LARP_HEAP_MB", "LARP_TEXHEAP_MB", "LARP_TEXHEAP_SIZED", "LARP_TEXHEAP_COMMITTED", "LARP_TILE_HEAPS", "LARP_STREAM_CATEGORIES_ONLY", "LARP_MESH_FOLD32", "LARP_XEFG_HUDLESS", "LARP_VIEW_HEAP"] {
+            let o = all().iter().find(|o| o.var() == var).unwrap_or_else(|| panic!("{var} in the catalog"));
+            assert_eq!(o.not_builds, vec!["V".to_string()], "{var}");
+            assert!(!o.fits(&v), "{var}: not on stage V");
+            assert!(o.fits(&u), "{var}: still on stage U");
+        }
+        // the start's automatic variables: on V only what it reads (no folded mesh shaders, no HUD-less fallback)
+        let auto_v = auto_env_of(&[], 16.0, true, true, &v);
+        assert!(!auto_v.iter().any(|(k, _)| k == "LARP_MESH_FOLD32" || k == "LARP_XEFG_HUDLESS"), "{auto_v:?}");
+        let auto_u = auto_env_of(&[], 16.0, true, true, &u);
+        assert!(auto_u.iter().any(|(k, _)| k == "LARP_MESH_FOLD32"), "{auto_u:?}");
+        // a recorded choice of one of them is not passed on V either
+        let chosen: BTreeMap<String, String> = [("LARP_HEAP_MB".to_string(), "192".to_string()), ("LARP_MESH_FOLD32".to_string(), "1".to_string())].into_iter().collect();
+        assert!(launch_env_of(chosen.clone(), true, &v).is_empty());
+        assert_eq!(launch_env_of(chosen, true, &u).len(), 2);
     }
 }
