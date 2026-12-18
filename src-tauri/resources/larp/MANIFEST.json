@@ -1,17 +1,17 @@
 {
     "schema":  1,
     "what":  "ShieldSix build of LARP: the files the launcher lays out in the build folder beside it (\u003cinstall\u003e\\game, from payload.zip). User data (data, cache, logs, game-dir.txt, options.ini, user.env, user.ps1) and the runtime DLLs are never in it.",
-    "buildLine":  "ShieldSix LARP v1.3.1 - Windows (build shieldsix-0.6.4, own distribution, not an official upstream build)",
+    "buildLine":  "ShieldSix LARP v1.3.1 - Windows (build shieldsix-0.6.5, own distribution, not an official upstream build)",
     "build":  {
-                  "id":  "shieldsix-0.6.4",
+                  "id":  "shieldsix-0.6.5",
                   "stage":  "V",
                   "folder":  "etapa-V-0.7.7",
                   "forBuild":  "LarpCity v1.3.1 - Windows NVIDIA",
-                  "sha256":  "4396E42E948FBB58E19A667D686C0A900074227861A031B064596016BE57072F",
+                  "sha256":  "10059DC1656382478028713B261CE629CF70F236915660AE8729C67239497F3F",
                   "acceptedSha256":  [
 
                                      ],
-                  "bytes":  39003648,
+                  "bytes":  39015424,
                   "requiresCpu":  [
                                       "sse3",
                                       "ssse3",
@@ -1154,13 +1154,13 @@
                   },
                   {
                       "path":  "bin\\shield.exe",
-                      "sha256":  "4396E42E948FBB58E19A667D686C0A900074227861A031B064596016BE57072F",
-                      "bytes":  39003648,
+                      "sha256":  "10059DC1656382478028713B261CE629CF70F236915660AE8729C67239497F3F",
+                      "bytes":  39015424,
                       "seed":  false
                   },
                   {
                       "path":  "BUILD.txt",
-                      "sha256":  "837478382E54F8A3F94EE2EA46CD39217ABC0BF2FCAD6DEFA4F87C7C5C653E14",
+                      "sha256":  "0C416BA0E063B1E666B540335F702A017840DD5A58EF3745BF876CFD94AC931E",
                       "bytes":  649,
                       "seed":  false
                   },
@@ -1238,20 +1238,20 @@
                   },
                   {
                       "path":  "SOURCE.txt",
-                      "sha256":  "86DF952ACEFF984690EEF325AFB933DD3A457778CEDF052864874F3C4E06B392",
+                      "sha256":  "C0394A63EBD224B35274893B68C469646231C06C7E187F0B4A7D590574E27816",
                       "bytes":  1624,
                       "seed":  false
                   },
                   {
                       "path":  "source\\BUILD-INFO.json",
-                      "sha256":  "70FAE806A98BE08F47F1ACECF8406D929469DE6C530B7771DFDCC75A2B3AC19B",
-                      "bytes":  3608,
+                      "sha256":  "EAA8843C6F74D8351D43426B730DF5E76A17B5E4EDF7C36B8946A2FAEC14A181",
+                      "bytes":  3558,
                       "seed":  false
                   },
                   {
                       "path":  "source\\changes.diff",
-                      "sha256":  "C85F8E08C5635278DC6D4C8ED5207507A19EF306E3307B593E24E02ABC4EA99A",
-                      "bytes":  2411993,
+                      "sha256":  "87295E8A11DAF776990AF1595350880FDA7BD1681D487914ED7F4AF37759ECA8",
+                      "bytes":  2431517,
                       "seed":  false
                   },
                   {
@@ -1262,7 +1262,7 @@
                   },
                   {
                       "path":  "source\\shader-replace.json",
-                      "sha256":  "4FC706275A6B49183B0B0A60C6D1FA1F0168BE0F179D91649CB9DD8DA4CEB37B",
+                      "sha256":  "2AD3C7355683C15143A1E0563E9617C6A8CF887E5277EB5765C95D90A3BB0D0C",
                       "bytes":  45825,
                       "seed":  false
                   }

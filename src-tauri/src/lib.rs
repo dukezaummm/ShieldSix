@@ -3,6 +3,7 @@
 
 mod abtest;
 mod autoprep;
+mod bench;
 mod autotune;
 mod capture;
 mod build_id;
@@ -1069,11 +1070,11 @@ struct Started {
 }
 
 #[tauri::command]
-async fn play(app: AppHandle, mode: PlayMode, no_mods: Option<bool>) -> Res<Started> {
+async fn play(app: AppHandle, mode: PlayMode, no_mods: Option<bool>, bench: Option<bool>) -> Res<Started> {
     blocking(move || {
         let l = current_larp()?;
         let p = prefs::load();
-        game::play(&app, &l, mode, p.live_monitor, p.close_on_play, no_mods.unwrap_or(false))?;
+        game::play(&app, &l, mode, p.live_monitor, p.close_on_play, no_mods.unwrap_or(false), bench.unwrap_or(false))?;
         Ok(Started { started: true, capture: capture::open_now() })
     })
     .await
@@ -1128,6 +1129,12 @@ async fn get_session(id: String) -> Res<Session> {
 #[tauri::command]
 async fn abtest_compare(a: String, b: String) -> Res<abtest::Comparison> {
     blocking(move || abtest::compare_in(&sessions::root(), &a, &b)).await
+}
+
+/// "Teste de desempenho" (bench.rs): the report of each kept session, in the order asked.
+#[tauri::command]
+async fn bench_report(ids: Vec<String>) -> Res<Vec<bench::Report>> {
+    blocking(move || ids.iter().map(|id| bench::report_in(&sessions::root(), id)).collect()).await
 }
 
 /// "Testar um ajuste": the waiting or finished test (None: no test).
@@ -1478,6 +1485,7 @@ pub fn run() {
             list_sessions,
             get_session,
             abtest_compare,
+            bench_report,
             abtest_plan,
             abtest_plan_start,
             abtest_plan_clear,

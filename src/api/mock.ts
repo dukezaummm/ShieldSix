@@ -1051,6 +1051,17 @@ const handlers: Handlers = {
     if (!s) throw `Sessao nao encontrada: ${id}`;
     return structuredClone(s);
   },
+  async bench_report({ ids }) {
+    await wait(120);
+    return ids.map((id, k) => {
+      const one = (fps: number, n: number) => ({
+        frames: Math.round(fps * 60), seconds: 60, fps, p99_ms: 1000 / fps * 1.6, p99_worst_ms: 1000 / fps * 2.1,
+        worst_ms: 90 + 20 * n + 10 * k, h50: 2 + n, h100: n - 1 + k, vram_peak_mb: 6900 + 120 * n, vram_median_mb: 6700 + 100 * n, exact: true,
+      });
+      const parts = [1, 2, 3].map((n) => ({ n, m: one([48, 31, 27][n - 1] - k * 1.5, n) }));
+      return { id, parts, overall: { ...one(34 - k * 1.5, 2), seconds: 180, frames: Math.round((34 - k * 1.5) * 180) }, marked: true };
+    });
+  },
   async abtest_compare({ a, b }) {
     await wait(160);
     if (a === b) throw "Escolha duas sessões diferentes para comparar.";

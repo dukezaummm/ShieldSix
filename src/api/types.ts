@@ -320,6 +320,23 @@ export type Sample = {
   out_fps: number | null;
 };
 
+/** Teste de desempenho (bench.rs): numeros de um trecho ou da partida toda. */
+export type BenchMetrics = {
+  /** quadros contados (null: pelas janelas de 5 s, sem marcas) */
+  frames: number | null;
+  seconds: number;
+  fps: number;
+  p99_ms: number;
+  p99_worst_ms: number;
+  worst_ms: number;
+  h50: number;
+  h100: number;
+  vram_peak_mb: number;
+  vram_median_mb: number;
+  exact: boolean;
+};
+export type BenchReport = { id: string; parts: { n: number; m: BenchMetrics }[]; overall: BenchMetrics | null; marked: boolean };
+
 export type SessionSummary = {
   id: string;
   label: string;
@@ -857,11 +874,13 @@ export type Commands = {
   kit_bundle_info: { args: NoArgs; ret: KitBundle };
   /** zip null = o kit que vem com o launcher (SHA-256 obrigatorio) */
   kit_install: { args: { zip: string | null; setup: boolean }; ret: KitInstall };
-  play: { args: { mode: PlayMode; noMods?: boolean }; ret: { started: true; capture?: CaptureId[] } };
+  play: { args: { mode: PlayMode; noMods?: boolean; bench?: boolean }; ret: { started: true; capture?: CaptureId[] } };
   capture_quiet: { args: { id: CaptureId }; ret: Prefs };
   driver_quiet: { args: { version: string }; ret: Prefs };
   list_sessions: { args: NoArgs; ret: SessionSummary[] };
   get_session: { args: { id: string }; ret: Session };
+  /** Teste de desempenho: o relatorio de cada sessao pedida, na mesma ordem. */
+  bench_report: { args: { ids: string[] }; ret: BenchReport[] };
   /** Comparar A/B: lado a lado, veredito e o que tira a comparabilidade. */
   abtest_compare: { args: { a: string; b: string }; ret: AbComparison };
   /** "Testar um ajuste" esperando ou pronto (null: nenhum). */

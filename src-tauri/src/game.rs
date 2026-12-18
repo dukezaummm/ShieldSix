@@ -276,7 +276,8 @@ pub fn running_for_screen() -> bool {
 }
 
 /// `no_mods`: "Abrir uma vez sem mods" (crash card), a normal start with LARP_NO_MODS=1 for this run only.
-pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: bool, no_mods: bool) -> Result<(), String> {
+/// `bench`: "Teste de desempenho", a normal start with LARP_BENCH=1 for this run only (bench.rs).
+pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: bool, no_mods: bool, bench: bool) -> Result<(), String> {
     // the game first: the automatic preparation in the background stops (it starts again later)
     if crate::autoprep::background() && !crate::autoprep::yield_to_game() {
         return Err(PREPARING_REFUSAL.into());
@@ -406,7 +407,12 @@ pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: 
     let started = Utc::now();
     // The console from the kit's record: Series S unless Series X was chosen (Tecnologias, Console).
     let ctx = crate::options::Ctx::real(larp.clone());
-    let args = if no_mods && mode == PlayMode::Normal {
+    let bench = bench && mode == PlayMode::Normal;
+    let args = if bench {
+        let a = crate::options::launch_args_bench(&ctx, crate::kit::chosen_series_x(larp))?;
+        let _ = app.emit("kit-output", GuardLine { action: "play", line: format!("Teste de desempenho: aperte {} no começo e no fim de cada trecho.", crate::bench::KEY) });
+        a
+    } else if no_mods && mode == PlayMode::Normal {
         let a = crate::options::launch_args_no_mods(&ctx, crate::kit::chosen_series_x(larp))?;
         let _ = app.emit("kit-output", GuardLine { action: "play", line: "Abrindo uma vez sem mods (só nesta abertura).".to_string() });
         a
@@ -419,6 +425,8 @@ pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: 
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| format!("Nao consegui abrir o jogo: {e}"))?;
+    // the session's label at the close (only once the game is on its way)
+    crate::bench::arm(bench);
     // drained all the time (a full pipe would stall the script); the last lines explain a failed start
     let lines: Lines = Default::default();
     if let Some(o) = child.stdout.take() {
@@ -858,7 +866,8 @@ fn watch(app: AppHandle, larp: Larp, mut child: std::process::Child, mut st: Gam
     };
     // the real time played: from opening the game to the game closing (the session's "Tempo jogado")
     let played_s = (ended - started).to_std().ok().map(|d| d.as_secs_f64());
-    let session_id = sessions::save_run(&sessions::root(), &larp, started, st.mode.and_then(|m| m.label()), Some(&build), played_s).unwrap_or(None);
+    let label = if crate::bench::take() { Some(crate::bench::LABEL) } else { st.mode.and_then(|m| m.label()) };
+    let session_id = sessions::save_run(&sessions::root(), &larp, started, label, Some(&build), played_s).unwrap_or(None);
     // Ajuste automático: reads this game and the ones before it (one step at most, for the next start).
     // Before the game counts as closed: until the decision is written, Jogar, Desfazer and the switch
     // still see the game open and wait, so the files and the record never cross another write.

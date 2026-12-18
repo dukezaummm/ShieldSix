@@ -3,15 +3,18 @@ import { Cpu, Play, ShieldCheck, TriangleAlert, Trophy } from "lucide-react";
 import type { SessionSummary, TestId } from "../api";
 import { SERIES } from "../components/charts/common";
 import { PageHead, Pane } from "../components/Panel";
+import { BenchTest } from "../components/BenchTest";
 import { tpl, useI18n, type Dict } from "../i18n";
 import { useStore } from "../state/store";
 
 type Letter = "A" | "B" | "C";
 type T = Dict["tests"];
+/** Os textos das opcoes (o "bench" e o bloco do teste de desempenho). */
+type K = Exclude<keyof T, "bench">;
 
 // Os ids "ryzen-N" e os nomes de pasta "teste-ryzen-N-..." ficam como estao (sessoes antigas e os .bat
 // do kit); a tela nunca os mostra. A = 8 threads (padrao do LARP), B = 6, C = 5 com async compute.
-const RUNS: { id: TestId; prefix: string; letter: Letter; name: keyof T; what: keyof T; when: keyof T }[] = [
+const RUNS: { id: TestId; prefix: string; letter: Letter; name: K; what: K; when: K }[] = [
   { id: "ryzen-1", prefix: "teste-ryzen-1", letter: "A", name: "optA", what: "optAWhat", when: "optAWhen" },
   { id: "ryzen-2", prefix: "teste-ryzen-2", letter: "B", name: "optB", what: "optBWhat", when: "optBWhen" },
   { id: "ryzen-3", prefix: "teste-ryzen-3", letter: "C", name: "optC", what: "optCWhat", when: "optCWhen" },
@@ -196,6 +199,8 @@ export function Tests() {
           )}
         </Pane>
       </div>
+
+      <BenchTest sessions={sessions} blocked={blocked} onPlay={() => void play({ kind: "normal" }, false, true)} />
     </div>
   );
 }

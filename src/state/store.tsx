@@ -59,7 +59,8 @@ type Store = {
   checkMods: (force?: boolean) => Promise<void>;
   savePrefs: (patch: Partial<Prefs>) => Promise<void>;
   /** noMods: "Abrir uma vez sem mods" (cartao de erro): LARP_NO_MODS=1 so nesta abertura */
-  play: (mode: PlayMode, noMods?: boolean) => Promise<void>;
+  /** bench: "Teste de desempenho" (Testes): LARP_BENCH=1 so nesta abertura */
+  play: (mode: PlayMode, noMods?: boolean, bench?: boolean) => Promise<void>;
   lastExitSession: string | null;
   /** O jogo fechou com erro (ou ficou sem janela): o cartao calmo do Inicio. Some no proximo Jogar. */
   crash: CrashBrief | null;
@@ -371,10 +372,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const savePrefs = useCallback((patch: Partial<Prefs>) => writePrefs(patch), [writePrefs]);
 
-  const play = useCallback(async (mode: PlayMode, noMods?: boolean) => {
+  const play = useCallback(async (mode: PlayMode, noMods?: boolean, bench?: boolean) => {
     setSplash(mode);
     setCapture([]);
-    const r = await run(() => api.play(mode, noMods));
+    const r = await run(() => api.play(mode, noMods, bench));
     // programas de captura abertos: so um aviso, o jogo ja esta abrindo
     if (r?.capture?.length) setCapture(r.capture);
     if (!r) setSplash(null);

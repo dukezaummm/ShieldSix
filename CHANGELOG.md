@@ -3,6 +3,21 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem
 [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.6.2] - 2026-12-18
+
+### Teste de desempenho
+
+- Novo "Teste de desempenho", em Testes > Teste de desempenho: mede o jogo em três trechos (parado, centro e alta velocidade). F2 marca o começo e o fim de cada trecho.
+- O launcher mostra a tabela de FPS e travadas por trecho e permite comparar duas partidas.
+
+### Registro de travadas mais claro
+
+- O registro de travadas separa uma travada de verdade de um momento de cena mais pesada.
+
+### Motor atualizado
+
+- Motor atualizado, com os ajustes mais recentes.
+
 ## [0.6.1] - 2026-12-18
 
 ### Jogo mais liso

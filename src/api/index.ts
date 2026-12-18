@@ -151,8 +151,9 @@ export const api = {
   crashUnfinished: () => call("crash_unfinished", none, true),
   crashRepair: () => call("crash_repair", none),
   kitInstall: (zip: string | null, setup: boolean) => call("kit_install", { zip, setup }),
-  /** noMods: "Abrir uma vez sem mods" (cartao de erro), so nesta abertura */
-  play: (mode: PlayMode, noMods?: boolean) => call("play", noMods ? { mode, noMods } : { mode }),
+  /** noMods: "Abrir uma vez sem mods" (cartao de erro), so nesta abertura; bench: "Teste de desempenho" */
+  play: (mode: PlayMode, noMods?: boolean, bench?: boolean) => call("play", bench ? { mode, bench } : noMods ? { mode, noMods } : { mode }),
+  benchReport: (ids: string[]) => call("bench_report", { ids }),
   /** "Nao avisar de novo" do aviso de programas de captura no Jogar */
   captureQuiet: (id: CaptureId) => call("capture_quiet", { id }),
   /** "Nao avisar para este driver" (PC Setup, driver AMD/Intel antigo) */

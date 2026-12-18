@@ -651,3 +651,11 @@ table.diff td b { color: var(--cyan); }
 .dir-row-s.ok { color: var(--ok); }
 .dir-row-s.bad { color: var(--bad); }
 .dd-item.dis { cursor: default; opacity: .45; }
+
+/* Teste de desempenho (Testes): escolha das partidas e as tabelas por trecho */
+.bench-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
+.bench-t { margin-top: 10px; }
+.bench-t thead th:first-child { color: var(--txt); font-size: 12px; font-weight: 700; }
+.bench-t tbody th { font-weight: 500; color: var(--txt2); font-size: 12px; }
+.bench-full { margin-top: 12px; }
+.bench-full > summary { cursor: pointer; font-size: 12px; color: var(--cyan); }

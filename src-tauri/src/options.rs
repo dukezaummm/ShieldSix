@@ -1854,6 +1854,20 @@ fn no_mods_args_with(ctx: &Ctx, series_x: bool, launch: Option<&str>) -> Result<
     Err("Não deu para abrir sem mods nesta instalação: atualize o ShieldSix e tente de novo.".into())
 }
 
+/// powershell.exe arguments for "Teste de desempenho": the same start as Jogar (the start variables
+/// and user.env) through medir.ps1 -Extra, with [`crate::bench::VAR`] on for this one run (the build
+/// marks each part with F2 and logs the frame times between the marks). Err without medir.ps1: bin\
+/// launch.ps1 clears every LARP_*, so the switch could not reach the game.
+pub fn launch_args_bench(ctx: &Ctx, series_x: bool) -> Result<Vec<String>, String> {
+    if !ctx.larp.medir_ps1().is_file() {
+        return Err("O teste de desempenho precisa do kit instalado: instale o kit e tente de novo.".into());
+    }
+    let mut env = with_user_env(ctx, start_env(ctx));
+    env.retain(|(k, _)| k != crate::bench::VAR);
+    env.push((crate::bench::VAR.to_string(), "1".to_string()));
+    Ok(medir_args(ctx, env, series_x))
+}
+
 /// The build's switch for a run that only makes the pipelines earlier games listed, writes them to
 /// the cache and leaves before any input (larp-gpu pipeline/make.rs `preload_done`). Kept out of the
 /// warm cache's identity (pipeline/manifest.rs RUNTIME_ONLY), so the blobs it writes are the ones the
@@ -2473,6 +2487,24 @@ mod tests {
         assert!(crate::larp::declares_switch(launch, "nomods"));
         let (u, n) = (launch.find("$userPs1 = Join-Path").unwrap(), launch.find("$env:LARP_NO_MODS = '1'").unwrap());
         assert!(n > u, "set after user.env and user.ps1");
+    }
+
+    /// "Teste de desempenho": medir.ps1 with the start variables and the switch once; nothing
+    /// recorded (Jogar has no switch); refused without the kit.
+    #[test]
+    fn bench_once_goes_through_medir_with_the_switch() {
+        let ctx = fake("bench", true);
+        let a = launch_args_bench(&ctx, false).unwrap();
+        assert!(a[4].contains("medir.ps1' -NoCardTimes") && a[4].contains("'LARP_BENCH=1'"), "{}", a[4]);
+        apply(&ctx, &[("env:LARP_HDR".into(), Op::Set("1".into()))]).unwrap();
+        std::fs::write(ctx.larp.root.join("user.env"), "LARP_BENCH=0\n").unwrap();
+        let a = launch_args_bench(&ctx, true).unwrap();
+        assert!(a[4].contains("'LARP_HDR=1'") && a[4].ends_with("-SeriesX; exit $LASTEXITCODE"), "{}", a[4]);
+        assert_eq!(a[4].matches("LARP_BENCH").count(), 1, "{}", a[4]);
+        assert!(a[4].contains("'LARP_BENCH=1'"), "user.env cannot turn it off: {}", a[4]);
+        // Jogar has no switch (the user.env line above is all it carries)
+        assert!(!launch_args(&ctx, PlayMode::Normal, false)[4].contains("LARP_BENCH=1"));
+        assert!(launch_args_bench(&fake("bench-bare", false), false).is_err());
     }
 
     /// No DLSS preset unless the player picked one (the build decides); the player's pick goes as
