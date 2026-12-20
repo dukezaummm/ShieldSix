@@ -56,6 +56,9 @@ $env:LARP_TRAINER = '1'
 # The threads that prepare the frame's drawing work go above normal only while the game waits for them
 # (stage V reads it, others ignore it). A line in user.env, read below, still wins.
 $env:LARP_THIN_PRIORITY = 'adaptive'
+# When frames fall behind, the game may ask for more texture mips per frame (stage V reads it), so a
+# fast drive does not stay blurry until the car slows down. A line in user.env still wins.
+$env:LARP_ADAPTIVE_MIP_LIMITS = '1'
 
 # The profile's frame generation choice from the game menu's file (data\7952987A\menu_style.ini), passed
 # in so many words: the build reads only mfg_unlocker = 1 and fg_backend = streamline from it, so a 0

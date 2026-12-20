@@ -3903,10 +3903,10 @@
   "env:LARP_ARENA_KEEP": {
    "label_pt": "Arena: manter páginas (MB)",
    "label_en": "Arena: keep pages (MB)",
-   "desc_pt": "Experimental (sugestão: 256): até tantos MB de páginas devolvidas da arena ficam comprometidas. 0 desliga.",
-   "desc_en": "Experimental (suggested: 256): up to this many MB of returned arena pages stay committed. 0 turns it off.",
-   "default_pt": "0",
-   "default_en": "0"
+   "desc_pt": "Até tantos MB de páginas devolvidas da arena ficam comprometidas. O jogo já guarda 512 MB sozinho: um número menor só segura o desempenho. 0 desliga.",
+   "desc_en": "Up to this many MB of returned arena pages stay committed. The game keeps 512 MB by itself: a lower number only holds performance back. 0 turns it off.",
+   "default_pt": "512",
+   "default_en": "512"
   },
   "env:LARP_PAGER_BACKOFF": {
    "label_pt": "Pager: esperar depois de recusas",

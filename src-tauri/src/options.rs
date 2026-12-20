@@ -1705,6 +1705,81 @@ pub fn migrate_stream_budget(ctx: &Ctx, vram_mb: u64, vendor: &str, integrated: 
     Some(stream_migration_note(&n))
 }
 
+// ------------------------------------------------------------------ old start choices, cleaned once
+
+/// The record of the one-time clean-up of old start choices, in the launcher's options folder.
+const CHOICES_MIGRATION_FILE: &str = "escolhas-padrao.json";
+/// The engine's own size (MB) of the three memory rows the clean-up looks at, stage V and VODKA 0.8.1
+/// alike: the pager keeps 512 MB of returned pages (lane-V pager.rs `WARM_CAP_NORMAL`), the ray
+/// tracing positions pool is 512 MB (rt.rs `POOL_MB`) and the unused mips cache goes up to 512 MB by
+/// itself (1/24 of the card's target). A number under it only caps the engine below its own.
+pub const ENGINE_KEEP_MB: u64 = 512;
+
+/// What the clean-up did, once per PC: each start choice it took out, with the value it had.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct ChoicesMigration {
+    pub at: String,
+    pub removed: BTreeMap<String, String>,
+}
+
+/// The start choices of an older base that only hold the engine back on stage V (pure): the three
+/// memory rows under [`ENGINE_KEEP_MB`] (`LARP_ARENA_KEEP=256` and `LARP_KEPT_MIPS_MB=256` came from
+/// VODKA 0.5.5, `LARP_RT_POSITIONS_MB=384` from stage U), the DLSS model `E` (the older model, picked
+/// to save card time on stage U; VODKA asks the newer one). `LARP_FMA_SPLIT=1` stays: the engine
+/// leaves the split off by itself now, so asking it by name is the way to turn it back on.
+pub fn stale_choices(env: &BTreeMap<String, String>) -> Vec<(String, String)> {
+    let under = |v: &str| v.trim().parse::<u64>().is_ok_and(|n| n < ENGINE_KEEP_MB);
+    env.iter()
+        .filter(|(k, v)| match k.as_str() {
+            "LARP_ARENA_KEEP" | "LARP_RT_POSITIONS_MB" | "LARP_KEPT_MIPS_MB" => under(v),
+            "LARP_DLSS_PRESET" => v.trim().eq_ignore_ascii_case("e"),
+            _ => false,
+        })
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect()
+}
+
+fn choices_migration_note(n: usize) -> Txt {
+    txt(
+        format!("{n} escolha(s) antiga(s) de abertura voltaram para o padrão do jogo: eram limites de versões antigas que seguravam o desempenho ou a imagem."),
+        format!("{n} old start choice(s) went back to the game's default: they were limits of older versions that held back performance or the picture."),
+    )
+}
+
+/// The one-time clean-up of old start choices ([`stale_choices`]) in the kit's record
+/// (`choices.env` of Backups\state.json, copied first as every change of this page), on a stage V
+/// build only. Done once per PC (its record in the options folder) and only once the kit's record is
+/// there; after it a value the player picks stays. The game must be closed. Returns the player's line
+/// when something was taken out.
+pub fn migrate_old_choices(ctx: &Ctx) -> Option<Txt> {
+    if ctx.store.join(CHOICES_MIGRATION_FILE).is_file() || !ctx.build_tokens().iter().any(|t| t == "V") {
+        return None;
+    }
+    // no kit record yet: the next start looks again
+    let mut st = read_state(ctx)?;
+    let stale = stale_choices(&env_choices(Some(&st)));
+    let mut m = ChoicesMigration { at: crate::autotune::now_local(), ..Default::default() };
+    if !stale.is_empty() {
+        let em = st.get_mut("choices").and_then(|c| c.get_mut("env")).and_then(Value::as_object_mut)?;
+        for (k, v) in &stale {
+            em.remove(k);
+            m.removed.insert(k.clone(), v.clone());
+        }
+        if em.is_empty() {
+            st.get_mut("choices").and_then(Value::as_object_mut).map(|c| c.remove("env"));
+        }
+        let st_path = ctx.state();
+        backup(ctx, &st_path).ok()?;
+        let text = serde_json::to_string_pretty(&Value::Object(st)).ok()?;
+        crate::prefs::write_atomic(&st_path, text.as_bytes()).ok()?;
+    }
+    let _ = std::fs::create_dir_all(&ctx.store);
+    let text = serde_json::to_string_pretty(&m).ok()?;
+    crate::prefs::write_atomic(&ctx.store.join(CHOICES_MIGRATION_FILE), text.as_bytes()).ok()?;
+    (!m.removed.is_empty()).then(|| choices_migration_note(m.removed.len()))
+}
+
 /// The start variables of a normal start: the player's ([`launch_env`]) and the automatic ones.
 fn start_env(ctx: &Ctx) -> Vec<(String, String)> {
     let mut env = launch_env(ctx);
@@ -1720,10 +1795,17 @@ fn start_env(ctx: &Ctx) -> Vec<(String, String)> {
 /// game has to wait for them. A user.env line still wins (applied after this, [`with_user_env`]).
 /// Only when the start already goes through medir.ps1 -Extra (some start variable): a plain start
 /// stays bin\launch.ps1, which sets the same default before reading user.env.
+/// Also `LARP_ADAPTIVE_MIP_LIMITS=1` the same way (lane-V apps/larp hooks.rs; RUNTIME_ONLY): when
+/// frames fall behind, the game may ask for more texture mips per frame, so a fast drive does not
+/// leave the city blurry until the car slows down.
 fn thin_priority_default(mut env: Vec<(String, String)>, tokens: &[String]) -> Vec<(String, String)> {
-    const NAME: &str = "LARP_THIN_PRIORITY";
-    if !env.is_empty() && tokens.iter().any(|t| t == "V") && !env.iter().any(|(k, _)| k == NAME) {
-        env.push((NAME.to_string(), "adaptive".to_string()));
+    const DEFAULTS: [(&str, &str); 2] = [("LARP_THIN_PRIORITY", "adaptive"), ("LARP_ADAPTIVE_MIP_LIMITS", "1")];
+    if !env.is_empty() && tokens.iter().any(|t| t == "V") {
+        for (name, value) in DEFAULTS {
+            if !env.iter().any(|(k, _)| k == name) {
+                env.push((name.to_string(), value.to_string()));
+            }
+        }
     }
     env
 }
@@ -1862,7 +1944,11 @@ pub fn launch_args_bench(ctx: &Ctx, series_x: bool) -> Result<Vec<String>, Strin
     if !ctx.larp.medir_ps1().is_file() {
         return Err("O teste de desempenho precisa do kit instalado: instale o kit e tente de novo.".into());
     }
-    let mut env = with_user_env(ctx, start_env(ctx));
+    let start = start_env(ctx);
+    // a plain start has no start variables, so the stage V defaults that launch.ps1 sets (and medir.ps1
+    // clears with every LARP_*) go in here, before user.env, so the test runs as Jogar does
+    let start = if start.is_empty() { thin_priority_default(vec![(crate::bench::VAR.to_string(), "1".to_string())], &ctx.build_tokens()) } else { start };
+    let mut env = with_user_env(ctx, start);
     env.retain(|(k, _)| k != crate::bench::VAR);
     env.push((crate::bench::VAR.to_string(), "1".to_string()));
     Ok(medir_args(ctx, env, series_x))
@@ -2962,10 +3048,16 @@ mod tests {
     fn thin_priority_adaptive_by_default_and_the_players_value_wins() {
         let set = |v: &[(&str, &str)]| v.iter().map(|(k, x)| (k.to_string(), x.to_string())).collect::<Vec<_>>();
         let v = vec!["U".to_string(), "V".to_string()];
-        assert_eq!(thin_priority_default(set(&[("LARP_HDR", "1")]), &v), set(&[("LARP_HDR", "1"), ("LARP_THIN_PRIORITY", "adaptive")]));
+        assert_eq!(
+            thin_priority_default(set(&[("LARP_HDR", "1")]), &v),
+            set(&[("LARP_HDR", "1"), ("LARP_THIN_PRIORITY", "adaptive"), ("LARP_ADAPTIVE_MIP_LIMITS", "1")])
+        );
         assert!(thin_priority_default(Vec::new(), &v).is_empty(), "plain start: launch.ps1 sets it");
         assert_eq!(thin_priority_default(set(&[("LARP_HDR", "1")]), &["U".to_string()]), set(&[("LARP_HDR", "1")]), "stage U");
-        assert_eq!(thin_priority_default(set(&[("LARP_THIN_PRIORITY", "demand")]), &v), set(&[("LARP_THIN_PRIORITY", "demand")]));
+        assert_eq!(
+            thin_priority_default(set(&[("LARP_THIN_PRIORITY", "demand"), ("LARP_ADAPTIVE_MIP_LIMITS", "0")]), &v),
+            set(&[("LARP_THIN_PRIORITY", "demand"), ("LARP_ADAPTIVE_MIP_LIMITS", "0")])
+        );
         // user.env over the default (with_user_env runs after start_env)
         let env = thin_priority_default(set(&[("LARP_HDR", "1")]), &v);
         let out = user_env_over(env.clone(), user_env_lines("LARP_THIN_PRIORITY=legacy\n"));
@@ -2975,6 +3067,8 @@ mod tests {
         // the plain start: launch.ps1 sets the same default before user.env and user.ps1
         let ps = include_str!("../../scripts/larp-payload/launch.ps1");
         let at = ps.find("$env:LARP_THIN_PRIORITY = 'adaptive'").expect("launch.ps1 default");
+        assert!(at < ps.find("$userEnv = Join-Path").unwrap() && at > ps.find("Get-ChildItem env:LARP_*").unwrap());
+        let at = ps.find("$env:LARP_ADAPTIVE_MIP_LIMITS = '1'").expect("launch.ps1 mip default");
         assert!(at < ps.find("$userEnv = Join-Path").unwrap() && at > ps.find("Get-ChildItem env:LARP_*").unwrap());
     }
 
@@ -3655,6 +3749,99 @@ mod tests {
         std::fs::remove_file(bare.larp.root.join("options.ini")).unwrap();
         assert!(migrate_stream_budget(&bare, 12288, "nvidia", false).is_none());
         assert!(!bare.store.join(STREAM_MIGRATION_FILE).is_file());
+    }
+
+    #[test]
+    fn stale_choices_are_the_old_caps_and_the_old_model() {
+        let env: BTreeMap<String, String> = [
+            ("LARP_ARENA_KEEP", "256"),
+            ("LARP_RT_POSITIONS_MB", "384"),
+            ("LARP_KEPT_MIPS_MB", "256"),
+            ("LARP_DLSS_PRESET", "e"),
+            ("LARP_FMA_SPLIT", "1"),
+            ("LARP_DEFER_LISTS", "1"),
+            ("LARP_NO_TEARING", "1"),
+        ]
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+        let keys = |v: Vec<(String, String)>| v.into_iter().map(|(k, _)| k).collect::<Vec<_>>();
+        // the split asked on stays on every card: the engine leaves it off by itself now
+        assert_eq!(keys(stale_choices(&env)), ["LARP_ARENA_KEEP", "LARP_DLSS_PRESET", "LARP_KEPT_MIPS_MB", "LARP_RT_POSITIONS_MB"]);
+        // the engine's own size or more, another model, the split off, words: the player's, kept
+        let kept: BTreeMap<String, String> = [("LARP_ARENA_KEEP", "512"), ("LARP_RT_POSITIONS_MB", "1024"), ("LARP_KEPT_MIPS_MB", "2048"), ("LARP_DLSS_PRESET", "K"), ("LARP_FMA_SPLIT", "0"), ("LARP_ARENA_KEEP_X", "1")]
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        assert!(stale_choices(&kept).is_empty());
+    }
+
+    #[test]
+    fn old_choices_are_cleaned_once_on_stage_v() {
+        let state = r#"{"profile":"2-dlss-fg","choices":{"console":{"value":"series-s"},"env":{"LARP_ARENA_KEEP":"256","LARP_RT_POSITIONS_MB":"384","LARP_DLSS_PRESET":"E","LARP_FMA_SPLIT":"1","LARP_NO_TEARING":"1"}}}"#;
+        let mut ctx = fake("choices-mig", true);
+        std::fs::write(ctx.state(), state).unwrap();
+        // not on stage V: nothing, not marked done
+        ctx.builds = Some(vec!["U".to_string()]);
+        assert!(migrate_old_choices(&ctx).is_none());
+        assert!(!ctx.store.join(CHOICES_MIGRATION_FILE).is_file());
+        ctx.builds = Some(["U", "V"].iter().map(|s| s.to_string()).collect());
+        assert!(migrate_old_choices(&ctx).is_some());
+        let left = env_choices(read_state(&ctx).as_ref());
+        assert_eq!(left.into_iter().collect::<Vec<_>>(), [("LARP_FMA_SPLIT".to_string(), "1".to_string()), ("LARP_NO_TEARING".to_string(), "1".to_string())]);
+        // the rest of the record stays, and a copy was made first
+        let st = read_state(&ctx).unwrap();
+        assert_eq!(st.get("profile").and_then(Value::as_str), Some("2-dlss-fg"));
+        assert!(std::fs::read_dir(ctx.backups()).unwrap().flatten().any(|e| e.file_name().to_string_lossy().starts_with("state.json.")));
+        let rec: ChoicesMigration = serde_json::from_str(&std::fs::read_to_string(ctx.store.join(CHOICES_MIGRATION_FILE)).unwrap()).unwrap();
+        assert_eq!(rec.removed.get("LARP_ARENA_KEEP").map(String::as_str), Some("256"));
+        assert_eq!(rec.removed.len(), 3);
+        // once per PC: a value the player sets again stays
+        std::fs::write(ctx.state(), r#"{"choices":{"env":{"LARP_ARENA_KEEP":"256"}}}"#).unwrap();
+        assert!(migrate_old_choices(&ctx).is_none());
+        assert_eq!(env_choices(read_state(&ctx).as_ref()).get("LARP_ARENA_KEEP").map(String::as_str), Some("256"));
+        // only stale ones: the record is written, the kit's record untouched, no line
+        let clean = fake("choices-mig-clean", true);
+        let mut clean = clean;
+        clean.builds = Some(vec!["V".to_string()]);
+        std::fs::write(clean.state(), r#"{"choices":{"env":{"LARP_DLSS_PRESET":"K"}}}"#).unwrap();
+        assert!(migrate_old_choices(&clean).is_none());
+        assert!(clean.store.join(CHOICES_MIGRATION_FILE).is_file());
+        assert_eq!(env_choices(read_state(&clean).as_ref()).get("LARP_DLSS_PRESET").map(String::as_str), Some("K"));
+        // the last choice taken out drops the empty env object
+        let last = fake("choices-mig-last", true);
+        let mut last = last;
+        last.builds = Some(vec!["V".to_string()]);
+        std::fs::write(last.state(), r#"{"choices":{"console":{"value":"series-s"},"env":{"LARP_ARENA_KEEP":"128"}}}"#).unwrap();
+        assert!(migrate_old_choices(&last).is_some());
+        let st = read_state(&last).unwrap();
+        assert!(st.get("choices").and_then(|c| c.get("env")).is_none() && st.get("choices").and_then(|c| c.get("console")).is_some());
+        // no kit record yet: nothing, not marked done
+        let bare = fake("choices-mig-bare", false);
+        let mut bare = bare;
+        bare.builds = Some(vec!["V".to_string()]);
+        assert!(migrate_old_choices(&bare).is_none());
+        assert!(!bare.store.join(CHOICES_MIGRATION_FILE).is_file());
+    }
+
+    #[test]
+    fn stage_v_does_not_pass_the_variables_it_never_reads() {
+        let v: Vec<String> = ["C", "D", "E", "F", "J", "I", "Z", "U", "rc4", "V"].iter().map(|s| s.to_string()).collect();
+        let u: Vec<String> = ["C", "D", "E", "F", "J", "I", "Z", "U", "rc4"].iter().map(|s| s.to_string()).collect();
+        // stage U's minimum anisotropy and the old vehicle and stream rows: none reaches the engine on V
+        for var in ["LARP_ANISOTROPY", "LARP_SECONDARY_BIAS", "LARP_VRS", "LARP_FSR_VERSION", "LARP_REFLEX_SLEEP", "LARP_PAGER_BACKOFF"] {
+            let o = all().iter().find(|o| o.var() == var).unwrap_or_else(|| panic!("{var} in the catalog"));
+            assert!(o.not_builds.iter().any(|b| b == "V"), "{var}");
+            assert!(!o.fits(&v), "{var}: not on stage V");
+        }
+        assert!(all().iter().find(|o| o.var() == "LARP_ANISOTROPY").unwrap().fits(&u));
+        // what stage V reads is still passed
+        for var in ["LARP_ARENA_KEEP", "LARP_RT_POSITIONS_MB", "LARP_DLSS_PRESET", "LARP_FMA_SPLIT", "LARP_DEFER_LISTS", "LARP_LOADING_SCREEN", "LARP_WEATHER_FIX", "LARP_NO_TEARING", "LARP_DLSS_INT8"] {
+            let o = all().iter().find(|o| o.var() == var && o.store.as_deref() == Some("env")).unwrap_or_else(|| panic!("{var} in the catalog"));
+            assert!(o.fits(&v), "{var}: read on stage V");
+        }
+        let chosen: BTreeMap<String, String> = [("LARP_ANISOTROPY".to_string(), "16".to_string()), ("LARP_DEFER_LISTS".to_string(), "1".to_string())].into_iter().collect();
+        assert_eq!(launch_env_of(chosen, true, &v), [("LARP_DEFER_LISTS".to_string(), "1".to_string())]);
     }
 
     #[test]

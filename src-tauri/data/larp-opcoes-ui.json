@@ -15010,6 +15010,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "path": "dir"
@@ -15128,6 +15131,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -15312,6 +15318,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -15372,6 +15381,9 @@
 "nvidia": false,
 "latency": true,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -15432,6 +15444,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -15492,6 +15507,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "num": "float",
@@ -15699,6 +15717,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {
@@ -15935,6 +15956,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "dev",
 "access": "dev"
 },
@@ -15988,6 +16012,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "dev",
 "access": "dev"
 },
@@ -16045,6 +16072,9 @@
 "nvidia": true,
 "latency": true,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -16169,6 +16199,9 @@
 "nvidia": false,
 "latency": true,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "num": "int",
@@ -17322,6 +17355,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "num": "int",
@@ -17444,6 +17480,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -17567,6 +17606,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "num": "int",
@@ -17685,6 +17727,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -17745,6 +17790,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -17865,6 +17913,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -17985,6 +18036,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -18045,6 +18099,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -18106,6 +18163,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -18168,6 +18228,9 @@
 "lowers": false,
 "builds": [
 "rc4"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {
@@ -18232,6 +18295,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {
@@ -18383,6 +18449,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -18462,6 +18531,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {
@@ -19068,6 +19140,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -19142,6 +19217,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {
@@ -19566,6 +19644,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -19626,6 +19707,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -19931,6 +20015,9 @@
 "nvidia": false,
 "latency": true,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -19991,6 +20078,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -20056,6 +20146,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -21058,6 +21151,9 @@
 "nvidia": false,
 "latency": true,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -21118,6 +21214,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "num": "float",
@@ -21177,6 +21276,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -21238,6 +21340,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -21298,6 +21403,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -21358,6 +21466,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "num": "float",
@@ -21417,6 +21528,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -21477,6 +21591,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -21537,6 +21654,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "num": "int",
@@ -21600,6 +21720,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -23495,6 +23618,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "dev",
 "access": "dev"
 },
@@ -23980,6 +24106,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "dev",
 "access": "dev"
 },
@@ -24033,6 +24162,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "dev",
 "access": "dev"
 },
@@ -24090,6 +24222,9 @@
 "nvidia": false,
 "latency": false,
 "lowers": false,
+"notBuilds": [
+"V"
+],
 "section": "dev",
 "access": "dev"
 },
@@ -24256,6 +24391,9 @@
 "latency": true,
 "lowers": false,
 "native": true,
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "num": "int",
@@ -24316,6 +24454,9 @@
 "latency": false,
 "lowers": false,
 "native": true,
+"notBuilds": [
+"V"
+],
 "section": "dev",
 "access": "dev"
 },
@@ -24370,6 +24511,9 @@
 "latency": false,
 "lowers": false,
 "native": true,
+"notBuilds": [
+"V"
+],
 "section": "dev",
 "access": "dev"
 },
@@ -24428,6 +24572,9 @@
 "latency": false,
 "lowers": false,
 "native": true,
+"notBuilds": [
+"V"
+],
 "section": "dev",
 "access": "dev"
 },
@@ -24622,6 +24769,9 @@
 "native": true,
 "builds": [
 "E"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {
@@ -24822,6 +24972,9 @@
 "native": true,
 "builds": [
 "E"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -25087,6 +25240,9 @@
 "builds": [
 "J"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -25154,6 +25310,9 @@
 "native": true,
 "builds": [
 "J"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -25309,6 +25468,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {
@@ -25637,6 +25799,9 @@
 "builds": [
 "I"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -25700,6 +25865,9 @@
 "native": true,
 "builds": [
 "I"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -25829,6 +25997,9 @@
 "builds": [
 "I"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -25954,6 +26125,9 @@
 "lowers": false,
 "builds": [
 "rc4"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {
@@ -26082,6 +26256,9 @@
 "builds": [
 "Z"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -26146,6 +26323,9 @@
 "builds": [
 "Z"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -26209,6 +26389,9 @@
 "native": true,
 "builds": [
 "Z"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -26657,6 +26840,9 @@
 "builds": [
 "Z"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -26721,6 +26907,9 @@
 "builds": [
 "Z"
 ],
+"notBuilds": [
+"V"
+],
 "section": "dev",
 "access": "dev"
 },
@@ -26778,6 +26967,9 @@
 "builds": [
 "Z"
 ],
+"notBuilds": [
+"V"
+],
 "section": "dev",
 "access": "dev"
 },
@@ -26834,6 +27026,9 @@
 "native": true,
 "builds": [
 "Z"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {
@@ -27043,6 +27238,9 @@
 "builds": [
 "Z"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -27107,6 +27305,9 @@
 "builds": [
 "Z"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -27170,6 +27371,9 @@
 "native": true,
 "builds": [
 "Z"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -27575,6 +27779,9 @@
 "native": true,
 "builds": [
 "Z"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -28055,6 +28262,9 @@
 "builds": [
 "Z"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -28194,6 +28404,9 @@
 "builds": [
 "Z"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -28258,6 +28471,9 @@
 "builds": [
 "Z"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -28279,12 +28495,12 @@
 "en": "Arena: keep pages (MB)"
 },
 "desc": {
-"pt": "Experimental (sugestão: 256): até tantos MB de páginas devolvidas da arena ficam comprometidas. 0 desliga.",
-"en": "Experimental (suggested: 256): up to this many MB of returned arena pages stay committed. 0 turns it off."
+"pt": "Até tantos MB de páginas devolvidas da arena ficam comprometidas. O jogo já guarda 512 MB sozinho: um número menor só segura o desempenho. 0 desliga.",
+"en": "Up to this many MB of returned arena pages stay committed. The game keeps 512 MB by itself: a lower number only holds performance back. 0 turns it off."
 },
 "def": {
-"pt": "0",
-"en": "0"
+"pt": "512",
+"en": "512"
 },
 "ui": "number",
 "apply": {
@@ -28385,6 +28601,9 @@
 "builds": [
 "Z"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -28448,6 +28667,9 @@
 "native": true,
 "builds": [
 "Z"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -28579,6 +28801,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -28835,6 +29060,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -28898,6 +29126,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -29027,6 +29258,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -29090,6 +29324,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -29157,6 +29394,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -29221,6 +29461,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -29284,6 +29527,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -29541,6 +29787,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -29604,6 +29853,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -29669,6 +29921,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -29732,6 +29987,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -29797,6 +30055,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -29860,6 +30121,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -29925,6 +30189,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -29989,6 +30256,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -30052,6 +30322,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -30188,6 +30461,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -30251,6 +30527,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -30319,6 +30598,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -30453,6 +30735,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -30521,6 +30806,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -30584,6 +30872,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "experimental",
 "rule": {
@@ -30649,6 +30940,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "experimental",
 "rule": {
 "values": [
@@ -30712,6 +31006,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {
@@ -30788,6 +31085,9 @@
 "builds": [
 "U"
 ],
+"notBuilds": [
+"V"
+],
 "section": "main",
 "rule": {
 "values": [
@@ -30851,6 +31151,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {
@@ -30926,6 +31229,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {
@@ -31277,6 +31583,9 @@
 "native": true,
 "builds": [
 "U"
+],
+"notBuilds": [
+"V"
 ],
 "section": "main",
 "rule": {

@@ -3,6 +3,29 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem
 [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.7.0] - 2026-12-19
+
+### Motor novo, mais FPS e mais liso
+
+- Motor atualizado por inteiro, com base nova. No Teste de desempenho: FPS médio 26,0 para 28,6, p99 56,4 ms para 45,2 ms, pior quadro 154 ms para 66 ms.
+- Bem menos engasgos na cidade e em alta velocidade, um pouco menos de memória de vídeo.
+
+### Texturas em alta velocidade
+
+- Dirigindo rápido, as texturas carregam mais depressa. Só age quando o FPS cai e se desliga sozinho com memória apertada.
+
+### Menus do jogo novos
+
+- F10 compacto em abas (Gráficos, Tela, Controles, Teclas, Avançado) e F9 com gráficos novos e mais limpos.
+
+### Escolhas antigas limpas
+
+- Escolhas antigas que seguravam o motor novo voltam para o padrão sozinhas, uma vez só.
+
+### Primeira abertura
+
+- Na primeira vez o launcher prepara os shaders de novo (alguns minutos com a tela de carregamento).
+
 ## [0.6.2] - 2026-12-18
 
 ### Teste de desempenho

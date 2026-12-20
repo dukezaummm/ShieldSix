@@ -387,6 +387,12 @@ pub fn play(app: &AppHandle, larp: &Larp, mode: PlayMode, live: bool, minimize: 
         if let Some(note) = crate::options::migrate_stream_budget(&ctx, hw.vram_mb.unwrap_or(0), hw.gpu_vendor, hw.gpu_integrated) {
             let _ = app.emit("kit-output", GuardLine { action: "play", line: format!("Memória de streaming: {}", note.pt) });
         }
+        // the same, once per PC, for old start choices that cap the engine below its own (options.rs
+        // migrate_old_choices): memory rows of older bases, the older DLSS model
+        if let Some(note) = crate::options::migrate_old_choices(&ctx) {
+            crate::kit::invalidate_status();
+            let _ = app.emit("kit-output", GuardLine { action: "play", line: format!("Opções de abertura: {}", note.pt) });
+        }
     }
     // "Ray tracing" (rt.rs): the rows follow the choice and the upscaler's mode as settings.ini has it
     // now, F10 changes included; under the lock held above. A failure is a line, never a reason not to start.
